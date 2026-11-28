@@ -18,9 +18,9 @@ import { shellViewport, SITE_NAME } from "@/i18n/metadata";
  */
 
 // Fase 8.5 M3: con `SALA_MARCA=1`, la barra del sistema en el fondo de «Sala».
-export function generateViewport(): Viewport {
-  return shellViewport();
-}
+// Constante (se evalúa al cargar el módulo; la bandera es del despliegue):
+// `generateViewport` sumaba ~13 kB al JS común de todas las páginas.
+export const viewport: Viewport = shellViewport();
 
 /** Portada de cada idioma (`<a>`: esta página no tiene router de la app). */
 const HOME = { es: "/es", en: "/en" } as const;

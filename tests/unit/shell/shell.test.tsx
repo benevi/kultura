@@ -80,7 +80,7 @@ vi.mock("react-dom", async (importOriginal) => ({
 }));
 
 import RootLayout from "@/app/layout";
-import LocaleLayout, { generateMetadata, generateViewport } from "@/app/[locale]/layout";
+import LocaleLayout, { generateMetadata, viewport } from "@/app/[locale]/layout";
 import AppTemplate from "@/app/[locale]/(app)/template";
 import ReportLayout from "@/app/[locale]/report/layout";
 import PublicProfileLayout from "@/app/[locale]/u/layout";
@@ -333,7 +333,6 @@ describe("TXT-2/TXT-5/SEO-6 — metadatos por defecto traducidos", () => {
   });
 
   it("viewport: color de la barra = --surface-base real, modo oscuro y a sangre", () => {
-    const viewport = generateViewport();
     expect(viewport).toMatchObject({ themeColor: "#0c0d14", colorScheme: "dark", viewportFit: "cover" });
     expect(viewport).not.toHaveProperty("maximumScale");
   });
