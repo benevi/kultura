@@ -35,7 +35,8 @@ export interface SalaPublicListPageProps {
   description: string | null
   template: ListTemplate | null
   /** Con sesión y perfil: la barra de la app. Con sesión sin perfil (alta a medias): la barra de hoy. */
-  chrome: { user: User; profile: ViewerProfile | null; unreadCount: number } | null
+  /** `sala`: armazón de «Sala» (bandera `SALA_MARCA`, fase 8.5 M2 y M3). */
+  chrome: { user: User; profile: ViewerProfile | null; unreadCount: number; sala?: boolean } | null
   registerHref: string
 }
 
@@ -117,8 +118,9 @@ export async function SalaPublicListPage({
           userId={chrome.user.id}
           profile={chrome.profile}
           unreadCount={chrome.unreadCount}
+          sala={chrome.sala}
           demo={isDemoUser(chrome.user)}
-          footer={<AppFooter />}
+          footer={<AppFooter sala={chrome.sala} />}
         >
           <ClientMessages namespaces={PUBLIC_PROFILE_CLIENT_NAMESPACES}>{content}</ClientMessages>
         </AppChromeLazy>

@@ -41,7 +41,7 @@ import { viewerBlockedWith } from '@/lib/social/block-check'
 import { getPublicListExtras, sortListItems } from '@/lib/social/lists'
 import { OrderedListGrid } from '@/components/collection/OrderedListGrid'
 import type { MediaItem, MediaType } from '@/types/media'
-import { salaListasEnabled } from '@/lib/flags/sala'
+import { salaListasEnabled, salaMarcaEnabled } from '@/lib/flags/sala'
 import { getViewer } from '@/lib/media/viewer'
 import { getUnreadCount } from '@/lib/social/notifications'
 import { SalaPublicListPage } from '@/components/collection/sala/SalaPublicListPage'
@@ -154,7 +154,10 @@ export default async function PublicListPage({ params }: Props) {
     : null
   if (await salaListasEnabled()) {
     const session = viewer ? await getViewer() : null
-    const unreadCount = session?.user && session.profile ? await getUnreadCount(session.user.id).catch(() => 0) : 0
+    const [unreadCount, salaMarca] =
+      session?.user && session.profile
+        ? await Promise.all([getUnreadCount(session.user.id).catch(() => 0), salaMarcaEnabled()])
+        : [0, false]
     const entries = extras
       ? sortListItems(
           list.items.map((item) => ({
@@ -171,7 +174,7 @@ export default async function PublicListPage({ params }: Props) {
         entries={entries}
         description={extras?.description ?? null}
         template={extras?.template ?? null}
-        chrome={session?.user ? { user: session.user, profile: session.profile, unreadCount } : null}
+        chrome={session?.user ? { user: session.user, profile: session.profile, unreadCount, sala: salaMarca } : null}
         registerHref={`/login?mode=register&ref=${encodeURIComponent(owner.username)}`}
       />
     )
