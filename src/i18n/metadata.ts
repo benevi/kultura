@@ -4,6 +4,7 @@ import { routing } from "./routing";
 import type { AppLocale } from "./detect";
 import { siteUrl } from "@/lib/site-url";
 import { salaMarcaForAll } from "@/lib/flags/sala";
+import { SALA_COLOR } from "@/lib/design/sala-tokens";
 
 /**
  * Hex real de `--surface-base` (oklch(16% 0.015 280), VERIF-B). La barra del
@@ -26,6 +27,23 @@ export const SHELL_VIEWPORT: Viewport = {
   themeColor: SURFACE_BASE_HEX,
   colorScheme: "dark",
 };
+
+/** Fondo oscuro de «Sala» en hex (barra del sistema y arranque de la PWA, fase 8.5 M3). */
+export const SALA_BACKGROUND_HEX = SALA_COLOR.dark.background;
+
+/** Color de la barra del sistema y del arranque de la PWA: el de «Sala» solo con `SALA_MARCA=1`. */
+export function shellBackgroundHex(): string {
+  return salaMarcaForAll() ? SALA_BACKGROUND_HEX : SURFACE_BASE_HEX;
+}
+
+/**
+ * Viewport del shell. Función y no constante para leer la bandera en cada
+ * build o petición (`generateViewport`): con `SALA_MARCA=1`, `themeColor` es
+ * el fondo de «Sala». Apagada, es `SHELL_VIEWPORT` tal cual.
+ */
+export function shellViewport(): Viewport {
+  return salaMarcaForAll() ? { ...SHELL_VIEWPORT, themeColor: SALA_BACKGROUND_HEX } : SHELL_VIEWPORT;
+}
 
 /** Iconos de «Sala» (fase 8.5 M1, `public/brand/` y `public/icons/sala/`). */
 export const SALA_ICONS: NonNullable<Metadata["icons"]> = {

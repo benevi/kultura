@@ -13,6 +13,9 @@ import {
   SALA_HEADER_ICON_BOX,
   SALA_HEADER_ICON_CURRENT,
   SalaCountBadge,
+  SALA_MENU_ROW,
+  SALA_MENU_ROW_CURRENT,
+  SALA_MENU_COUNT,
 } from '@/components/layout/nav-shared'
 import { HeaderMenu } from '@/components/layout/HeaderMenu'
 
@@ -29,6 +32,7 @@ export const SOCIAL_ITEMS: { key: 'chat' | 'friends' | 'groups'; href: string; i
  * el botón se marca y la fila correspondiente lleva `aria-current="page"`.
  */
 export function SocialMenu({ skin }: { skin?: 'sala' } = {}) {
+  const sala = skin === 'sala'
   const t = useTranslations('nav')
   const pathname = usePathname()
   const { unreadCount } = useUnreadChat()
@@ -46,6 +50,7 @@ export function SocialMenu({ skin }: { skin?: 'sala' } = {}) {
       triggerClassName={skin === 'sala' ? SALA_HEADER_ICON_BOX : HEADER_ICON_BOX}
       currentClassName={skin === 'sala' ? SALA_HEADER_ICON_CURRENT : undefined}
       current={current}
+      sala={sala}
     >
       {(close) => (
         <nav aria-label={t('social')}>
@@ -58,12 +63,20 @@ export function SocialMenu({ skin }: { skin?: 'sala' } = {}) {
                     href={href}
                     onClick={close}
                     aria-current={active ? 'page' : undefined}
-                    className={cn(MENU_ROW, active && 'bg-surface-elevated')}
+                    className={
+                      sala ? cn(SALA_MENU_ROW, active && SALA_MENU_ROW_CURRENT) : cn(MENU_ROW, active && 'bg-surface-elevated')
+                    }
                   >
-                    <Icon className="w-5 h-5 text-text-secondary" />
+                    <Icon className={sala ? 'w-5 h-5' : 'w-5 h-5 text-text-secondary'} />
                     <span className="flex-1">{t(key)}</span>
                     {key === 'chat' && unreadCount > 0 ? (
-                      <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-accent-pink text-on-accent-pink text-xs font-bold flex items-center justify-center">
+                      <span
+                        className={
+                          sala
+                            ? SALA_MENU_COUNT
+                            : 'min-w-[22px] h-[22px] px-1.5 rounded-full bg-accent-pink text-on-accent-pink text-xs font-bold flex items-center justify-center'
+                        }
+                      >
                         <span aria-hidden>{unreadCount > 99 ? '99+' : unreadCount}</span>
                         <span className="sr-only">{t('unreadMessages', { count: unreadCount })}</span>
                       </span>

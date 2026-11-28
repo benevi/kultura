@@ -27,7 +27,7 @@ export interface AppChromeFrameProps {
   demo: boolean
   footer: ReactNode
   children: ReactNode
-  /** Cabecera de «Sala» (bandera `SALA_MARCA`, fase 8.5 M2). */
+  /** Cabecera y barra de «Sala» (bandera `SALA_MARCA`, fase 8.5 M2 y M3). El pie llega ya pintado. */
   sala?: boolean
 }
 
@@ -49,7 +49,7 @@ export function AppChromeFrame({ userId, profile, unreadCount, demo, footer, chi
             <div className="flex-1">{children}</div>
             {footer}
           </div>
-          <BottomNav username={profile.username} />
+          <BottomNav username={profile.username} skin={sala ? 'sala' : undefined} />
         </div>
       </UnreadChatProvider>
     </ToastProvider>

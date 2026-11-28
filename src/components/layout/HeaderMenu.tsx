@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from '@/i18n/navigation'
 import { cn } from '@/lib/utils/index'
-import { HEADER_ICON_CURRENT } from '@/components/layout/nav-shared'
+import { HEADER_ICON_CURRENT, SALA_MENU_PANEL } from '@/components/layout/nav-shared'
 
 interface HeaderMenuProps {
   /** Nombre accesible del botón (incluye el contador si lo hay). */
@@ -16,6 +16,8 @@ interface HeaderMenuProps {
   /** Clases del botón cuando `current` (por defecto, las de la cabecera de hoy). */
   currentClassName?: string
   panelClassName?: string
+  /** Panel de «Sala» (fase 8.5 M3): sus clases sustituyen a las de hoy. */
+  sala?: boolean
   children: (close: () => void) => ReactNode
 }
 
@@ -37,6 +39,7 @@ export function HeaderMenu({
   current,
   currentClassName = HEADER_ICON_CURRENT,
   panelClassName,
+  sala = false,
   children,
 }: HeaderMenuProps) {
   const [open, setOpen] = useState(false)
@@ -96,7 +99,9 @@ export function HeaderMenu({
         id={panelId}
         hidden={!open}
         className={cn(
-          'absolute right-4 md:right-8 top-full mt-2 z-50 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-surface-border bg-surface-default p-2 shadow-soft',
+          sala
+            ? SALA_MENU_PANEL
+            : 'absolute right-4 md:right-8 top-full mt-2 z-50 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-surface-border bg-surface-default p-2 shadow-soft',
           panelClassName
         )}
       >
