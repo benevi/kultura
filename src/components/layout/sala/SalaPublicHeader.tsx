@@ -11,7 +11,7 @@ import { SalaChromeAssets } from "./SalaChromeAssets";
  *   clases del botón salen de `sala-button-classes`.
  * - Cabe en 320 px: por debajo de 400 px va solo el símbolo y los botones
  *   estrechan su relleno.
- * - Sin línea de abajo: la separa del contenido su tono (biblia §1).
+ * - Sin línea de abajo: la separa del contenido su tono (`panel`, como el pie; biblia §1).
  */
 export function SalaPublicHeader({ lang, signIn, signUp }: { lang: string; signIn: string; signUp: string }) {
   const compact = "px-3 sm:px-6";
@@ -22,7 +22,7 @@ export function SalaPublicHeader({ lang, signIn, signUp }: { lang: string; signI
   );
 
   return (
-    <header data-sala-header="" className="sticky top-0 z-50 bg-sala-background text-sala-ink font-sala-text">
+    <header data-sala-header="" className="sticky top-0 z-50 bg-sala-panel text-sala-ink font-sala-text">
       <SalaChromeAssets />
       <div className="page-grid flex h-16 justify-between items-center gap-2">
         <a href={`/${lang}`} className="flex items-center min-h-sala-target shrink-0 text-sala-ink sala-focused:sala-focus">

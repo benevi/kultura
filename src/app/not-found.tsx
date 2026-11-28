@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { getTranslations } from "next-intl/server";
 import { bricolageGrotesque, figtree } from "@/app/fonts";
 import { KButton } from "@/components/ui/KButton";
-import { SHELL_VIEWPORT, SITE_NAME } from "@/i18n/metadata";
+import { shellViewport, SITE_NAME } from "@/i18n/metadata";
 
 /**
  * 404 de fuera de `/[locale]` (rutas que no pasan por el middleware, p. ej.
@@ -17,7 +17,10 @@ import { SHELL_VIEWPORT, SITE_NAME } from "@/i18n/metadata";
  * (WCAG 3.1.2), con su propio enlace a la portada en inglés.
  */
 
-export const viewport: Viewport = SHELL_VIEWPORT;
+// Fase 8.5 M3: con `SALA_MARCA=1`, la barra del sistema en el fondo de «Sala».
+// Constante (se evalúa al cargar el módulo; la bandera es del despliegue):
+// `generateViewport` sumaba ~13 kB al JS común de todas las páginas.
+export const viewport: Viewport = shellViewport();
 
 /** Portada de cada idioma (`<a>`: esta página no tiene router de la app). */
 const HOME = { es: "/es", en: "/en" } as const;

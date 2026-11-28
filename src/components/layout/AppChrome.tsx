@@ -23,7 +23,7 @@ interface AppChromeProps {
   profile: ChromeProfile
   /** Avisos sin leer (`getUnreadCount`): lo pide el layout, en paralelo. */
   unreadCount: number
-  /** Cabecera de «Sala» (`salaMarcaEnabled()`, fase 8.5 M2). Sin ella, la de hoy. */
+  /** Armazón de «Sala» (`salaMarcaEnabled()`, fase 8.5 M2 y M3). Sin él, el de hoy. */
   sala?: boolean
   children: React.ReactNode
 }
@@ -34,7 +34,7 @@ interface AppChromeProps {
  */
 export function AppChrome({ user, profile, unreadCount, sala = false, children }: AppChromeProps) {
   return (
-    <AppChromeFrame userId={user.id} profile={profile} unreadCount={unreadCount} demo={isDemoUser(user)} footer={<AppFooter />} sala={sala}>
+    <AppChromeFrame userId={user.id} profile={profile} unreadCount={unreadCount} demo={isDemoUser(user)} footer={<AppFooter sala={sala} />} sala={sala}>
       {children}
     </AppChromeFrame>
   )

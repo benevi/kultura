@@ -10,7 +10,14 @@ import { createClient } from '@/lib/supabase/client'
 import { unsubscribeCurrentDevice } from '@/lib/push/client'
 import { clearAllProgress } from '@/lib/import/import-storage'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
-import { isNavActive, FOCUS_RING, MENU_ROW, SALA_HEADER_ICON_CURRENT } from '@/components/layout/nav-shared'
+import {
+  isNavActive,
+  FOCUS_RING,
+  MENU_ROW,
+  SALA_HEADER_ICON_CURRENT,
+  SALA_MENU_ROW,
+  SALA_MENU_ROW_CURRENT,
+} from '@/components/layout/nav-shared'
 import { HeaderMenu } from '@/components/layout/HeaderMenu'
 
 interface AvatarDropdownProps {
@@ -84,10 +91,16 @@ export function AvatarDropdown({ username, avatarColor, avatarInitials, avatarIc
       }
       currentClassName={sala ? SALA_HEADER_ICON_CURRENT : undefined}
       current={links.some(({ href }) => isNavActive(pathname, href))}
+      sala={sala}
     >
       {(close) => (
         <div className="flex flex-col gap-1">
-          <p className="px-3 pt-1 pb-2 text-xs text-text-tertiary truncate" translate="no">@{username}</p>
+          <p
+            className={sala ? 'px-3 pt-1 pb-2 text-sm text-sala-ink-secondary truncate' : 'px-3 pt-1 pb-2 text-xs text-text-tertiary truncate'}
+            translate="no"
+          >
+            @{username}
+          </p>
           <nav aria-label={t('accountNav')}>
             <ul className="flex flex-col gap-0.5">
               {links.map(({ key, href, icon: Icon, label }) => {
@@ -98,9 +111,11 @@ export function AvatarDropdown({ username, avatarColor, avatarInitials, avatarIc
                       href={href}
                       onClick={close}
                       aria-current={active ? 'page' : undefined}
-                      className={cn(MENU_ROW, active && 'bg-surface-elevated')}
+                      className={
+                        sala ? cn(SALA_MENU_ROW, active && SALA_MENU_ROW_CURRENT) : cn(MENU_ROW, active && 'bg-surface-elevated')
+                      }
                     >
-                      <Icon className="w-5 h-5 text-text-secondary" />
+                      <Icon className={sala ? 'w-5 h-5' : 'w-5 h-5 text-text-secondary'} />
                       {label}
                     </Link>
                   </li>
@@ -109,13 +124,18 @@ export function AvatarDropdown({ username, avatarColor, avatarInitials, avatarIc
             </ul>
           </nav>
           <div className="flex items-center justify-between gap-3 px-3 py-1">
-            <span id={languageLabelId} className="text-sm font-semibold text-text-primary">
+            <span id={languageLabelId} className={sala ? 'sala-type-label text-sala-ink' : 'text-sm font-semibold text-text-primary'}>
               {t('language')}
             </span>
-            <LanguageSwitcher labelledBy={languageLabelId} />
+            <LanguageSwitcher labelledBy={languageLabelId} skin={sala ? 'sala' : undefined} />
           </div>
-          <div className="my-1 border-t border-surface-border" />
-          <button type="button" className={cn(MENU_ROW, 'text-accent-danger')} onClick={handleSignOut}>
+          {/* En «Sala», sin línea: la separa un hueco (biblia §1). */}
+          <div className={sala ? 'h-2' : 'my-1 border-t border-surface-border'} />
+          <button
+            type="button"
+            className={sala ? cn(SALA_MENU_ROW, 'text-sala-danger') : cn(MENU_ROW, 'text-accent-danger')}
+            onClick={handleSignOut}
+          >
             {tAuth('signOut')}
           </button>
         </div>

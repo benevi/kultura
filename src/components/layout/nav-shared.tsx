@@ -101,7 +101,7 @@ export const SALA_HEADER_ICON_BOX = [
 
 /** Estado «estás aquí» de una caja de la cabecera en «Sala». */
 export const SALA_HEADER_ICON_CURRENT =
-  'bg-sala-panel after:absolute after:inset-x-2 after:bottom-0 after:h-1 after:bg-sala-ink'
+  'bg-sala-background after:absolute after:inset-x-2 after:bottom-0 after:h-1 after:bg-sala-ink'
 
 /** Contador de la cabecera en «Sala». Decorativo: el número va en el nombre del botón. */
 export function SalaCountBadge({ count }: { count: number }) {
@@ -115,3 +115,28 @@ export function SalaCountBadge({ count }: { count: number }) {
     </span>
   )
 }
+
+// ── «Sala», paneles y barra (fase 8.5 M3, bandera `SALA_MARCA`) ───────────
+
+/** Panel de un menú de la cabecera en «Sala»: del tono de la cabecera (`panel`), sin borde ni sombra ni radio. */
+export const SALA_MENU_PANEL =
+  'absolute right-4 md:right-8 top-full z-50 w-64 max-w-[calc(100vw-2rem)] bg-sala-panel text-sala-ink font-sala-text p-2'
+
+/**
+ * Fila de un panel en «Sala»: 48 px, la tinta invertida al pasar el puntero
+ * (como los botones) y el anillo de «Sala» hacia dentro.
+ */
+export const SALA_MENU_ROW = [
+  'relative flex items-center gap-3 w-full min-h-sala-target px-3 sala-type-label text-sala-ink text-left',
+  'transition-colors duration-sala-fast ease-sala motion-reduce:transition-none',
+  'sala-hover:bg-sala-ink sala-hover:text-sala-background',
+  'sala-focused:sala-focus sala-focused:!outline-offset-[-3px]',
+].join(' ')
+
+/** Fila de la página actual: fondo y una barra de tinta de 4 px a la izquierda (no solo color). */
+export const SALA_MENU_ROW_CURRENT =
+  'bg-sala-background before:absolute before:left-0 before:inset-y-2 before:w-1 before:bg-sala-ink'
+
+/** Contador dentro de una fila de panel en «Sala»: cuadrado de tinta; el número va también en texto oculto. */
+export const SALA_MENU_COUNT =
+  'min-w-6 h-6 px-1.5 bg-sala-ink text-sala-background text-xs font-bold tabular-nums flex items-center justify-center'

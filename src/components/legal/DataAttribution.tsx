@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { CLASES as SALA_LINK } from "@/components/sala/sala-link-classes";
 
 /** Portada de JustWatch (redirige al país del visitante). */
 const JUSTWATCH_HOME = "https://www.justwatch.com";
@@ -37,22 +38,25 @@ export const SOURCE_LINK_CLASS =
  * `next/image`: este no añade JS al navegador (presupuesto de Lighthouse).
  * Es una función async y no un componente: los pies que la usan ya son
  * Server Components async y la renderizan con `await`.
+ *
+ * Con `sala` (fase 8.5 M3, pies de «Sala»): el gris secundario de «Sala» y sus
+ * enlaces en línea. El texto, los enlaces y el logo son los mismos.
  */
-export async function renderDataAttribution(className = "") {
+export async function renderDataAttribution(className = "", { sala = false }: { sala?: boolean } = {}) {
   const t = await getTranslations("legal");
   // Los textos de Steam viven en `best` (namespace de F-16 en esta oleada).
   const tb = await getTranslations("best");
   const link = (href: string) =>
     function SourceLink(chunks: React.ReactNode) {
       return (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={SOURCE_LINK_CLASS}>
+        <a href={href} target="_blank" rel="noopener noreferrer" className={sala ? SALA_LINK.inline : SOURCE_LINK_CLASS}>
           {chunks}
         </a>
       );
     };
 
   return (
-    <p className={`text-xs leading-relaxed text-muted ${className}`}>
+    <p className={`text-xs leading-relaxed ${sala ? "text-sala-ink-secondary" : "text-muted"} ${className}`}>
       {t.rich("dataSources", {
         tmdb: link("https://www.themoviedb.org"),
         rawg: link("https://rawg.io"),

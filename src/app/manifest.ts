@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import es from "../../messages/es.json";
 import { routing } from "@/i18n/routing";
-import { SITE_NAME, SURFACE_BASE_HEX } from "@/i18n/metadata";
+import { SITE_NAME, shellBackgroundHex } from "@/i18n/metadata";
 import { salaMarcaForAll } from "@/lib/flags/sala";
 
 /**
@@ -14,6 +14,7 @@ import { salaMarcaForAll } from "@/lib/flags/sala";
  * - Un manifest no se puede servir por idioma: va en el idioma por defecto.
  * - Fase 8.5 M2: con `SALA_MARCA=1`, los iconos del logo D1 (`/icons/sala/`).
  *   Con `prueba` no: la app instalada es de todos, no de quien lleva la cookie.
+ *   Con `1`, también el fondo y la barra pasan al fondo de «Sala» (M3).
  */
 export default function manifest(): MetadataRoute.Manifest {
   const home = `/${routing.defaultLocale}`;
@@ -28,8 +29,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: home,
     scope: "/",
     display: "standalone",
-    background_color: SURFACE_BASE_HEX,
-    theme_color: SURFACE_BASE_HEX,
+    background_color: shellBackgroundHex(),
+    theme_color: shellBackgroundHex(),
     categories: ["entertainment", "lifestyle", "books"],
     icons: [
       { src: `${dir}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },

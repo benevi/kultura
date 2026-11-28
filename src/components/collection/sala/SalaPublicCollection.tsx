@@ -291,7 +291,7 @@ export async function SalaPublicCollection({
           unreadCount={chrome.unreadCount}
           sala={chrome.sala}
           demo={isDemoUser(chrome.user)}
-          footer={<AppFooter />}
+          footer={<AppFooter sala={chrome.sala} />}
         >
           <ClientMessages namespaces={PUBLIC_PROFILE_CLIENT_NAMESPACES}>{content}</ClientMessages>
         </AppChromeLazy>

@@ -8,12 +8,16 @@
  *
  * La cabecera sale en todas las páginas con sesión: se pasa axe y el teclado
  * en varias, no solo en una.
+ *
+ * M3: la barra inferior (móvil), los paneles de los menús y el pie.
  */
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
 import es from "../../../messages/es.json";
 
 const HEADER = "[data-sala-header]";
+const FOOTER = "[data-sala-footer]";
+const BOTTOM = "nav[data-bottom-nav]";
 const ROUTES = ["/es/home", "/es/library", "/es/discover", "/es/lists", "/es/notifications", "/es/settings", "/es/media/movie/550", "/es/u/benevi"];
 
 async function salaCookie(context: BrowserContext, baseURL: string) {
@@ -33,6 +37,7 @@ test.describe("sin la cookie de prueba", () => {
     await signIn(context, baseURL!);
     await open(page, "/es/settings");
     await expect(page.locator(HEADER)).toHaveCount(0);
+    await expect(page.locator(FOOTER)).toHaveCount(0);
     const salaSheets = await page.$$eval('link[rel="stylesheet"]', (links) =>
       links.map((l) => (l as HTMLLinkElement).href).filter((href) => /sala/i.test(href))
     );
@@ -102,6 +107,55 @@ test.describe("con «Sala»", () => {
     for (const box of boxes) expect(Math.min(box.w, box.h), box.name).toBeGreaterThanOrEqual(44);
   });
 
+  test("pie de «Sala»: axe limpio y enlaces de 48 px", async ({ page }) => {
+    await open(page, "/es/library");
+    const footer = page.locator(FOOTER);
+    await expect(footer).toBeVisible();
+    await expectNoBlockingViolations(page, "pie", FOOTER);
+    const heights = await footer.locator("nav a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(3);
+    for (const hgt of heights) expect(hgt).toBeGreaterThanOrEqual(44);
+  });
+
+  test("paneles de Social y de la cuenta: axe limpio, la fila actual marcada y Esc devuelve el foco", async ({ page }) => {
+    await open(page, "/es/settings");
+    const header = page.locator(HEADER);
+    const account = header.getByRole("button", { name: es.nav.accountMenu.replace("{username}", "a11y_tester") });
+    await account.click();
+    await expect(account).toHaveAttribute("aria-expanded", "true");
+    const panel = page.locator(`[id="${await account.getAttribute("aria-controls")}"]`);
+    await expect(panel.getByRole("link", { name: es.nav.settings })).toHaveAttribute("aria-current", "page");
+    await expectNoBlockingViolations(page, "panel de la cuenta", `[id="${await account.getAttribute("aria-controls")}"]`);
+    await page.keyboard.press("Escape");
+    await expect(account).toBeFocused();
+
+    const social = header.getByRole("button", { name: /^Social/ });
+    await social.click();
+    const socialPanel = page.locator(`[id="${await social.getAttribute("aria-controls")}"]`);
+    await expect(socialPanel.getByRole("link")).toHaveCount(3);
+    await expectNoBlockingViolations(page, "panel de Social", `[id="${await social.getAttribute("aria-controls")}"]`);
+  });
+
+  test("barra inferior en el móvil: la pestaña actual con aria-current y su barra; axe limpio", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "la barra inferior solo sale en el móvil");
+    await open(page, "/es/library");
+    const bar = page.locator(BOTTOM);
+    await expect(bar).toBeVisible();
+    const current = bar.locator('[aria-current="page"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute("href", "/es/library");
+    expect(await current.evaluate((el) => getComputedStyle(el, "::before").height)).toBe("4px");
+    await expectNoBlockingViolations(page, "barra inferior", BOTTOM);
+    // El pie queda por encima de la barra, entero.
+    await page.locator(FOOTER).scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const [footerBottom, barTop] = await Promise.all([
+      page.locator(FOOTER).evaluate((el) => el.getBoundingClientRect().bottom),
+      bar.evaluate((el) => el.getBoundingClientRect().top),
+    ]);
+    expect(footerBottom).toBeLessThanOrEqual(barTop + 1);
+  });
+
   test("reflow a 320 px sin scroll horizontal", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page, "/es/library");
@@ -113,12 +167,13 @@ test.describe("con «Sala»", () => {
 test.describe("pública con SALA_MARCA=1", () => {
   test.skip(process.env.SALA_MARCA !== "1", "la pública solo cambia con SALA_MARCA=1");
 
-  test("logo, entrar y registrarse; axe y 320 px", async ({ page }) => {
+  test("logo, entrar y registrarse, pie de «Sala»; axe y 320 px", async ({ page }) => {
     await open(page, "/es/privacy");
     const header = page.locator(HEADER);
     await expect(header.getByRole("link", { name: es.auth.signIn })).toHaveAttribute("href", "/es/login?mode=login");
     await expect(header.getByRole("link", { name: es.auth.signUp })).toHaveAttribute("href", "/es/login?mode=register");
     await expectNoBlockingViolations(page, "cabecera pública", HEADER);
+    await expectNoBlockingViolations(page, "pie público", FOOTER);
     await page.setViewportSize({ width: 320, height: 640 });
     await expectNoHorizontalScroll(page, 320);
   });

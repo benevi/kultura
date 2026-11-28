@@ -7,11 +7,14 @@ import { preconnect } from "react-dom";
 import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 import { isAppLocale } from "@/i18n/detect";
 import { SHELL_CLIENT_NAMESPACES, pickMessages } from "@/i18n/client-messages";
-import { SHELL_VIEWPORT, shellMetadata } from "@/i18n/metadata";
+import { shellViewport, shellMetadata } from "@/i18n/metadata";
 import { SkipLink } from "./SkipLink";
 import "../globals.css";
 
-export const viewport: Viewport = SHELL_VIEWPORT;
+// Fase 8.5 M3: con `SALA_MARCA=1`, la barra del sistema en el fondo de «Sala».
+// Constante (se evalúa al cargar el módulo; la bandera es del despliegue):
+// `generateViewport` sumaba ~13 kB al JS común de todas las páginas.
+export const viewport: Viewport = shellViewport();
 
 export async function generateMetadata({
   params,
