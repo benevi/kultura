@@ -20,7 +20,8 @@ import type { ViewerProfile } from '@/lib/media/viewer'
 // destinos como enlaces sueltos de «Sala» (las clases de `SalaLink`) y la página actual marcada con
 // `aria-current` y una barra de tinta (no solo con color). A la derecha, las
 // mismas tres cajas (Social, avisos con su contador y la cuenta), de 48 px.
-// Sin línea de abajo: la separa del contenido un paso de tono (biblia §1).
+// Sin línea de abajo: la separa del contenido un paso de tono (`panel`, como
+// la barra inferior y el pie; biblia §1).
 // En el móvil la navegación sigue en `BottomNav` (M3).
 // ============================================================
 
@@ -69,7 +70,7 @@ export interface SalaAuthHeaderProps {
 
 export function SalaAuthHeader({ profile, unreadCount }: SalaAuthHeaderProps) {
   return (
-    <header data-sala-header="" className="sticky top-0 z-40 bg-sala-background text-sala-ink font-sala-text">
+    <header data-sala-header="" className="sticky top-0 z-40 bg-sala-panel text-sala-ink font-sala-text">
       <div className="page-grid relative flex items-center gap-2 h-16">
         <Link
           href="/home"

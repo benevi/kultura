@@ -101,7 +101,7 @@ export const SALA_HEADER_ICON_BOX = [
 
 /** Estado «estás aquí» de una caja de la cabecera en «Sala». */
 export const SALA_HEADER_ICON_CURRENT =
-  'bg-sala-panel after:absolute after:inset-x-2 after:bottom-0 after:h-1 after:bg-sala-ink'
+  'bg-sala-background after:absolute after:inset-x-2 after:bottom-0 after:h-1 after:bg-sala-ink'
 
 /** Contador de la cabecera en «Sala». Decorativo: el número va en el nombre del botón. */
 export function SalaCountBadge({ count }: { count: number }) {
@@ -118,7 +118,7 @@ export function SalaCountBadge({ count }: { count: number }) {
 
 // ── «Sala», paneles y barra (fase 8.5 M3, bandera `SALA_MARCA`) ───────────
 
-/** Panel de un menú de la cabecera en «Sala»: un paso de tono, sin borde ni sombra ni radio. */
+/** Panel de un menú de la cabecera en «Sala»: del tono de la cabecera (`panel`), sin borde ni sombra ni radio. */
 export const SALA_MENU_PANEL =
   'absolute right-4 md:right-8 top-full z-50 w-64 max-w-[calc(100vw-2rem)] bg-sala-panel text-sala-ink font-sala-text p-2'
 

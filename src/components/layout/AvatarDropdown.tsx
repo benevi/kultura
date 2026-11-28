@@ -127,7 +127,7 @@ export function AvatarDropdown({ username, avatarColor, avatarInitials, avatarIc
             <span id={languageLabelId} className={sala ? 'sala-type-label text-sala-ink' : 'text-sm font-semibold text-text-primary'}>
               {t('language')}
             </span>
-            <LanguageSwitcher labelledBy={languageLabelId} />
+            <LanguageSwitcher labelledBy={languageLabelId} skin={sala ? 'sala' : undefined} />
           </div>
           {/* En «Sala», sin línea: la separa un hueco (biblia §1). */}
           <div className={sala ? 'h-2' : 'my-1 border-t border-surface-border'} />
