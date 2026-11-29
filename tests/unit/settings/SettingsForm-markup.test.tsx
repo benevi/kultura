@@ -47,6 +47,10 @@ function makePush(over: Record<string, unknown> = {}) {
 function baseState(over: Record<string, unknown> = {}) {
   return {
     username: 'ana',
+    bio: '',
+    bioError: '',
+    bioRef: createRef<HTMLTextAreaElement>(),
+    handleBioChange: vi.fn(),
     avatarColor: 'blue',
     setAvatarColor: vi.fn(),
     avatarIcon: null,
@@ -107,6 +111,8 @@ function fullState() {
     pendingDeletion: '2026-01-10T12:00:00.000Z',
     cancellingDeletion: true,
     usernameError: 'errorInvalidUsername',
+    bio: 'Mi bio',
+    bioError: 'bioTooLong',
     emailFormOpen: true,
     newEmail: 'nuevo@example.com',
     emailError: 'errorEmail',
@@ -239,6 +245,8 @@ describe('SettingsForm: cada control llama a su función del hook', () => {
     expect(state.handleUsernameChange).toHaveBeenCalledWith('bea')
     fireEvent.click(screen.getByRole('radio', { name: 'settings.avatarColors.red' }))
     expect(state.setAvatarColor).toHaveBeenCalledWith('red')
+    fireEvent.change(screen.getByLabelText('settings.bio'), { target: { value: 'hola' } })
+    expect(state.handleBioChange).toHaveBeenCalledWith('hola')
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(state.setLocale).toHaveBeenCalledWith('en')
     expect(screen.getByRole('radiogroup', { name: 'settings.avatarIcon' })).toBeInTheDocument()
@@ -328,6 +336,7 @@ describe('SettingsForm: cada control llama a su función del hook', () => {
     state = baseState({ emailFormOpen: true })
     render(<SettingsForm {...PROPS} />)
     expect(state.usernameRef.current).toBe(screen.getByLabelText('settings.username'))
+    expect(state.bioRef.current).toBe(screen.getByLabelText('settings.bio'))
     expect(state.newEmailRef.current).toBe(screen.getByLabelText('settings.newEmail'))
   })
 })

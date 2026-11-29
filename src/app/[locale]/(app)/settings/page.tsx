@@ -20,6 +20,12 @@ function isOptinPending(requestedAt: string | null): boolean {
 }
 import type { Metadata } from 'next'
 
+/**
+ * Columnas de `users` que pinta Ajustes (fase 8.5 A0). Antes `select('*')`:
+ * traía lo que la página no usa; minimización, como el perfil (P1).
+ */
+const SETTINGS_COLUMNS = 'username, bio, avatar_color, avatar_icon, preferred_locale, library_visibility'
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('settings')
   return { title: t('title') }
@@ -41,7 +47,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   // claves y, si existe, WEEKLY_EMAIL_ONLY) y nunca a la demo.
   const offerWeeklyEmail = !isDemoUser(user) && weeklyEmailAllowedFor(weeklyEmailConfig(), user)
   const [{ data: profile }, account, platforms, weeklyEmail] = await Promise.all([
-    supabase.from('users').select('*').eq('id', user.id).single(),
+    supabase.from('users').select(SETTINGS_COLUMNS).eq('id', user.id).single(),
     readAccountState(supabase, user.id),
     // F-25: tabla privada (RLS: solo el dueño); `null` sin la migración.
     readPlatforms(supabase, user.id, locale),
@@ -67,6 +73,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
     <main className="page-grid [&>*]:max-w-[640px] py-8">
       <SettingsForm
         initialUsername={profile?.username ?? ''}
+        initialBio={profile?.bio ?? null}
         initialAvatarColor={profile?.avatar_color ?? 'blue'}
         initialAvatarIcon={profile?.avatar_icon ?? null}
         initialLocale={profile?.preferred_locale ?? null}
