@@ -18,15 +18,23 @@ vi.mock("@/lib/api/tmdb", async (importOriginal) => ({
   searchTV: vi.fn(),
 }));
 
-const { ilike, getUser } = vi.hoisted(() => ({ ilike: vi.fn(), getUser: vi.fn() }));
+const { ilike, getUser, limit, rpc } = vi.hoisted(() => ({
+  ilike: vi.fn(),
+  getUser: vi.fn(),
+  // Filas que devuelve la búsqueda de `users` (por defecto, ninguna).
+  limit: vi.fn(async (_n: number) => ({ data: [] as unknown[], error: null as unknown })),
+  // `has_block_with` (AM0a): por defecto, sin bloqueo.
+  rpc: vi.fn(async (_fn: string, _args: { p_other: string }) => ({ data: false as unknown, error: null as unknown })),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     auth: { getUser },
+    rpc,
     from: () => ({
       select: () => ({
         ilike: (col: string, pattern: string) => {
           ilike(col, pattern);
-          return { neq: () => ({ limit: async () => ({ data: [] }) }) };
+          return { neq: () => ({ limit }) };
         },
       }),
     }),
@@ -141,6 +149,9 @@ describe("GET /api/search?type=manga (DAT-8)", () => {
 describe("GET /api/users/search", () => {
   beforeEach(() => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    // `clearAllMocks` no quita las respuestas de un test anterior.
+    limit.mockResolvedValue({ data: [], error: null });
+    rpc.mockResolvedValue({ data: false, error: null });
   });
 
   it("los comodines de LIKE se escapan: buscar '%' no lista a todo el mundo", async () => {
@@ -168,6 +179,82 @@ describe("GET /api/users/search", () => {
     expect(ilike).not.toHaveBeenCalled();
     const res = await usersGET(new NextRequest("http://localhost/api/users/search?q=ab"));
     expect(await res.json()).toEqual({ data: [] });
+  });
+
+  describe("bloqueos (fase 8.5 AM0a)", () => {
+    const person = (n: number) => ({
+      id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      username: `persona_${n}`,
+      avatar_color: "blue",
+      avatar_initials: "PE",
+    });
+    const ids = (body: { data: { id: string }[] }) => body.data.map((u) => u.id);
+    /** `has_block_with` contesta según el id: `true`, `false` o error. */
+    function blocks(answer: (id: string) => "yes" | "no" | "error" | "throw") {
+      rpc.mockImplementation(async (_fn, args) => {
+        const a = answer(args.p_other);
+        if (a === "throw") throw new Error("red");
+        if (a === "error") return { data: null, error: { message: "boom" } };
+        return { data: a === "yes", error: null };
+      });
+    }
+
+    it("quien tiene un bloqueo con quien busca (en cualquier sentido) no sale", async () => {
+      const rows = [person(1), person(2), person(3)];
+      limit.mockResolvedValue({ data: rows, error: null });
+      blocks((id) => (id === rows[1].id ? "yes" : "no"));
+      const res = await usersGET(new NextRequest("http://localhost/api/users/search?q=pe"));
+      expect(res.status).toBe(200);
+      expect(ids(await res.json())).toEqual([rows[0].id, rows[2].id]);
+      // Se pregunta a la base por cada candidato, con la sesión de quien busca.
+      expect(rpc).toHaveBeenCalledWith("has_block_with", { p_other: rows[1].id });
+    });
+
+    it("si `has_block_with` falla o lanza, esa persona cuenta como bloqueada y no sale", async () => {
+      const rows = [person(1), person(2), person(3)];
+      limit.mockResolvedValue({ data: rows, error: null });
+      blocks((id) => (id === rows[0].id ? "error" : id === rows[2].id ? "throw" : "no"));
+      const res = await usersGET(new NextRequest("http://localhost/api/users/search?q=pe"));
+      expect(ids(await res.json())).toEqual([rows[1].id]);
+    });
+
+    it("sin bloqueos: como mucho 8, y solo 8 comprobaciones", async () => {
+      const rows = Array.from({ length: 16 }, (_, i) => person(i + 1));
+      limit.mockResolvedValue({ data: rows, error: null });
+      blocks(() => "no");
+      const res = await usersGET(new NextRequest("http://localhost/api/users/search?q=pe"));
+      expect(ids(await res.json())).toEqual(rows.slice(0, 8).map((u) => u.id));
+      expect(rpc).toHaveBeenCalledTimes(8);
+      // Se piden 16 candidatos: un bloqueado no le quita el sitio a otro.
+      expect(limit).toHaveBeenCalledWith(16);
+    });
+
+    it("un bloqueado deja su hueco al siguiente candidato, sin pasar de 8", async () => {
+      const rows = Array.from({ length: 16 }, (_, i) => person(i + 1));
+      limit.mockResolvedValue({ data: rows, error: null });
+      const blocked = new Set([rows[0].id, rows[3].id]);
+      blocks((id) => (blocked.has(id) ? "yes" : "no"));
+      const res = await usersGET(new NextRequest("http://localhost/api/users/search?q=pe"));
+      const out = ids(await res.json());
+      expect(out).toHaveLength(8);
+      expect(out).toEqual(rows.filter((u) => !blocked.has(u.id)).slice(0, 8).map((u) => u.id));
+      // 8 en la primera tanda y 2 más para los huecos.
+      expect(rpc).toHaveBeenCalledTimes(10);
+    });
+
+    it("si todos tienen bloqueo, lista vacía", async () => {
+      limit.mockResolvedValue({ data: [person(1), person(2)], error: null });
+      blocks(() => "yes");
+      const res = await usersGET(new NextRequest("http://localhost/api/users/search?q=pe"));
+      expect(await res.json()).toEqual({ data: [] });
+    });
+
+    it("error de la búsqueda → 500 sin comprobar bloqueos", async () => {
+      limit.mockResolvedValue({ data: null as never, error: { message: "boom" } });
+      const res = await usersGET(new NextRequest("http://localhost/api/users/search?q=pe"));
+      expect(res.status).toBe(500);
+      expect(rpc).not.toHaveBeenCalled();
+    });
   });
 
   it("sin usuario autenticado → 401 sin consultar", async () => {
