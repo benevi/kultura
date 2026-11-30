@@ -197,9 +197,7 @@ describe('/settings con «Sala» (SALA_AJUSTES=1)', () => {
     state.s = scenario({ deletionRequestedAt: '2026-11-20T10:00:00Z' })
     const html = await renderPage({ email: 'confirmed' })
     expect(html).toBe('<div data-sala-stub="settings"></div>')
-    const { platformsSlot, ...rest } = state.sala as Record<string, unknown>
-    expect(platformsSlot).toBeTruthy()
-    expect(rest).toEqual({
+    expect(state.sala).toEqual({
       initialUsername: 'ana',
       initialBio: 'Cine coreano',
       initialAvatarColor: 'red',
@@ -214,6 +212,8 @@ describe('/settings con «Sala» (SALA_AJUSTES=1)', () => {
       hasPassword: true,
       initialRatingScale: 'ten',
       initialWeeklyEmail: null,
+      // A2: los datos, no la pieza de hoy.
+      initialPlatforms: { services: [8, 337], region: 'ES' },
     })
   })
 

@@ -9,7 +9,7 @@
 // ============================================================
 
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -61,7 +61,7 @@ const PROPS: SalaSettingsProps = {
   deletionRequestedAt: null,
   graceDays: 7,
   hasPassword: true,
-  platformsSlot: null,
+  initialPlatforms: null,
   initialRatingScale: null,
   initialWeeklyEmail: null,
 }
@@ -88,13 +88,13 @@ beforeEach(() => {
 
 describe('Ajustes en «Sala»: armazón', () => {
   it('un h1 y un h2 por sección, en el orden acordado', () => {
-    render(<SalaSettings {...PROPS} platformsSlot={<section><h2>platforms</h2></section>} />)
+    render(<SalaSettings {...PROPS} initialPlatforms={{ services: [8], region: 'ES' }} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('title')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'profile',
       'sala.sections.account',
       'preferences',
-      'platforms',
+      'sala.sections.platforms',
       'privacy',
       'sala.sections.data',
       'deleteAccount',
@@ -291,5 +291,60 @@ describe('profilePatch', () => {
     expect(profilePatch(saved, saved)).toEqual({})
     expect(profilePatch(saved, { ...saved, bio: '   ' })).toEqual({ bio: null })
     expect(profilePatch(saved, { ...saved, bio: ' Hola ' })).toEqual({})
+  })
+})
+
+describe('Ajustes en «Sala» (A2): Preferencias, Plataformas y Privacidad', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('el idioma es un grupo con nombre y ayuda; cada botón en su idioma', () => {
+    render(<SalaSettings {...PROPS} />)
+    const group = screen.getByRole('group', { name: 'language' })
+    expect(group).toHaveAccessibleDescription('sala.languageHint')
+    expect(within(group).getByRole('button', { name: 'English' })).toHaveAttribute('lang', 'en')
+  })
+
+  it('escala de notas: radios de «Sala», se guarda sola y lo dice', async () => {
+    replies = [{ status: 200, body: { data: null } }]
+    render(<SalaSettings {...PROPS} initialRatingScale="stars" />)
+    const group = screen.getByRole('radiogroup', { name: 'ratingScale' })
+    expect(within(group).getByRole('radio', { name: 'ratingScaleStars' })).toBeChecked()
+    fireEvent.click(within(group).getByRole('radio', { name: 'ratingScaleTen' }))
+    await waitFor(() => expect(notice('rating-scale')).toHaveTextContent('ratingScaleSaved'))
+  })
+
+  it('plataformas: catálogo con select, casillas y guardado con pausa', async () => {
+    render(<SalaSettings {...PROPS} initialPlatforms={{ services: [8], region: 'ES' }} />)
+    const section = screen.getByRole('region', { name: 'sala.sections.platforms' })
+    expect(within(section).getByRole('combobox', { name: 'region' })).toHaveValue('ES')
+    const boxes = within(section).getAllByRole('checkbox')
+    expect(boxes.filter((b) => (b as HTMLInputElement).checked)).toHaveLength(1)
+    const unchecked = boxes.find((b) => !(b as HTMLInputElement).checked)!
+    fireEvent.click(unchecked)
+    expect(notice('platforms')).toHaveTextContent('saving')
+    await vi.advanceTimersByTimeAsync(800)
+    await waitFor(() => expect(notice('platforms')).toHaveTextContent('saved'))
+    const put = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) => url === '/api/settings/platforms')
+    expect(JSON.parse(put![1].body).services).toHaveLength(2)
+  })
+
+  it('plataformas en la demo: se ven pero no se cambian', () => {
+    render(<SalaSettings {...PROPS} isDemo initialPlatforms={{ services: [8], region: 'ES' }} />)
+    const section = screen.getByRole('region', { name: 'sala.sections.platforms' })
+    expect(within(section).getAllByRole('checkbox')[0]).toBeDisabled()
+    expect(within(section).getByRole('combobox', { name: 'region' })).toBeDisabled()
+    expect(section).toHaveTextContent('demoLocked')
+  })
+
+  it('privacidad: grupo con las etiquetas de /privacy y sus ayudas', () => {
+    render(<SalaSettings {...PROPS} />)
+    const group = screen.getByRole('radiogroup', { name: 'libraryVisibility' })
+    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['public', 'friends', 'private'])
+    expect(within(group).getByRole('radio', { name: 'visibility.public' })).toBeChecked()
   })
 })

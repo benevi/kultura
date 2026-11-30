@@ -3,18 +3,15 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { cn } from '@/lib/utils/index'
 import { eyebrow, row, type AccountSettings } from './shared'
 
-type Props = Pick<AccountSettings, 'locale' | 'setLocale' | 'ratingScale' | 'scaleState' | 'handleRatingScale'> & {
-  /** Fase 8.5 A1: dentro del armazón de «Sala», que ya pone el `h2`; sin rótulo propio. */
-  headless?: boolean
-}
+type Props = Pick<AccountSettings, 'locale' | 'setLocale' | 'ratingScale' | 'scaleState' | 'handleRatingScale'>
 
 /** Sección Preferencias: idioma y escala de notas. */
-export function PreferencesSection({ locale, setLocale, ratingScale, scaleState, handleRatingScale, headless = false }: Props) {
+export function PreferencesSection({ locale, setLocale, ratingScale, scaleState, handleRatingScale }: Props) {
   const t = useTranslations('settings')
 
   return (
     <section>
-      {headless ? null : <p className={eyebrow}>{t('preferences')}</p>}
+      <p className={eyebrow}>{t('preferences')}</p>
       <div className="flex flex-col rounded-bento bg-surface-default divide-y divide-surface-border overflow-hidden">
         {/* Idioma */}
         <div role="group" aria-labelledby="settings-language-label" className={cn(row, 'flex items-center justify-between gap-4 flex-wrap')}>

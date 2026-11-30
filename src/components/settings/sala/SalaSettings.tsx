@@ -7,9 +7,9 @@
 // sección, en este orden ([P8]): Perfil · Cuenta · Preferencias · Plataformas ·
 // Privacidad · Avisos · Tus datos · Eliminar cuenta.
 //
-// - Perfil y Cuenta ya son de «Sala» (`SalaProfileSection`,
-//   `SalaAccountSection`). El resto, con las piezas de hoy dentro del armazón
-//   hasta A2–A4.
+// - Perfil y Cuenta (A1), Preferencias, Plataformas y Privacidad (A2) ya son
+//   de «Sala». Avisos, Tus datos y Eliminar cuenta, con las piezas de hoy
+//   dentro del armazón hasta A3–A4.
 // - Todo se guarda al momento salvo el Perfil, que tiene su botón y avisa al
 //   salir con cambios ([P3]). Por eso el idioma y la visibilidad ya no viajan
 //   con un botón: el idioma guarda `preferred_locale` y cambia la URL a la vez
@@ -38,8 +38,6 @@ import type { RatingScale } from '@/types/library'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
 import { SalaNotice } from '@/components/sala/SalaNotice'
-import { PreferencesSection } from '@/app/[locale]/(app)/settings/_components/PreferencesSection'
-import { PrivacySection } from '@/app/[locale]/(app)/settings/_components/PrivacySection'
 import { WeeklyEmailSection } from '@/app/[locale]/(app)/settings/_components/WeeklyEmailSection'
 import { PushSection } from '@/app/[locale]/(app)/settings/_components/PushSection'
 import { DangerZoneSection } from '@/app/[locale]/(app)/settings/_components/DangerZoneSection'
@@ -47,6 +45,10 @@ import { DeleteAccountModal } from '@/app/[locale]/(app)/settings/_components/De
 import { formatDay } from '@/app/[locale]/(app)/settings/_components/shared'
 import { SalaProfileSection } from './SalaProfileSection'
 import { SalaAccountSection } from './SalaAccountSection'
+import { SalaPreferencesSection } from './SalaPreferencesSection'
+import { SalaPlatformsSection } from './SalaPlatformsSection'
+import { SalaPrivacySection } from './SalaPrivacySection'
+import type { PlatformRegion } from '@/lib/platforms/platforms'
 import { useSalaProfileForm } from './useSalaProfileForm'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
@@ -64,7 +66,8 @@ export interface SalaSettingsProps {
   deletionRequestedAt: string | null
   graceDays: number
   hasPassword: boolean
-  platformsSlot: React.ReactNode
+  /** F-25: plataformas guardadas; `null` sin su tabla (la sección no se enseña). */
+  initialPlatforms: { services: number[]; region: PlatformRegion } | null
   initialRatingScale: RatingScale | null
   initialWeeklyEmail: { weekly: boolean; consentedAt: string | null; pending?: boolean } | null
 }
@@ -115,7 +118,7 @@ export function SalaSettings({
   deletionRequestedAt,
   graceDays,
   hasPassword,
-  platformsSlot,
+  initialPlatforms,
   initialRatingScale,
   initialWeeklyEmail,
 }: SalaSettingsProps) {
@@ -160,23 +163,6 @@ export function SalaSettings({
     })
   }
 
-  // B5: la visibilidad se guarda al elegir; si falla, vuelve a la de antes.
-  const [visibility, setVisibility] = useState<LibraryVisibility | null>(initialLibraryVisibility)
-  const [visibilityState, setVisibilityState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  async function changeVisibility(next: LibraryVisibility) {
-    if (next === visibility) return
-    const previous = visibility
-    setVisibility(next)
-    setVisibilityState('saving')
-    try {
-      await updateSettings({ library_visibility: next })
-      setVisibilityState('saved')
-    } catch {
-      setVisibility(previous)
-      setVisibilityState('error')
-    }
-  }
-
   const showNotifications = weeklyEmail !== null || (push.state !== 'hidden' && push.state !== 'loading')
 
   return (
@@ -218,46 +204,29 @@ export function SalaSettings({
         </Section>
 
         <Section id="preferences" title={t('preferences')}>
-          <PreferencesSection
-            headless
-            locale={currentLocale}
-            setLocale={(next) => {
-              if (typeof next === 'string') changeLocale(next)
-            }}
+          <SalaPreferencesSection
+            languageState={languageState}
+            onLocale={changeLocale}
             ratingScale={settings.ratingScale}
             scaleState={settings.scaleState}
             handleRatingScale={settings.handleRatingScale}
           />
-          <div role="status" data-sala-settings-notice="language">
-            {languageState === 'saving' ? (
-              <p className="sala-type-small text-sala-ink-secondary">{t('sala.languageSaving')}</p>
-            ) : languageState === 'error' ? (
-              <SalaNotice tone="error" live="off">
-                {t('sala.languageError')}
-              </SalaNotice>
-            ) : null}
-          </div>
         </Section>
 
-        {/* F-25: «Mis plataformas» trae su `h2` (hasta A2). */}
-        {platformsSlot ? <div className="border-t-2 border-sala-ink pt-6">{platformsSlot}</div> : null}
+        {/* F-25: solo si su tabla existe (la página pasa `null` sin la migración). */}
+        {initialPlatforms ? (
+          <Section id="platforms" title={t('sala.sections.platforms')}>
+            <SalaPlatformsSection
+              initialServices={initialPlatforms.services}
+              initialRegion={initialPlatforms.region}
+              isDemo={isDemo}
+            />
+          </Section>
+        ) : null}
 
-        {visibility !== null ? (
+        {initialLibraryVisibility !== null ? (
           <Section id="privacy" title={t('privacy')}>
-            <PrivacySection headless libraryVisibility={visibility} setLibraryVisibility={(v) => {
-              if (typeof v === 'string') void changeVisibility(v)
-            }} />
-            <div role="status" data-sala-settings-notice="privacy">
-              {visibilityState === 'saved' ? (
-                <p className="sala-type-small text-sala-ink-secondary">
-                  {t('sala.visibilitySaved', { option: t(`visibility.${visibility}`) })}
-                </p>
-              ) : visibilityState === 'error' ? (
-                <SalaNotice tone="error" live="off">
-                  {t('sala.visibilityError')}
-                </SalaNotice>
-              ) : null}
-            </div>
+            <SalaPrivacySection initialVisibility={initialLibraryVisibility} />
           </Section>
         ) : null}
 
