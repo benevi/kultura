@@ -160,10 +160,12 @@ function Push({ isDemo, push }: { isDemo: boolean; push: AccountSettings['push']
         {status}
       </p>
       {!isDemo && push.otherDevices > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col items-start gap-1">
           <p className="sala-type-small text-sala-ink-secondary">{t('otherDevices', { count: push.otherDevices })}</p>
+          {/* El quieto lleva relleno sin borde: `-ms-6` alinea su texto con el de arriba (como en L3 y L5). */}
           <SalaButton
             variant="quiet"
+            className="-ms-6"
             aria-disabled={saving || undefined}
             onClick={() => {
               if (!saving) void push.disable(true)
