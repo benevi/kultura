@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createLogger } from '@/lib/logger'
 import { isRlsDenied } from '@/lib/social/friends'
+import { hasBlockWith } from '@/lib/social/block-check'
 import {
   createGroupRow,
   getDiscoverableGroups,
@@ -23,6 +24,7 @@ import {
   type DiscoverGroup,
   type DiscoverGroupsParams,
   type Group,
+  type GroupPost,
   type InvitableFriend,
 } from '@/lib/social/groups'
 import { GROUP_ERRORS } from '@/lib/groups/errors'
@@ -382,6 +384,36 @@ export async function removeMember(
 }
 
 // ── Posts ────────────────────────────────────────────────────────────────────
+
+/**
+ * Una publicación del muro con su autor, para el tiempo real (G0d): el
+ * navegador recibe el aviso de una publicación nueva y pide aquí si la puede
+ * enseñar. Con un bloqueo en cualquier sentido con el autor (o si no se puede
+ * saber), 404, como si no existiera. La RLS ya deja leerla solo a miembros.
+ */
+export async function getVisiblePost(
+  supabase: SupabaseClient,
+  userId: string,
+  groupId: string,
+  postId: string
+): Promise<ServiceResult<GroupPost>> {
+  const { data, error } = await supabase
+    .from('group_posts')
+    .select('id, content, created_at, user_id, users(username, avatar_color, avatar_initials)')
+    .eq('id', postId)
+    .eq('group_id', groupId)
+    .maybeSingle()
+  if (error) {
+    log.error('Failed to load post', { code: error.code, message: error.message })
+    return failure('internal', { message: 'Failed to load post' })
+  }
+  if (!data) return failure('not_found', { message: 'Post not found' })
+  const post = data as unknown as GroupPost
+  if (post.user_id !== userId && (await hasBlockWith(supabase, post.user_id))) {
+    return failure('not_found', { message: 'Post not found' })
+  }
+  return success(post)
+}
 
 /**
  * Publica en el grupo. Desde la migración `group_posts_insert_via_api` la

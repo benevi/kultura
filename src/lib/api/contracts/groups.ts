@@ -8,7 +8,7 @@
 // /api/groups/invitations/[invitationId]      PATCH (aceptar) · DELETE (rechazar)
 // /api/groups/[id]/members/[userId]           DELETE (expulsar, F-11)
 // /api/groups/[id]/posts                      POST (publicar, 201)
-// /api/groups/[id]/posts/[postId]             DELETE (borrar)
+// /api/groups/[id]/posts/[postId]             GET (una, con autor; 404 con bloqueo) · DELETE (borrar)
 // ============================================================
 
 import { z } from 'zod'
@@ -91,6 +91,17 @@ export const joinBodySchema = z.object({ action: z.enum(['join', 'leave']).optio
 
 /** `data` de POST /api/groups/[id]/join. */
 export const joinResultSchema = z.object({ joined: z.boolean() })
+
+/** `data` de GET /api/groups/[id]/posts/[postId] (G0d). */
+export const groupPostResultSchema = z.object({
+  id: z.string(),
+  content: z.string(),
+  created_at: z.string(),
+  user_id: z.string(),
+  users: z
+    .object({ username: z.string(), avatar_color: z.string(), avatar_initials: z.string() })
+    .nullable(),
+})
 
 /** `data` de GET /api/groups/[id]/invitations. */
 export const invitableFriendsSchema = z.array(

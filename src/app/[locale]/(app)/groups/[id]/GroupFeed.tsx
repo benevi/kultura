@@ -6,7 +6,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { KButton } from '@/components/ui/KButton'
 import { KTextarea } from '@/components/ui/KTextarea'
 import { InlineConfirm, ReportButton, useRestoreFocus } from '@/components/social/ReportButton'
-import { createGroupPost, deleteGroupPost } from '@/lib/groups/client'
+import { createGroupPost, deleteGroupPost, fetchGroupPost } from '@/lib/groups/client'
 import { createClient } from '@/lib/supabase/client'
 import type { GroupPost } from '@/lib/social/groups'
 
@@ -121,7 +121,8 @@ function relativeDate(iso: string, locale: string): string {
 }
 
 // Saneamiento 9.2: la primera carga llega del servidor; en el navegador,
-// Supabase solo para el realtime (y el autor de cada publicación nueva).
+// Supabase solo para el aviso de tiempo real. G0d: la publicación nueva se
+// pide a la API, que no la da (404) si hay un bloqueo con su autor.
 export function GroupFeed({ groupId, currentUserId, initialPosts, isOwner = false }: Props) {
   const locale = useLocale()
   const t = useTranslations('groups')
@@ -139,13 +140,14 @@ export function GroupFeed({ groupId, currentUserId, initialPosts, isOwner = fals
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'group_posts', filter: `group_id=eq.${groupId}` },
         async (payload) => {
-          const newPost = payload.new as Omit<Post, 'users'>
-          const { data: userData } = await supabase
-            .from('users')
-            .select('username, avatar_color, avatar_initials')
-            .eq('id', newPost.user_id)
-            .maybeSingle()
-          const full: Post = { ...newPost, users: userData ?? null }
+          const newPost = payload.new as Pick<Post, 'id'>
+          let full: Post
+          try {
+            full = await fetchGroupPost(groupId, newPost.id)
+          } catch {
+            // Bloqueo con el autor, ya borrada o fallo: no se enseña.
+            return
+          }
           setPosts(prev => prev.some(p => p.id === full.id) ? prev : [full, ...prev])
         }
       )

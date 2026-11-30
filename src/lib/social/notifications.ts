@@ -6,6 +6,7 @@
 import { createClient } from '@/lib/supabase/server'
 import type { DbNotification } from '@/types/supabase'
 import { createLogger } from '@/lib/logger'
+import { blockedAmong } from '@/lib/social/block-check'
 
 const log = createLogger('social/notifications')
 
@@ -39,7 +40,19 @@ export async function getNotifications(userId: string): Promise<AppNotification[
 
   if (error) throw new Error(`Failed to fetch notifications: ${error.message}`)
 
-  return (data as DbNotification[]).map(mapNotification)
+  const notifications = (data as DbNotification[]).map(mapNotification)
+  // G0d: una invitación a grupo de alguien con quien hay un bloqueo (en
+  // cualquier sentido) no se enseña: lleva su nombre. Bloquear ya borra la
+  // invitación pendiente, pero el aviso se quedaba. Ante un error, tampoco.
+  const inviters = notifications
+    .filter((n) => n.type === 'group_invite')
+    .map((n) => n.payload.fromUserId)
+    .filter((v): v is string => typeof v === 'string')
+  if (inviters.length === 0) return notifications
+  const blocked = await blockedAmong(supabase, userId, inviters)
+  return notifications.filter(
+    (n) => !(n.type === 'group_invite' && typeof n.payload.fromUserId === 'string' && blocked.has(n.payload.fromUserId))
+  )
 }
 
 /**
