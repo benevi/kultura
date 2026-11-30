@@ -8,6 +8,9 @@
 // miembro, con su remitente (art. 15; WP242 los cuenta como datos del
 // usuario), y los dispositivos con avisos push (sin sus claves de cifrado y
 // con el endpoint recortado: el endpoint entero es una credencial de envío).
+// Y para completar el art. 15: los bloqueos que HA HECHO (nunca quién le ha
+// bloqueado), sus eventos de uso, sus altas y bajas del correo semanal y el
+// estado de la cuenta (términos aceptados y borrado programado).
 //
 // Se lee con el cliente ADMIN porque la RLS no siempre deja al usuario leer lo
 // suyo (`reports` no tiene política SELECT; los posts de un grupo del que salió
@@ -20,11 +23,14 @@
 // Columnas literales del DDL (`20260502233945_remote_schema.sql`,
 // `20260601000001_add_group_visibility.sql`,
 // `20260601000002_group_invitations.sql`,
-// `20260913220000_avatar_and_group_icons.sql`, `20261222330001_push.sql`).
+// `20260913220000_avatar_and_group_icons.sql`, `20261222330001_push.sql`,
+// `20261101110001_moderation.sql`, `20261101120001_identity_privacy.sql`,
+// `20261115170001_analytics.sql`, `20261215280001_calendar_email.sql`).
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createLogger } from '@/lib/logger'
+import { purgeDate } from '@/lib/account/identity'
 
 const log = createLogger('api/account/export')
 
@@ -58,7 +64,16 @@ interface PageQuery {
 const ORDER_KEYS: Record<string, string[]> = {
   conversation_members: ['conversation_id', 'user_id'],
   group_members: ['group_id', 'user_id'],
+  blocks: ['blocker_id', 'blocked_id'],
+  account_state: ['user_id'],
 }
+
+/**
+ * Propiedades de un evento de uso que son de OTRA persona: no salen en el
+ * export. `invite_accepted` guarda el id de quien invitó; en su lugar va su
+ * nombre de usuario (`inviterUsername`), como en el resto del archivo.
+ */
+const FOREIGN_EVENT_PROPS = ['inviter_id'] as const
 
 /** Filas leídas por sección en todo el export, y las secciones que no cupieron. */
 class RowBudget {
@@ -174,6 +189,14 @@ export interface ExportSections {
   diary: Row[]
   /** Dispositivos con avisos push (F-33): vacío si la migración no está aplicada. */
   pushSubscriptions: Row[]
+  /** Personas a las que ha bloqueado (nunca quién le ha bloqueado a él). */
+  blocks: Row[]
+  /** Eventos de uso (F-17, analytics_events), sin ids de otras personas. */
+  usageEvents: Row[]
+  /** Altas y bajas del correo semanal (F-28, email_consent_events). */
+  emailConsentEvents: Row[]
+  /** Términos aceptados y borrado programado; null si no hay fila. */
+  accountState: Row | null
 }
 
 export async function collectExportSections(admin: SupabaseClient, userId: string): Promise<ExportSections> {
@@ -196,6 +219,10 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
     reports,
     diaryRows,
     pushRows,
+    blockRows,
+    eventRows,
+    consentRows,
+    stateRows,
   ] = await Promise.all([
     all('messages', 'messages', q('messages', 'id, conversation_id, content, created_at', 'sender_id')),
     all('conversations', 'conversation_members', q('conversation_members', 'conversation_id, last_read_at', 'user_id')),
@@ -224,6 +251,21 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
       'pushSubscriptions',
       'push_subscriptions',
       q('push_subscriptions', 'id, endpoint, locale, expires_at, last_success_at, created_at, updated_at', 'user_id')
+    ),
+    // Solo los que ha hecho él (blocker_id). Quién le ha bloqueado no es
+    // suyo: la app tampoco se lo enseña (RLS `blocks_select_own`).
+    all('blocks', 'blocks', q('blocks', 'blocked_id, created_at', 'blocker_id')),
+    // Sin `dedupe_key`: es una clave interna con ids, no un dato del usuario.
+    all('usageEvents', 'analytics_events', q('analytics_events', 'id, name, props, created_at', 'user_id')),
+    all(
+      'emailConsentEvents',
+      'email_consent_events',
+      q('email_consent_events', 'id, action, text_version, source, created_at', 'user_id')
+    ),
+    all(
+      'accountState',
+      'account_state',
+      q('account_state', 'terms_accepted_at, terms_version, onboarded_at, deletion_requested_at', 'user_id')
     ),
   ])
 
@@ -268,6 +310,16 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
   for (const i of invitations) {
     otherIds.add(String(i.inviter_id))
     otherIds.add(String(i.invitee_id))
+  }
+  for (const b of blockRows) otherIds.add(String(b.blocked_id))
+  const inviterOf = (e: Row): string | null => {
+    const props = e.props as Record<string, unknown> | null
+    const id = props && typeof props === 'object' ? props.inviter_id : undefined
+    return typeof id === 'string' && id ? id : null
+  }
+  for (const e of eventRows) {
+    const inviter = inviterOf(e)
+    if (inviter) otherIds.add(inviter)
   }
   const userRows = await fetchIn(admin, budget, 'users', {
     table: 'users', columns: 'id, username', column: 'id', ids: Array.from(otherIds),
@@ -407,5 +459,41 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
       lastSuccessAt: str(p.last_success_at),
       expiresAt: str(p.expires_at),
     })),
+    blocks: [...blockRows].sort(byCreatedAt).map((b) => ({
+      blockedUserId: b.blocked_id,
+      blockedUsername: nameOf(b.blocked_id),
+      createdAt: str(b.created_at),
+    })),
+    usageEvents: [...eventRows].sort(byCreatedAt).map((e) => {
+      const props = { ...((e.props as Record<string, unknown> | null) ?? {}) }
+      for (const key of FOREIGN_EVENT_PROPS) delete props[key]
+      const inviter = inviterOf(e)
+      return {
+        id: e.id,
+        name: e.name,
+        props,
+        ...(inviter ? { inviterUsername: nameOf(inviter) } : {}),
+        createdAt: str(e.created_at),
+      }
+    }),
+    emailConsentEvents: [...consentRows].sort(byCreatedAt).map((c) => ({
+      id: c.id,
+      action: c.action,
+      textVersion: c.text_version,
+      source: c.source,
+      createdAt: str(c.created_at),
+    })),
+    accountState: stateRows[0]
+      ? {
+          termsAcceptedAt: str(stateRows[0].terms_accepted_at),
+          termsVersion: str(stateRows[0].terms_version),
+          onboardedAt: str(stateRows[0].onboarded_at),
+          deletionRequestedAt: str(stateRows[0].deletion_requested_at),
+          // Fecha en la que se borrará la cuenta (7 días después de pedirlo).
+          deletionScheduledFor: stateRows[0].deletion_requested_at
+            ? purgeDate(String(stateRows[0].deletion_requested_at)).toISOString()
+            : null,
+        }
+      : null,
   }
 }
