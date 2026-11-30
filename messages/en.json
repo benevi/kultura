@@ -939,6 +939,7 @@
     "pendingRequests": "Pending requests",
     "addFriend": "Add friend",
     "requestSent": "Request sent",
+    "requestSentNotice": "Request sent.",
     "accept": "Accept",
     "decline": "Decline",
     "friends": "Friends",

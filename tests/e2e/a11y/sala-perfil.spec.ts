@@ -189,7 +189,7 @@ test.describe("con «Sala»", () => {
 
     await notice.getByRole("button", { name: es.errors.tryAgain }).click();
     const sent = page.locator(STATE);
-    await expect(sent).toHaveText(es.friends.requestSent);
+    await expect(sent).toHaveText(es.friends.requestSentNotice);
     await expect(sent).toBeFocused();
     await expect(notice).toHaveCount(0);
     // «Solicitud enviada» ya no es un botón deshabilitado.
@@ -198,7 +198,7 @@ test.describe("con «Sala»", () => {
 
   test("solicitud enviada: el estado y «Cancelar solicitud»; recibida: «Aceptar» y «Rechazar»", async ({ page }) => {
     await openProfile(page, "nora_pide");
-    await expect(page.locator(STATE)).toHaveText(es.friends.requestSent);
+    await expect(page.locator(STATE)).toHaveText(es.friends.requestSentNotice);
     await expect(page.getByRole("button", { name: es.friends.cancelRequest })).toBeVisible();
     await expectNoBlockingViolations(page, "Solicitud enviada con «Sala»");
 

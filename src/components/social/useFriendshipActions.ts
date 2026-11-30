@@ -84,7 +84,7 @@ export function useFriendshipActions({
       if (action === 'send') {
         const id = await sendFriendRequest(targetUserId)
         onChange({ status: 'pending_sent', friendshipId: id }, action)
-        setAnnounce(t('requestSent'))
+        setAnnounce(t('requestSentNotice'))
         offerPushInContext('friends')
       } else if (action === 'accept' && fId) {
         await respondToFriendRequest(fId, 'accept')

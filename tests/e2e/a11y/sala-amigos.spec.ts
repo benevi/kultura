@@ -240,7 +240,7 @@ test.describe("con la cookie de prueba", () => {
       await expect(results(page).getByRole("listitem")).toHaveCount(2);
       await expect(page.getByRole("status").filter({ hasText: "2 personas" })).toHaveCount(1);
       const nora = results(page).getByRole("listitem").filter({ hasText: "@nora_pide" });
-      await expect(nora).toContainText(t.requestSent);
+      await expect(nora).toContainText(t.requestSentNotice);
       await expect(nora.getByRole("button", { name: named(t.sala.cancelNamed, "nora_pide") })).toBeVisible();
       const pau = results(page).getByRole("listitem").filter({ hasText: "@pau_pide" });
       await expect(pau).toContainText(t.requestReceived);
@@ -258,13 +258,13 @@ test.describe("con la cookie de prueba", () => {
       await search(page, "benevi");
       await page.getByRole("button", { name: named(t.sala.addNamed, "benevi") }).click();
       const fila = results(page).getByRole("listitem").filter({ hasText: "@benevi" });
-      await expect(fila).toContainText(t.requestSent);
+      await expect(fila).toContainText(t.requestSentNotice);
       await expect(fila.getByRole("button", { name: named(t.sala.cancelNamed, "benevi") })).toBeFocused();
       expect(await linksIn(page, t.sala.sentTitle)).toEqual(["@benevi", "@nora_pide"]);
       expect(sent.map((s) => s.method)).toEqual(["POST"]);
     });
 
-    test("si falla «Añadir amigo», lo dice en el resultado y lo anuncia", async ({ page }) => {
+    test("si falla «Añadir amigo», lo dice en el resultado y lo anuncia; un solo botón y con el foco", async ({ page }) => {
       await fakeFriendsApi(page, 500);
       await openFriends(page);
       await search(page, "benevi");
@@ -273,6 +273,9 @@ test.describe("con la cookie de prueba", () => {
       await expect(page.getByRole("alert").filter({ hasText: t.sendError })).toHaveCount(1);
       await expect(results(page).getByText(t.sendError).last()).toBeVisible();
       await expect(boton).toBeFocused();
+      // Sin «Reintentar» que repita «Añadir amigo»: el mismo botón vuelve a intentarlo.
+      await expect(results(page).getByRole("button", { name: es.errors.tryAgain })).toHaveCount(0);
+      await expect(results(page).getByRole("listitem").getByRole("button")).toHaveCount(1);
       await expectNoBlockingViolations(page, "Amigos con «Sala», error en un resultado");
     });
 

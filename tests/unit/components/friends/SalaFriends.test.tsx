@@ -245,7 +245,7 @@ describe('SalaFriends (AM1)', () => {
       const filas = within(results()).getAllByRole('listitem')
       expect(within(filas[0]).getByText('friends.youAreFriends')).toBeTruthy()
       expect(within(filas[0]).queryByRole('button')).toBeNull()
-      expect(within(filas[1]).getByText('friends.requestSent')).toBeTruthy()
+      expect(within(filas[1]).getByText('friends.requestSentNotice')).toBeTruthy()
       expect(within(filas[1]).getByRole('button', { name: 'friends.sala.cancelNamed(marta)' })).toBeTruthy()
       expect(within(filas[2]).getByText('friends.requestReceived')).toBeTruthy()
       expect(within(filas[2]).getByRole('button', { name: 'friends.sala.acceptNamed(pau)' })).toBeTruthy()
@@ -270,14 +270,14 @@ describe('SalaFriends (AM1)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' }))
       })
       expect(actions.sendFriendRequest).toHaveBeenCalledWith('u-zz')
-      expect(within(results()).getByText('friends.requestSent', { selector: 'span' })).toBeTruthy()
+      expect(within(results()).getByText('friends.requestSentNotice', { selector: 'span' })).toBeTruthy()
       expect(names('friends.sala.sentTitle')).toEqual(['@zz_nueva', '@marta'])
       await waitFor(() =>
         expect(document.activeElement).toBe(
           within(results()).getByRole('button', { name: 'friends.sala.cancelNamed(zz_nueva)' })
         )
       )
-      expect(announced('status', 'friends.requestSent')).toBe(true)
+      expect(announced('status', 'friends.requestSentNotice')).toBe(true)
     })
 
     it('«Aceptar» en un resultado la pasa a «Mis amigos» y el foco va a «Sois amigos»', async () => {
@@ -294,7 +294,7 @@ describe('SalaFriends (AM1)', () => {
       await waitFor(() => expect(document.activeElement).toBe(within(results()).getByText('friends.youAreFriends')))
     })
 
-    it('si falla una acción, el resultado lo dice con «Reintentar», lo anuncia y no cambia', async () => {
+    it('si falla una acción, el resultado lo dice y lo anuncia, sin un «Reintentar» que repita el botón, y el foco sigue en él', async () => {
       apiFetch.mockResolvedValue([found('u-zz', 'zz_nueva')])
       actions.sendFriendRequest.mockRejectedValue(new Error('500'))
       renderFriends()
@@ -304,9 +304,19 @@ describe('SalaFriends (AM1)', () => {
       })
       const fila = within(results()).getByRole('listitem')
       expect(within(fila).getByText('friends.sendError', { selector: ':not(.sr-only)' })).toBeTruthy()
-      expect(within(fila).getByRole('button', { name: 'errors.tryAgain' })).toBeTruthy()
+      expect(within(fila).queryByRole('button', { name: 'errors.tryAgain' })).toBeNull()
+      expect(within(fila).getAllByRole('button')).toHaveLength(1)
       expect(announced('alert', 'friends.sendError')).toBe(true)
-      expect(within(fila).getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' })).toBeTruthy()
+      const boton = within(fila).getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' })
+      await waitFor(() => expect(document.activeElement).toBe(boton))
+
+      // Con el mismo botón se vuelve a intentar.
+      actions.sendFriendRequest.mockResolvedValue('s9')
+      await act(async () => {
+        fireEvent.click(boton)
+      })
+      expect(within(results()).queryByText('friends.sendError', { selector: ':not(.sr-only)' })).toBeNull()
+      expect(within(results()).getByText('friends.requestSentNotice', { selector: 'span' })).toBeTruthy()
     })
 
     it('si falla la búsqueda, lo dice, lo anuncia y «Reintentar» vuelve a buscar', async () => {

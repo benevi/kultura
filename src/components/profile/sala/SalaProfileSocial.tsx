@@ -98,7 +98,7 @@ export function SalaProfileSocial({ username, targetUserId, initialStatus, frien
 
   let stateText: string | null = null
   if (blocked) stateText = tm('blockedNotice')
-  else if (status === 'pending_sent') stateText = t('requestSent')
+  else if (status === 'pending_sent') stateText = t('requestSentNotice')
   else if (status === 'pending_received') stateText = t('requestReceived')
   else if (status === 'accepted') stateText = t('youAreFriends')
 

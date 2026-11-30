@@ -14,8 +14,11 @@
 //   las listas de la página (quien lo usa da `relationOf`), así que lo que se
 //   hace aquí se ve también en las listas y al revés. Las acciones son las de
 //   `useFriendshipActions`, como en el perfil.
-// - Errores como en AM0b: se ven en su sitio con «Reintentar», se anuncian, y
-//   el foco no se pierde (tras una acción va al botón que queda o al estado).
+// - Errores como en AM0b: se ven en su sitio y se anuncian, y el foco no se
+//   pierde (tras una acción va al botón que queda o al estado). La búsqueda
+//   fallida lleva «Reintentar»; una acción fallida en un resultado no: su
+//   propio botón sigue ahí (y con el foco), y dos botones que hacen lo mismo
+//   sobran.
 // - Los bloqueados ya no llegan (#342).
 // ============================================================
 
@@ -171,7 +174,6 @@ interface ResultProps {
 export function SalaFriendSearchResult({ user, relation, onChange }: ResultProps) {
   const t = useTranslations('friends')
   const tc = useTranslations('common')
-  const te = useTranslations('errors')
   const buttonRef = useRef<HTMLButtonElement>(null)
   const stateRef = useRef<HTMLSpanElement>(null)
   const moveFocus = useRef(false)
@@ -193,11 +195,17 @@ export function SalaFriendSearchResult({ user, relation, onChange }: ResultProps
     ;(buttonRef.current ?? stateRef.current)?.focus()
   })
 
+  // Si la acción falla, su botón sigue ahí: el foco se queda (o vuelve) en él,
+  // y el error se anuncia en la región de alerta de abajo.
+  useEffect(() => {
+    if (failed) buttonRef.current?.focus()
+  }, [failed])
+
   const loading = (action: FriendshipAction) => ({ loading: busy === action, loadingLabel: tc('loading') })
   const { status, friendshipId } = relation
 
   let stateText: string | null = null
-  if (status === 'pending_sent') stateText = t('requestSent')
+  if (status === 'pending_sent') stateText = t('requestSentNotice')
   else if (status === 'pending_received') stateText = t('requestReceived')
   else if (status === 'accepted') stateText = t('youAreFriends')
 
@@ -256,16 +264,7 @@ export function SalaFriendSearchResult({ user, relation, onChange }: ResultProps
       <p role="status" className="sr-only">{announce}</p>
       <p role="alert" className="sr-only">{failed?.message ?? ''}</p>
       {failed ? (
-        <SalaNotice
-          tone="error"
-          live="off"
-          className="w-full"
-          action={
-            <SalaButton variant="secondary" onClick={() => void run(failed.action)} {...loading(failed.action)}>
-              {te('tryAgain')}
-            </SalaButton>
-          }
-        >
+        <SalaNotice tone="error" live="off" className="w-full">
           {failed.message}
         </SalaNotice>
       ) : null}
