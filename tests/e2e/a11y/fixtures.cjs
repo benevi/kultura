@@ -75,6 +75,37 @@ const pau = {
   avatar_initials: "PA",
 };
 
+/**
+ * Fase 8.5 AM0a: amistades y bloqueos de `/friends`. `marta_amiga` es la
+ * segunda amiga (la pidió ella: la amistad en el otro sentido que la de
+ * `lucia_lee`). `bruno_bloqueado` está bloqueado por el usuario de prueba y
+ * `olga_bloquea` le ha bloqueado a él: ninguno de los dos sale al buscar.
+ */
+const marta = {
+  ...user,
+  id: "00000000-0000-4000-8000-000000000006",
+  email: "marta@example.com",
+  username: "marta_amiga",
+  avatar_color: "red",
+  avatar_initials: "MA",
+};
+const bruno = {
+  ...user,
+  id: "00000000-0000-4000-8000-000000000007",
+  email: "bruno@example.com",
+  username: "bruno_bloqueado",
+  avatar_color: "orange",
+  avatar_initials: "BR",
+};
+const olga = {
+  ...user,
+  id: "00000000-0000-4000-8000-000000000008",
+  email: "olga@example.com",
+  username: "olga_bloquea",
+  avatar_color: "teal",
+  avatar_initials: "OL",
+};
+
 const MOVIES = [
   { id: 550, title: "El club de la lucha", year: 1999 },
   { id: 603, title: "Matrix", year: 1999 },
@@ -298,7 +329,7 @@ const group = {
 
 /** Tablas de PostgREST. Lo que no está aquí responde vacío. */
 const tables = {
-  users: [user, friend, benevi, nora, pau],
+  users: [user, friend, benevi, nora, pau, marta, bruno, olga],
   media: mediaRows,
   lists: [
     list,
@@ -391,6 +422,12 @@ const tables = {
       updated_at: NOW,
     },
   ],
+  // Un bloqueo en cada sentido (AM0a): `has_block_with` los ve los dos;
+  // la lista de bloqueados de quien mira, solo el suyo (como la RLS).
+  blocks: [
+    { blocker_id: USER_ID, blocked_id: bruno.id, created_at: NOW },
+    { blocker_id: olga.id, blocked_id: USER_ID, created_at: NOW },
+  ],
   groups: [group],
   group_members: [{ group_id: GROUP_ID, user_id: USER_ID, role: "owner", joined_at: NOW }],
   friendships: [
@@ -413,6 +450,13 @@ const tables = {
       requester_id: pau.id,
       receiver_id: USER_ID,
       status: "pending",
+      created_at: NOW,
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000e4",
+      requester_id: marta.id,
+      receiver_id: USER_ID,
+      status: "accepted",
       created_at: NOW,
     },
   ],
