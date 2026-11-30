@@ -45,6 +45,8 @@ const A11Y_ENV = {
   SALA_MARCA: process.env.SALA_MARCA || "prueba",
   // Fase 8.5 A1: Ajustes en «Sala», igual: con la cookie en `sala-ajustes.spec.ts`.
   SALA_AJUSTES: process.env.SALA_AJUSTES || "prueba",
+  // Fase 8.5 AM1: Amigos en «Sala», igual: con la cookie en `sala-amigos.spec.ts`.
+  SALA_AMIGOS: process.env.SALA_AMIGOS || "prueba",
   NODE_OPTIONS: `--require ${path.join(ROOT, "tests/e2e/a11y/offline-fetch.cjs")}`,
 };
 

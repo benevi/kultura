@@ -22,7 +22,7 @@ test("amistad: pedir, aceptar y bloquear", async ({ browser }) => {
   await pageB.goto("/es/friends");
   await expect(pageB.getByRole("heading", { name: /Solicitudes pendientes/ })).toBeVisible();
   await pageB.getByRole("button", { name: "Aceptar" }).click();
-  await expect(pageB.getByRole("button", { name: "Eliminar amigo" })).toBeVisible();
+  await expect(pageB.getByRole("button", { name: "Dejar de ser amigos" })).toBeVisible();
   await eventually(
     async () =>
       (await admin.from("friendships").select("status").eq("requester_id", a.id).eq("receiver_id", b.id).maybeSingle()).data,

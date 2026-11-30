@@ -19,6 +19,7 @@ type Scenario = {
   username: string | null
   friends: Friendship[]
   received: Friendship[] | Error
+  sent: Friendship[]
 }
 
 const { state, stub } = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ const { state, stub } = vi.hoisted(() => ({
   ),
   state: {
     s: null as unknown as Scenario,
+    sala: null as Record<string, unknown> | null,
   },
 }))
 
@@ -55,6 +57,10 @@ vi.mock('@/lib/social/friends', () => ({
     if (state.s.received instanceof Error) throw state.s.received
     return state.s.received
   }),
+  getPendingFriendships: vi.fn(async () => {
+    if (state.s.received instanceof Error) throw state.s.received
+    return { received: state.s.received, sent: state.s.sent }
+  }),
 }))
 vi.mock('@/lib/analytics/invite', () => ({
   inviteUrl: (locale: string, u: { username: string }) => `https://kultura.test/${locale}/u/${u.username}?inv=firma`,
@@ -62,6 +68,18 @@ vi.mock('@/lib/analytics/invite', () => ({
 vi.mock('@/lib/site-url', () => ({ siteUrl: () => 'https://kultura.test' }))
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) }))
 vi.mock('@/app/[locale]/(app)/friends/FriendsClient', () => ({ FriendsClient: stub('FriendsClient') }))
+// Con «Sala» las piezas llegan por next/dynamic: aquí, dobles que guardan lo que reciben.
+vi.mock('@/components/friends/sala/SalaFriendsLazy', () => ({
+  SalaFriendsLazy: (props: Record<string, unknown>) => {
+    state.sala = props
+    return <div data-sala-stub="friends" />
+  },
+}))
+vi.mock('@/components/friends/sala/SalaFriendsSkeletonLazy', () => ({
+  SalaFriendsSkeletonLazy: (props: Record<string, unknown>) => (
+    <div data-sala-stub="skeleton" data-props={JSON.stringify(props)} />
+  ),
+}))
 
 import FriendsPage from '@/app/[locale]/(app)/friends/page'
 import FriendsLoading from '@/app/[locale]/(app)/friends/loading'
@@ -75,12 +93,16 @@ const FRIENDS: Friendship[] = [
   { id: 'f2', requesterId: 'u3', receiverId: 'u1', status: 'accepted', createdAt: '2026-01-02T00:00:00Z', otherUser: person('u3', 'bruno') },
 ] as Friendship[]
 
+const SENT: Friendship[] = [
+  { id: 's1', requesterId: 'u1', receiverId: 'u5', status: 'pending', createdAt: '2026-01-04T00:00:00Z', otherUser: person('u5', 'nora') },
+] as Friendship[]
+
 const RECEIVED: Friendship[] = [
   { id: 'r1', requesterId: 'u4', receiverId: 'u1', status: 'pending', createdAt: '2026-01-03T00:00:00Z', otherUser: person('u4', 'pau') },
 ] as Friendship[]
 
 function scenario(over: Partial<Scenario> = {}): Scenario {
-  return { user: { id: 'u1' }, username: 'ana', friends: FRIENDS, received: RECEIVED, ...over }
+  return { user: { id: 'u1' }, username: 'ana', friends: FRIENDS, received: RECEIVED, sent: SENT, ...over }
 }
 
 async function renderPage(locale = 'es'): Promise<string> {
@@ -90,6 +112,7 @@ async function renderPage(locale = 'es'): Promise<string> {
 
 beforeEach(() => {
   state.s = scenario()
+  state.sala = null
   delete process.env.SALA_AMIGOS
 })
 afterEach(() => {
@@ -128,5 +151,33 @@ describe('/friends sin «Sala» (SALA_AMIGOS apagada): marcado de hoy', () => {
   it('sin sesión, a /login con vuelta a Amigos', async () => {
     state.s = scenario({ user: null })
     await expect(renderPage()).rejects.toThrow('NEXT_REDIRECT /es/login?next=%2Fes%2Ffriends')
+  })
+})
+
+describe('/friends con «Sala» (SALA_AMIGOS=1)', () => {
+  beforeEach(() => {
+    process.env.SALA_AMIGOS = '1'
+  })
+
+  it('Amigos de «Sala» sustituye a la de hoy, con las solicitudes en los dos sentidos', async () => {
+    const html = await renderPage()
+    expect(html).toBe('<div data-sala-stub="friends"></div>')
+    expect(state.sala).toEqual({ friends: FRIENDS, received: RECEIVED, sent: SENT, pendingError: false })
+  })
+
+  it('si fallan las solicitudes, sale con los amigos y pendingError', async () => {
+    state.s = scenario({ received: new Error('boom') })
+    await renderPage()
+    expect(state.sala).toEqual({ friends: FRIENDS, received: [], sent: [], pendingError: true })
+  })
+
+  it('loading.tsx pinta el esqueleto de «Sala» con el aviso de carga', async () => {
+    const html = renderToStaticMarkup((await FriendsLoading()) as ReactElement)
+    expect(html).toBe('<div data-sala-stub="skeleton" data-props="{&quot;loadingLabel&quot;:&quot;common.loading&quot;}"></div>')
+  })
+
+  it('sin sesión, a /login también', async () => {
+    state.s = scenario({ user: null })
+    await expect(renderPage()).rejects.toThrow('NEXT_REDIRECT')
   })
 })

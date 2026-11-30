@@ -55,6 +55,13 @@ describe('SalaListMembers', () => {
     expect(within(lista).getByText('lists.owner')).toBeTruthy()
   })
 
+  it('AM1: la fila es `SalaPersonRow`: el avatar es decorativo y el único enlace es el nombre', () => {
+    renderMembers()
+    const fila = within(screen.getByRole('list', { name: 'lists.membersTitle' })).getAllByRole('listitem')[1]
+    expect(within(fila).getAllByRole('link')).toHaveLength(1)
+    expect(within(fila).getByText('BE').closest('[aria-hidden="true"]')).toBeTruthy()
+  })
+
   it('quitar: el botón y la confirmación dicen a quién; al quitar, el foco va a «Miembros»', async () => {
     const { onRemoveMember } = renderMembers()
     fireEvent.click(screen.getByRole('button', { name: 'lists.sala.removeMemberNamed(bea)' }))
