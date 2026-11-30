@@ -996,7 +996,15 @@
       "qrImageLabel": "QR code with your invitation link",
       "linkLabel": "Invitation link",
       "copyLink": "Copy link",
-      "copyLinkError": "We couldn't copy it. The link is selected: copy it by hand."
+      "copyLinkError": "We couldn't copy it. The link is selected: copy it by hand.",
+      "searchTitle": "Find people",
+      "searchLabel": "Username",
+      "searchHint": "Type at least 2 letters of their username.",
+      "searchTooShort": "You need at least 2 letters to search.",
+      "searching": "Searching…",
+      "resultsLabel": "Search results",
+      "resultsCount": "{count, plural, one {# person} other {# people}}",
+      "addNamed": "Add friend (@{username})"
     }
   },
   "invite": {

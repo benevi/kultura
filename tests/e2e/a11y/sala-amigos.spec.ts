@@ -14,6 +14,9 @@
  * AM2: «Invitar» (su `h2`, «Invitar amigos» y «Ver código QR»). El QR se
  * genera en el navegador: al pulsar no sale ninguna petición fuera de la app
  * y su código (`uqr`) no se descarga hasta entonces.
+ *
+ * AM3: «Buscar personas» con etiqueta a la vista; con una letra no se busca;
+ * cada resultado con su estado real (sacado de las listas) y su acción.
  */
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
@@ -29,17 +32,18 @@ async function salaCookie(context: BrowserContext, baseURL: string) {
   ]);
 }
 
-/** Contesta `PATCH`/`DELETE /api/friends` (con `status`) y guarda lo que se envió. */
+/** Contesta `POST`/`PATCH`/`DELETE /api/friends` (con `status`) y guarda lo que se envió. */
 async function fakeFriendsApi(page: Page, status = 200) {
   const sent: { method: string; body: unknown }[] = [];
   await page.route("**/api/friends", async (route) => {
     const request = route.request();
-    if (request.method() !== "PATCH" && request.method() !== "DELETE") return route.fallback();
+    if (!["POST", "PATCH", "DELETE"].includes(request.method())) return route.fallback();
     sent.push({ method: request.method(), body: request.postDataJSON() });
+    const data = request.method() === "POST" ? { id: "nueva-solicitud" } : null;
     await route.fulfill({
       status,
       contentType: "application/json",
-      body: JSON.stringify(status === 200 ? { data: null } : { error: "boom" }),
+      body: JSON.stringify(status === 200 ? { data } : { error: "boom" }),
     });
   });
   return sent;
@@ -81,7 +85,7 @@ test.describe("con la cookie de prueba", () => {
     await openFriends(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
     const h2 = (await page.locator(`${FRIENDS} h2`).allTextContents()).map((s) => s.trim());
-    expect(h2).toEqual([t.shareProfile, t.sala.receivedTitle, t.sala.sentTitle, t.myFriends]);
+    expect(h2).toEqual([t.shareProfile, t.sala.searchTitle, t.sala.receivedTitle, t.sala.sentTitle, t.myFriends]);
     expect(await linksIn(page, t.sala.receivedTitle)).toEqual(["@pau_pide"]);
     expect(await linksIn(page, t.sala.sentTitle)).toEqual(["@nora_pide"]);
     // Por orden alfabético (la base las da por fecha).
@@ -204,5 +208,82 @@ test.describe("con la cookie de prueba", () => {
     await expect(page.getByRole("status").filter({ hasText: es.invite.copied })).toHaveCount(1);
     const copiado = await page.evaluate(() => navigator.clipboard.readText());
     expect(copiado).toMatch(/\/es\/u\/[^?]+\?ref=/);
+  });
+
+  test.describe("AM3 · buscar", () => {
+    const field = (page: Page) => page.getByRole("searchbox", { name: t.sala.searchLabel });
+    async function search(page: Page, q: string) {
+      await field(page).fill(q);
+      await page.getByRole("button", { name: t.search, exact: true }).click();
+    }
+    const results = (page: Page) => page.getByRole("list", { name: t.sala.resultsLabel });
+
+    test("etiqueta a la vista; con una letra no se pide nada y dice que hacen falta 2", async ({ page }) => {
+      const peticiones: string[] = [];
+      page.on("request", (r) => {
+        if (r.url().includes("/api/users/search")) peticiones.push(r.url());
+      });
+      await openFriends(page);
+      await expect(page.locator(`${FRIENDS} label`).filter({ hasText: t.sala.searchLabel })).toBeVisible();
+      await search(page, "p");
+      await expect(page.getByText(t.sala.searchTooShort)).toBeVisible();
+      await expect(field(page)).toBeFocused();
+      await expect(page.getByText(t.noUserFound)).toHaveCount(0);
+      expect(peticiones).toEqual([]);
+    });
+
+    test("cada resultado con su estado real, anunciado, y axe sin bloqueos", async ({ page }) => {
+      await openFriends(page);
+      // Con Intro desde el campo: el foco se queda en él.
+      await field(page).fill("pide");
+      await field(page).press("Enter");
+      await expect(results(page).getByRole("listitem")).toHaveCount(2);
+      await expect(page.getByRole("status").filter({ hasText: "2 personas" })).toHaveCount(1);
+      const nora = results(page).getByRole("listitem").filter({ hasText: "@nora_pide" });
+      await expect(nora).toContainText(t.requestSent);
+      await expect(nora.getByRole("button", { name: named(t.sala.cancelNamed, "nora_pide") })).toBeVisible();
+      const pau = results(page).getByRole("listitem").filter({ hasText: "@pau_pide" });
+      await expect(pau).toContainText(t.requestReceived);
+      await expect(pau.getByRole("button", { name: named(t.sala.acceptNamed, "pau_pide") })).toBeVisible();
+      await expect(field(page)).toBeFocused();
+      await expectNoBlockingViolations(page, "Amigos con «Sala», resultados de la búsqueda");
+
+      await search(page, "lucia");
+      await expect(results(page).getByRole("listitem").filter({ hasText: "@lucia_lee" })).toContainText(t.youAreFriends);
+    });
+
+    test("«Añadir amigo»: pasa a «Solicitud enviada», sale en las enviadas y el foco va a «Cancelar solicitud»", async ({ page }) => {
+      const sent = await fakeFriendsApi(page);
+      await openFriends(page);
+      await search(page, "benevi");
+      await page.getByRole("button", { name: named(t.sala.addNamed, "benevi") }).click();
+      const fila = results(page).getByRole("listitem").filter({ hasText: "@benevi" });
+      await expect(fila).toContainText(t.requestSent);
+      await expect(fila.getByRole("button", { name: named(t.sala.cancelNamed, "benevi") })).toBeFocused();
+      expect(await linksIn(page, t.sala.sentTitle)).toEqual(["@benevi", "@nora_pide"]);
+      expect(sent.map((s) => s.method)).toEqual(["POST"]);
+    });
+
+    test("si falla «Añadir amigo», lo dice en el resultado y lo anuncia", async ({ page }) => {
+      await fakeFriendsApi(page, 500);
+      await openFriends(page);
+      await search(page, "benevi");
+      const boton = page.getByRole("button", { name: named(t.sala.addNamed, "benevi") });
+      await boton.click();
+      await expect(page.getByRole("alert").filter({ hasText: t.sendError })).toHaveCount(1);
+      await expect(results(page).getByText(t.sendError).last()).toBeVisible();
+      await expect(boton).toBeFocused();
+      await expectNoBlockingViolations(page, "Amigos con «Sala», error en un resultado");
+    });
+
+    test("si falla la búsqueda, lo dice y lo anuncia", async ({ page }) => {
+      await page.route("**/api/users/search**", (route) =>
+        route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal" } }) })
+      );
+      await openFriends(page);
+      await search(page, "pide");
+      await expect(page.getByRole("alert").filter({ hasText: t.searchError })).toHaveCount(1);
+      await expect(page.getByRole("button", { name: es.errors.tryAgain })).toBeVisible();
+    });
   });
 });
