@@ -13,6 +13,8 @@ import { readRatingScale } from '@/lib/library/scale'
 import { weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
 import { readWeeklyEmailPreference } from '@/lib/email/preferences'
 import { OPTIN_TOKEN_TTL_SECONDS } from '@/lib/email/unsubscribe-token'
+import { salaAjustesEnabled } from '@/lib/flags/sala'
+import { SalaSettingsLazy } from '@/components/settings/sala/SalaSettingsLazy'
 
 function isOptinPending(requestedAt: string | null): boolean {
   if (!requestedAt) return false
@@ -69,37 +71,41 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
     />
   ) : null
 
+  const props = {
+    initialUsername: profile?.username ?? '',
+    initialBio: profile?.bio ?? null,
+    initialAvatarColor: profile?.avatar_color ?? 'blue',
+    initialAvatarIcon: profile?.avatar_icon ?? null,
+    initialLocale: profile?.preferred_locale ?? null,
+    userEmail: user.email ?? '',
+    isDemo: isDemoUser(user),
+    // Vuelta del enlace de cambio de email (`/api/auth/callback`).
+    emailConfirmed: query.email === 'confirmed',
+    initialLibraryVisibility: isDemoUser(user) ? null : initialLibraryVisibility,
+    deletionRequestedAt: account.state?.deletion_requested_at ?? null,
+    // Mismo cálculo que GET /api/account: con la bandera y la tabla, 7 días.
+    graceDays: account.migrated ? ACCOUNT_GRACE_DAYS : 0,
+    hasPassword: hasPasswordIdentity(user),
+    platformsSlot,
+    // F-24 → F-28: la escala de notas vive aquí (antes, en la Biblioteca).
+    initialRatingScale: readRatingScale(user),
+    initialWeeklyEmail: weeklyEmail
+      ? {
+          weekly: weeklyEmail.weekly,
+          consentedAt: weeklyEmail.consentedAt,
+          // Enlace de confirmación enviado y aún vigente (7 días).
+          pending: isOptinPending(weeklyEmail.optinRequestedAt),
+        }
+      : null,
+  }
+
+  // Fase 8.5 A1: con `SALA_AJUSTES`, Ajustes en «Sala» (por `next/dynamic`:
+  // con la bandera apagada no trae su código ni sus hojas). Mismos datos.
+  if (await salaAjustesEnabled()) return <SalaSettingsLazy {...props} />
+
   return (
     <main className="page-grid [&>*]:max-w-[640px] py-8">
-      <SettingsForm
-        initialUsername={profile?.username ?? ''}
-        initialBio={profile?.bio ?? null}
-        initialAvatarColor={profile?.avatar_color ?? 'blue'}
-        initialAvatarIcon={profile?.avatar_icon ?? null}
-        initialLocale={profile?.preferred_locale ?? null}
-        userEmail={user.email ?? ''}
-        isDemo={isDemoUser(user)}
-        // Vuelta del enlace de cambio de email (`/api/auth/callback`).
-        emailConfirmed={query.email === 'confirmed'}
-        initialLibraryVisibility={isDemoUser(user) ? null : initialLibraryVisibility}
-        deletionRequestedAt={account.state?.deletion_requested_at ?? null}
-        // Mismo cálculo que GET /api/account: con la bandera y la tabla, 7 días.
-        graceDays={account.migrated ? ACCOUNT_GRACE_DAYS : 0}
-        hasPassword={hasPasswordIdentity(user)}
-        platformsSlot={platformsSlot}
-        // F-24 → F-28: la escala de notas vive aquí (antes, en la Biblioteca).
-        initialRatingScale={readRatingScale(user)}
-        initialWeeklyEmail={
-          weeklyEmail
-            ? {
-                weekly: weeklyEmail.weekly,
-                consentedAt: weeklyEmail.consentedAt,
-                // Enlace de confirmación enviado y aún vigente (7 días).
-                pending: isOptinPending(weeklyEmail.optinRequestedAt),
-              }
-            : null
-        }
-      />
+      <SettingsForm {...props} />
     </main>
   )
 }

@@ -1,9 +1,15 @@
 // MOV-14 (F-25): esqueleto de Ajustes (tarjetas de sección como
 // `SettingsForm`). El pulso se apaga con reduced-motion.
 import { getTranslations } from 'next-intl/server'
+import { salaAjustesEnabled } from '@/lib/flags/sala'
+import { SalaSettingsSkeletonLazy } from '@/components/settings/sala/SalaSettingsSkeletonLazy'
 
 export default async function SettingsLoading() {
   const t = await getTranslations('common')
+  // Fase 8.5 A1: con `SALA_AJUSTES`, el esqueleto de «Sala» (por `next/dynamic`:
+  // con la bandera apagada no trae sus hojas). La página ya es dinámica (lee
+  // la sesión), así que leer la cookie aquí no cambia nada.
+  if (await salaAjustesEnabled()) return <SalaSettingsSkeletonLazy loadingLabel={t('loading')} />
   return (
     <main aria-busy="true" className="page-grid [&>*]:max-w-[640px] py-8">
       <p role="status" className="sr-only">{t('loading')}</p>

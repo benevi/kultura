@@ -46,6 +46,19 @@ export interface AccountSettingsInit {
   deletionRequestedAt: string | null
   initialRatingScale: RatingScale | null
   initialWeeklyEmail: { weekly: boolean; consentedAt: string | null; pending?: boolean } | null
+  /**
+   * Fase 8.5 A1 (B9): a dónde va el resultado de guardar, exportar, importar y
+   * cancelar el borrado. Sin ella, al toast de siempre; con ella («Sala»), a
+   * un aviso dentro de su sección, que no se va solo.
+   */
+  notify?: (notice: SettingsNotice) => void
+}
+
+/** Un resultado para enseñar en su sección (`notify`). */
+export interface SettingsNotice {
+  area: 'profile' | 'data' | 'deletion'
+  message: string
+  type: 'success' | 'error'
 }
 
 /** Resumen de GET /api/account para el modal de borrado. */
@@ -82,6 +95,7 @@ export function useAccountSettings({
   deletionRequestedAt,
   initialRatingScale,
   initialWeeklyEmail,
+  notify,
 }: AccountSettingsInit) {
   const t = useTranslations('settings')
   const tErrors = useTranslations('errors')
@@ -89,6 +103,8 @@ export function useAccountSettings({
   const router = useRouter()
   const pathname = usePathname()
   const toast = useToastContext()
+  const say = (area: SettingsNotice['area'], message: string, type: SettingsNotice['type']) =>
+    notify ? notify({ area, message, type }) : toast.show({ message, type })
 
   const safeInitialColor: AvatarColorName = isValidAvatarColor(initialAvatarColor)
     ? initialAvatarColor
@@ -200,7 +216,7 @@ export function useAccountSettings({
           ...(bioChanged ? { bio: nextBio || null } : {}),
       })
 
-      toast.show({ message: t('saved'), type: 'success' })
+      say('profile', t('saved'), 'success')
 
       // El header lo pinta el layout en el SERVIDOR: sin refrescarlo, el avatar
       // seguía mostrando las iniciales viejas hasta recargar a mano.
@@ -220,7 +236,7 @@ export function useAccountSettings({
         setBioError(t('bioTooLong', { max: BIO_MAX_LENGTH }))
         bioRef.current?.focus()
       } else {
-        toast.show({ message: t('errorSave'), type: 'error' })
+        say('profile', t('errorSave'), 'error')
       }
     } finally {
       setSaving(false)
@@ -310,7 +326,7 @@ export function useAccountSettings({
     try {
       const res = await fetch('/api/account/export')
       if (!res.ok) {
-        toast.show({ message: t('exportDataError'), type: 'error' })
+        say('data', t('exportDataError'), 'error')
         return
       }
       const data = await res.json()
@@ -324,7 +340,7 @@ export function useAccountSettings({
       a.remove()
       URL.revokeObjectURL(url)
     } catch {
-      toast.show({ message: t('exportDataError'), type: 'error' })
+      say('data', t('exportDataError'), 'error')
     } finally {
       setExporting(false)
     }
@@ -341,24 +357,25 @@ export function useAccountSettings({
     try {
       const payload = JSON.parse(await file.text())
       const result = await importKulturaExport(payload)
-      toast.show({
-        message: t('importDataSuccess', {
+      say(
+        'data',
+        t('importDataSuccess', {
           count: result.libraryImported,
           lists: result.listsImported,
         }),
-        type: 'success',
-      })
+        'success'
+      )
       setImportUnresolved(result.libraryUnresolved)
       // Saneamiento 1.4: lo que la base no guardó se dice (antes se daba por
       // importado). Reimportar el mismo archivo lo reintenta sin duplicar.
       const failed = result.libraryFailed + result.listItemsFailed + result.diaryFailed
       if (failed > 0 || (result.sectionsFailed?.length ?? 0) > 0) {
-        toast.show({ message: t('importPartial', { count: failed }), type: 'error' })
+        say('data', t('importPartial', { count: failed }), 'error')
       }
       router.refresh()
     } catch {
       // Cubre un JSON corrupto, un fichero que no es nuestro y un fallo de red.
-      toast.show({ message: t('importDataError'), type: 'error' })
+      say('data', t('importDataError'), 'error')
     } finally {
       setImporting(false)
     }
@@ -415,10 +432,10 @@ export function useAccountSettings({
     try {
       await cancelAccountDeletion()
       setPendingDeletion(null)
-      toast.show({ message: t('deletionCancelled'), type: 'success' })
+      say('deletion', t('deletionCancelled'), 'success')
       router.refresh()
     } catch {
-      toast.show({ message: t('errorSave'), type: 'error' })
+      say('deletion', t('errorSave'), 'error')
     } finally {
       setCancellingDeletion(false)
     }

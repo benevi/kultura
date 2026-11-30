@@ -1,0 +1,174 @@
+/**
+ * Ajustes con «Sala» (fase 8.5 A1): el armazón con un `h2` por sección en el
+ * orden acordado (Perfil · Cuenta · Preferencias · Plataformas · Privacidad ·
+ * Avisos · Tus datos · Eliminar cuenta), el Perfil con su «Guardar perfil»
+ * (solo lo que cambió, «Cambiar a @nuevo» antes de guardar un nombre nuevo,
+ * aviso al salir con cambios), y el idioma y la visibilidad, que se guardan al
+ * momento. La red arranca con `SALA_AJUSTES=prueba` (`env.cjs`) y este spec
+ * entra con la cookie de prueba; con `SALA_AJUSTES=1` también pasa (salvo el
+ * caso «sin cookie»).
+ *
+ * `PATCH /api/settings` se contesta aquí (no se cambian los datos del
+ * simulado entre pruebas): se mira qué se envía. Las secciones que siguen con
+ * las piezas de hoy (A2–A4) ya las mide `pages.spec.ts` en la pantalla vieja.
+ */
+import { test, expect, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
+import es from "../../../messages/es.json";
+
+const SETTINGS = "[data-sala-settings]";
+
+async function salaCookie(context: BrowserContext, baseURL: string) {
+  await context.addCookies([
+    { name: "kultura_sala_prueba", value: "1", domain: new URL(baseURL).hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+  ]);
+}
+
+/** Contesta los `PATCH /api/settings` con éxito y guarda lo que se envió. */
+async function fakeSettingsApi(page: Page) {
+  const sent: Record<string, unknown>[] = [];
+  await page.route("**/api/settings", async (route) => {
+    const request: Request = route.request();
+    if (request.method() !== "PATCH") return route.fallback();
+    sent.push(request.postDataJSON());
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: null }) });
+  });
+  return sent;
+}
+
+async function openSettings(page: Page, path = "/es/settings") {
+  await open(page, path);
+  await expect(page.locator(SETTINGS)).toBeVisible();
+}
+
+test.beforeEach(async ({ context, baseURL }) => {
+  await isolateNetwork(context);
+  await signIn(context, baseURL!);
+});
+
+test.describe("sin la cookie de prueba", () => {
+  test.skip(process.env.SALA_AJUSTES === "1", "con SALA_AJUSTES=1 la ven todos");
+
+  test("los Ajustes de hoy, sin «Sala» ni sus hojas", async ({ page }) => {
+    await open(page, "/es/settings");
+    await expect(page.locator(SETTINGS)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: es.settings.save })).toBeVisible();
+    const salaSheets = await page.$$eval('link[rel="stylesheet"]', (links) =>
+      links.map((l) => (l as HTMLLinkElement).href).filter((href) => /sala/i.test(href))
+    );
+    expect(salaSheets, "hojas de «Sala» en los Ajustes de hoy").toEqual([]);
+  });
+});
+
+test.describe("con la cookie de prueba", () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    await salaCookie(context, baseURL!);
+  });
+
+  test("un h1 y un h2 por sección, en orden, y axe sin bloqueos", async ({ page }) => {
+    await openSettings(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(es.settings.title);
+    const h2 = (await page.locator(`${SETTINGS} h2`).allTextContents()).map((s) => s.trim());
+    // Las de la red: sin correo semanal ni push (apagados), con plataformas y visibilidad.
+    expect(h2).toEqual([
+      es.settings.profile,
+      es.settings.sala.sections.account,
+      es.settings.preferences,
+      es.platforms.title,
+      es.settings.privacy,
+      es.settings.sala.sections.data,
+      es.settings.deleteAccount,
+    ]);
+    // Sin el botón de abajo de antes: cada cosa se guarda en su sitio.
+    await expect(page.getByRole("button", { name: es.settings.save })).toHaveCount(0);
+    await expectNoBlockingViolations(page, "Ajustes con «Sala»");
+  });
+
+  for (const width of [320, 375]) {
+    test(`reflow a ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openSettings(page);
+      await expectNoHorizontalScroll(page, width);
+    });
+  }
+
+  test("teclado: el perfil se recorre entero y cada parada se ve", async ({ page }) => {
+    await openSettings(page);
+    const stops = await walkTab(page, 80);
+    // `walkTab` nombra por `aria-label` o texto: los campos van por su etiqueta.
+    expect(stops.some((s) => s.tag === "textarea"), "parada en la bio").toBe(true);
+    expect(stops.some((s) => s.tag === "input"), "parada en el nombre y los radios").toBe(true);
+    expect(stops.some((s) => s.name.includes(es.settings.sala.saveProfile)), "parada en «Guardar perfil»").toBe(true);
+    const hidden = stops.filter((s) => !s.visible || !s.indicator);
+    expect(hidden, "paradas sin foco visible").toEqual([]);
+  });
+
+  test("«Guardar perfil» manda solo lo que cambió y lo dice en la sección", async ({ page }) => {
+    const sent = await fakeSettingsApi(page);
+    await openSettings(page);
+    await page.getByRole("textbox", { name: es.settings.bio }).fill("  Leo de todo  ");
+    await page.getByRole("button", { name: es.settings.sala.saveProfile }).click();
+    await expect(page.locator('[data-sala-settings-notice="profile"]')).toContainText(es.settings.sala.profileSaved);
+    expect(sent).toEqual([{ bio: "Leo de todo" }]);
+  });
+
+  test("el color se elige con flechas y se guarda", async ({ page }) => {
+    const sent = await fakeSettingsApi(page);
+    await openSettings(page);
+    const group = page.getByRole("group", { name: es.settings.sala.avatarColor });
+    const checked = group.getByRole("radio", { checked: true });
+    await checked.focus();
+    await page.keyboard.press("ArrowRight");
+    const chosen = await group.getByRole("radio", { checked: true }).getAttribute("value");
+    await page.getByRole("button", { name: es.settings.sala.saveProfile }).click();
+    await expect(page.locator('[data-sala-settings-notice="profile"]')).toContainText(es.settings.sala.profileSaved);
+    expect(sent).toEqual([{ avatar_color: chosen }]);
+  });
+
+  test("un nombre nuevo pide «Cambiar a @nuevo» y avisa de los enlaces", async ({ page }) => {
+    const sent = await fakeSettingsApi(page);
+    await openSettings(page);
+    const field = page.getByRole("textbox", { name: es.settings.username });
+    await expect(field).toHaveAccessibleDescription(new RegExp(es.settings.sala.usernameLinks.slice(0, 30)));
+    await field.fill("a11y_nuevo");
+    await page.getByRole("button", { name: es.settings.sala.saveProfile }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("@a11y_tester");
+    // El foco empieza en lo seguro: mantener el nombre.
+    await expect(dialog.getByRole("button", { name: "Mantener @a11y_tester" })).toBeFocused();
+    await expectNoBlockingViolations(page, "Ajustes con «Sala»: cambiar el nombre");
+    await dialog.getByRole("button", { name: "Cambiar a @a11y_nuevo" }).click();
+    await expect(page.locator('[data-sala-settings-notice="profile"]')).toContainText(es.settings.sala.profileSaved);
+    expect(sent).toEqual([{ username: "a11y_nuevo" }]);
+  });
+
+  test("con el perfil sin guardar, salir por un enlace pregunta", async ({ page }) => {
+    await openSettings(page);
+    await page.getByRole("textbox", { name: es.settings.bio }).fill("Sin guardar");
+    await page.locator('a[href="/es/home"], a[href$="/home"]').first().click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText(es.settings.sala.unsavedTitle);
+    await dialog.getByRole("button", { name: es.settings.sala.unsavedStay }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/es\/settings/);
+    await expect(page.getByRole("textbox", { name: es.settings.bio })).toHaveValue("Sin guardar");
+  });
+
+  test("el idioma pulsado es el de la URL; cambiarlo guarda y cambia la URL", async ({ page }) => {
+    const sent = await fakeSettingsApi(page);
+    await openSettings(page, "/en/settings");
+    await expect(page.locator(`${SETTINGS} button[lang="en"]`)).toHaveAttribute("aria-pressed", "true");
+    await page.locator(`${SETTINGS} button[lang="es"]`).click();
+    await expect(page).toHaveURL(/\/es\/settings/);
+    expect(sent).toEqual([{ preferred_locale: "es" }]);
+  });
+
+  test("la visibilidad se guarda al elegirla y lo dice", async ({ page }) => {
+    const sent = await fakeSettingsApi(page);
+    await openSettings(page);
+    await page.getByRole("radio", { name: new RegExp(es.settings.visibility.private) }).check();
+    await expect(page.locator('[data-sala-settings-notice="privacy"]')).toContainText(es.settings.visibility.private);
+    expect(sent).toEqual([{ library_visibility: "private" }]);
+  });
+});

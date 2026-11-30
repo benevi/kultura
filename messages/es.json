@@ -1196,7 +1196,37 @@
     "weeklyEmailUnconfirmed": "Primero tienes que confirmar tu dirección de correo.",
     "weeklyEmailSendFailed": "No hemos podido enviar el correo de confirmación. Reintenta más tarde.",
     "weeklyEmailDailyLimit": "Ya te hemos enviado 3 correos de confirmación hoy. Busca el último en tu bandeja (también en el spam) o reintenta mañana.",
-    "weeklyEmailBusy": "Ahora mismo no podemos enviar más correos de confirmación. Reintenta dentro de unas horas."
+    "weeklyEmailBusy": "Ahora mismo no podemos enviar más correos de confirmación. Reintenta dentro de unas horas.",
+    "sala": {
+      "sections": {
+        "account": "Cuenta",
+        "notifications": "Avisos",
+        "data": "Tus datos"
+      },
+      "usernameHint": "De 3 a 20 letras sin tildes, números o guion bajo.",
+      "usernameLinks": "Si lo cambias, los enlaces con tu nombre de ahora (tu perfil, tus listas públicas) dejan de funcionar.",
+      "avatarColor": "Color del avatar",
+      "saveProfile": "Guardar perfil",
+      "savingProfile": "Guardando el perfil…",
+      "profileSaved": "Perfil guardado.",
+      "noChanges": "No hay cambios que guardar.",
+      "formErrors": "{count, plural, one {Hay # campo por corregir.} other {Hay # campos por corregir.}}",
+      "renameTitle": "¿Cambiar a @{username}?",
+      "renameMessage": "Los enlaces con @{current} dejarán de funcionar: tu perfil, tus listas públicas y lo que hayas compartido con ese nombre.",
+      "renameConfirm": "Cambiar a @{username}",
+      "renameCancel": "Mantener @{current}",
+      "unsavedTitle": "Tienes cambios sin guardar en el perfil",
+      "unsavedMessage": "Si sales ahora, se pierden.",
+      "unsavedStay": "Seguir editando",
+      "unsavedLeave": "Salir sin guardar",
+      "emailSending": "Enviando el enlace…",
+      "languageSaving": "Cambiando el idioma…",
+      "languageError": "No se ha podido cambiar el idioma. Prueba otra vez.",
+      "visibilitySaved": "Guardado: {option}.",
+      "visibilityError": "No se ha podido guardar. Sigue como estaba.",
+      "cancellingDeletion": "Cancelando el borrado…",
+      "password": "Contraseña"
+    }
   },
   "platforms": {
     "title": "Mis plataformas",
