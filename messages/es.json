@@ -988,7 +988,15 @@
       "declineNamed": "Rechazar a @{username}",
       "cancelNamed": "Cancelar la solicitud a @{username}",
       "unfriendNamed": "Dejar de ser amigos de @{username}",
-      "emptyHint": "Cuando alguien acepte tu solicitud, o se registre con tu enlace de invitación, aparecerá aquí."
+      "emptyHint": "Cuando alguien acepte tu solicitud, o se registre con tu enlace de invitación, aparecerá aquí.",
+      "inviteHint": "Quien se registre con tu enlace será tu amigo en KULTURA. El enlace caduca a los 30 días.",
+      "showQr": "Ver código QR",
+      "qrTitle": "Código QR de tu invitación",
+      "qrDescription": "Que lo escaneen con la cámara del móvil: abre tu enlace de invitación.",
+      "qrImageLabel": "Código QR con tu enlace de invitación",
+      "linkLabel": "Enlace de invitación",
+      "copyLink": "Copiar enlace",
+      "copyLinkError": "No hemos podido copiarlo. El enlace está seleccionado: cópialo a mano."
     }
   },
   "invite": {

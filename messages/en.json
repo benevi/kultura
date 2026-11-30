@@ -988,7 +988,15 @@
       "declineNamed": "Decline @{username}",
       "cancelNamed": "Cancel the request to @{username}",
       "unfriendNamed": "Unfriend @{username}",
-      "emptyHint": "When someone accepts your request, or signs up with your invitation link, they will show up here."
+      "emptyHint": "When someone accepts your request, or signs up with your invitation link, they will show up here.",
+      "inviteHint": "Whoever signs up with your link will be your friend on KULTURA. The link expires after 30 days.",
+      "showQr": "Show QR code",
+      "qrTitle": "QR code for your invitation",
+      "qrDescription": "Have them scan it with their phone camera: it opens your invitation link.",
+      "qrImageLabel": "QR code with your invitation link",
+      "linkLabel": "Invitation link",
+      "copyLink": "Copy link",
+      "copyLinkError": "We couldn't copy it. The link is selected: copy it by hand."
     }
   },
   "invite": {

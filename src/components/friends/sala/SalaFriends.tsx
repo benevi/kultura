@@ -20,7 +20,12 @@
 //   sin mover el foco del botón pulsado.
 // - Si no se pudieron leer las solicitudes, un aviso con «Reintentar».
 //
-// Invitar, buscar y bloqueados llegan en AM2–AM4.
+// - **Invitar** (AM2): «Invitar amigos» (`InviteLinkButton`: hoja de
+//   compartir si el navegador la tiene; si no, copia el enlace y lo anuncia)
+//   y «Ver código QR» (P3), que se genera en el navegador y solo se descarga
+//   al pulsar. El enlace no sale a ningún tercero.
+//
+// Buscar y bloqueados llegan en AM3–AM4.
 //
 // Solo se carga con `next/dynamic` (`SalaFriendsLazy`): con la bandera
 // apagada Amigos no descarga su código ni sus hojas.
@@ -30,6 +35,7 @@ import '@/styles/sala/tokens.css'
 import '@/styles/sala/fonts.css'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
 import { SalaBlockState } from '@/components/sala/SalaBlockState'
@@ -38,6 +44,7 @@ import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
 import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaPersonRow } from '@/components/sala/SalaPersonRow'
 import { PushOffer } from '@/components/push/PushOffer'
+import { InviteLinkButton } from '@/components/collection/InviteLinkButton'
 import { removeFriend, respondToFriendRequest } from '@/lib/social/actions'
 import { offerPushInContext } from '@/lib/push/offer'
 import { createLogger } from '@/lib/logger'
@@ -45,7 +52,13 @@ import type { Friendship } from '@/types/user'
 
 const log = createLogger('SalaFriends')
 
-type Section = 'received' | 'sent' | 'friends'
+// AM2 (P3): el QR y su librería solo se descargan al pulsar «Ver código QR».
+const SalaInviteQrDialog = dynamic(
+  () => import('./SalaInviteQrDialog').then((m) => m.SalaInviteQrDialog),
+  { ssr: false }
+)
+
+type Section = 'invite' | 'received' | 'sent' | 'friends'
 type Action = 'accept' | 'decline' | 'cancel'
 
 export interface SalaFriendsProps {
@@ -54,13 +67,21 @@ export interface SalaFriendsProps {
   sent: Friendship[]
   /** No se pudieron leer las solicitudes: se dice, con «Reintentar». */
   pendingError: boolean
+  /** El enlace de invitación entero y firmado (AM2). Sin él no se pinta «Invitar». */
+  inviteUrl?: string | null
 }
 
 function nameOf(f: Friendship): string {
   return f.otherUser?.username ?? ''
 }
 
-export function SalaFriends({ friends: initialFriends, received: initialReceived, sent: initialSent, pendingError }: SalaFriendsProps) {
+export function SalaFriends({
+  friends: initialFriends,
+  received: initialReceived,
+  sent: initialSent,
+  pendingError,
+  inviteUrl,
+}: SalaFriendsProps) {
   const t = useTranslations('friends')
   const tc = useTranslations('common')
   const te = useTranslations('errors')
@@ -81,7 +102,9 @@ export function SalaFriends({ friends: initialFriends, received: initialReceived
   const [unfriendBusy, setUnfriendBusy] = useState(false)
   const [unfriendError, setUnfriendError] = useState<string | null>(null)
 
-  const ids = { received: useId(), sent: useId(), friends: useId() }
+  const ids = { invite: useId(), received: useId(), sent: useId(), friends: useId() }
+  /** `null` hasta la primera vez: el diálogo (y `uqr`) no se descarga antes. */
+  const [qrOpen, setQrOpen] = useState<boolean | null>(null)
   const friendsHeadingRef = useRef<HTMLHeadingElement>(null)
   /** El primer botón de cada fila, por id de la amistad. */
   const firstButtons = useRef(new Map<string, HTMLButtonElement>())
@@ -229,6 +252,19 @@ export function SalaFriends({ friends: initialFriends, received: initialReceived
       <p role="alert" className="sr-only">{failed?.message ?? ''}</p>
 
       <div className="flex flex-col gap-10">
+        {inviteUrl ? (
+          <section aria-labelledby={ids.invite} data-sala-friends-invite="">
+            {sectionHeading('invite', t('shareProfile'))}
+            <p className="mb-4 max-w-prose sala-type-text text-sala-ink-secondary">{t('sala.inviteHint')}</p>
+            <div className="flex flex-wrap items-start gap-3">
+              <InviteLinkButton path={inviteUrl} skin="sala" />
+              <SalaButton variant="secondary" onClick={() => setQrOpen(true)}>
+                {t('sala.showQr')}
+              </SalaButton>
+            </div>
+          </section>
+        ) : null}
+
         {pendingError ? (
           <SalaNotice
             tone="error"
@@ -357,6 +393,10 @@ export function SalaFriends({ friends: initialFriends, received: initialReceived
           setUnfriendError(null)
         }}
       />
+
+      {inviteUrl && qrOpen !== null ? (
+        <SalaInviteQrDialog open={qrOpen} onClose={() => setQrOpen(false)} url={inviteUrl} />
+      ) : null}
 
       {/* Tras aceptar una amistad se ofrecen los avisos push, como hoy. */}
       <PushOffer />

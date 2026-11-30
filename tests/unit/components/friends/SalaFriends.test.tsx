@@ -182,4 +182,24 @@ describe('SalaFriends (AM1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'errors.tryAgain' }))
     expect(refresh).toHaveBeenCalled()
   })
+
+  it('AM2: «Invitar» con su `h2`, «Invitar amigos» y «Ver código QR»; sin enlace, no sale', async () => {
+    const { unmount } = renderFriends({ inviteUrl: 'https://kultura.test/es/u/ana?ref=ana&inv=x' })
+    expect(screen.getAllByRole('heading', { level: 2 })[0].textContent).toBe('friends.shareProfile')
+    expect(screen.getByText('friends.sala.inviteHint')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'friends.sala.showQr' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'invite.share' })).toBeTruthy()
+    unmount()
+    renderFriends({ inviteUrl: null })
+    expect(screen.queryByRole('button', { name: 'friends.sala.showQr' })).toBeNull()
+  })
+
+  it('AM2: «Ver código QR» abre el diálogo con el QR y el enlace a la vista', async () => {
+    const url = 'https://kultura.test/es/u/ana?ref=ana&inv=x'
+    renderFriends({ inviteUrl: url })
+    fireEvent.click(screen.getByRole('button', { name: 'friends.sala.showQr' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByRole('img', { name: 'friends.sala.qrImageLabel' })).toBeTruthy()
+    expect(within(dialogo).getByRole('textbox', { name: 'friends.sala.linkLabel' })).toHaveValue(url)
+  })
 })

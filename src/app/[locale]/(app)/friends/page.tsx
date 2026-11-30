@@ -42,10 +42,11 @@ export default async function FriendsPage({ params }: Props) {
   if (authError || !user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/friends`)}`)
 
   // Fase 8.5 AM1: con `SALA_AMIGOS` encendida, Amigos en «Sala»: las
-  // solicitudes en los dos sentidos (también las enviadas, P6). Invitar,
-  // buscar y bloqueados llegan en AM2–AM4.
+  // solicitudes en los dos sentidos (también las enviadas, P6) y el enlace de
+  // invitación (AM2). Buscar y bloqueados llegan en AM3–AM4.
   if (await salaAmigosEnabled()) {
-    const [friends, pending] = await Promise.all([
+    const [profileRes, friends, pending] = await Promise.all([
+      supabase.from('users').select('username').eq('id', user.id).maybeSingle(),
       getFriends(user.id),
       getPendingFriendships(user.id).then(
         (p) => ({ ...p, error: false }),
@@ -55,12 +56,16 @@ export default async function FriendsPage({ params }: Props) {
         },
       ),
     ])
+    // AM2: el enlace de invitación firmado, entero, para compartirlo y para
+    // el QR (que se genera en el navegador). Sin nombre, no hay «Invitar».
+    const username = profileRes.data?.username
     return (
       <SalaFriendsLazy
         friends={friends}
         received={pending.received}
         sent={pending.sent}
         pendingError={pending.error}
+        inviteUrl={username ? inviteUrl(locale, { id: user.id, username }) : null}
       />
     )
   }

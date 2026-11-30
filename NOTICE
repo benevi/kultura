@@ -22,6 +22,12 @@ Fuentes
   una con su OFL.txt; la app aún no las carga.
   Texto de la licencia: https://openfontlicense.org
 
+Bibliotecas
+- uqr 0.1.3: Copyright (c) Project Nayuki; Copyright (c) 2023 Anthony Fu
+  (https://github.com/unjs/uqr). Licencia MIT; texto en
+  assets/licenses/uqr/LICENSE. Genera en el navegador el código QR de la
+  invitación en Amigos, sin llamar a ningún servicio.
+
 Datos e imágenes de catálogos
 - Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo
   certifica. Logo de TMDB usado según sus condiciones de atribución.

@@ -117,6 +117,8 @@ export const APP_CLIENT_NAMESPACES = [
   "friends",
   "groups",
   "home",
+  // AM2: «Invitar amigos» (`InviteLinkButton`) en Amigos de «Sala».
+  "invite",
   "library",
   "lists",
   "media",
