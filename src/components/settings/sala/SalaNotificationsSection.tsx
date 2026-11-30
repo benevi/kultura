@@ -22,7 +22,8 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaSwitch } from '@/components/sala/SalaSwitch'
-import { formatDay, type AccountSettings } from '@/app/[locale]/(app)/settings/_components/shared'
+import type { AccountSettings } from '@/hooks/useAccountSettings'
+import { formatDay } from '@/lib/settings/format-day'
 
 type Props = {
   isDemo: boolean

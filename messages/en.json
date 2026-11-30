@@ -1097,7 +1097,7 @@
     "changePasswordHint": "Choose a new password to sign in with your email.",
     "dangerZone": "Danger zone",
     "exportData": "Export my data",
-    "exportDataHint": "Download a JSON file with your profile, library, lists, friendships and the messages you sent. It doesn't include messages other people wrote to you: if you want a copy, ask for it at {email}.",
+    "exportDataHint": "Download a JSON file with your profile, library, diary, lists, friendships, groups and messages: the ones you sent and the ones written to you in conversations you’re still in. It doesn’t include what others wrote to you in conversations you’ve left: if you want a copy, ask for it at {email}.",
     "exportDataError": "We couldn't prepare your file. Try again in a moment.",
     "deleteAccount": "Delete account",
     "deleteAccountHint": "Your profile, library, lists, friendships and everything you sent are deleted right away. Groups you created and your shared lists pass to another member.",
@@ -1227,8 +1227,14 @@
       "visibilityError": "It couldn’t be saved. It’s still as it was.",
       "cancellingDeletion": "Cancelling the deletion…",
       "password": "Password",
-      "languageHint": "For the app and for emails."
-    }
+      "languageHint": "For the app and for emails.",
+      "exporting": "Preparing the file…",
+      "importKultura": "Import a KULTURA copy",
+      "importing": "Importing…",
+      "deleting": "Deleting your account…",
+      "importOtherApps": "Import from Letterboxd, Goodreads and other apps"
+    },
+    "deletePasswordMissing": "Type your password to confirm."
   },
   "platforms": {
     "title": "My streaming services",

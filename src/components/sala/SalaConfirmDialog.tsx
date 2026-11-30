@@ -22,6 +22,7 @@ import { SalaDialog } from "./SalaDialog";
  * - `error`: si confirmar falla, se ve y se anuncia dentro del diálogo.
  * - `children`: campos entre el mensaje y los botones (la contraseña para
  *   borrar la cuenta).
+ * - `confirmDisabled`: la confirmación espera a algo (el resumen del borrado).
  */
 export interface SalaConfirmDialogProps {
   open: boolean;
@@ -40,6 +41,11 @@ export interface SalaConfirmDialogProps {
   loadingLabel?: string;
   finalFocusRef?: React.RefObject<HTMLElement | null>;
   error?: string | null;
+  /**
+   * Confirmar aún no se puede (falta algo que el diálogo está esperando, como
+   * el resumen de lo que se borraría). Cancelar sigue disponible.
+   */
+  confirmDisabled?: boolean;
   children?: React.ReactNode;
   palette?: ImagePalette;
 }
@@ -57,6 +63,7 @@ export function SalaConfirmDialog({
   loadingLabel,
   finalFocusRef,
   error = null,
+  confirmDisabled = false,
   children,
   palette,
 }: SalaConfirmDialogProps) {
@@ -81,6 +88,7 @@ export function SalaConfirmDialog({
           <SalaButton
             variant={danger ? "danger" : "primary"}
             onClick={onConfirm}
+            disabled={confirmDisabled && !loading}
             loading={loading}
             loadingLabel={loadingLabel ?? confirmLabel}
             className="max-sm:w-full"

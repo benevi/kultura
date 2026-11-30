@@ -10,8 +10,10 @@
  *
  * `PATCH /api/settings` se contesta aquí (no se cambian los datos del
  * simulado entre pruebas): se mira qué se envía. Las secciones que siguen con
- * las piezas de hoy (A3–A4) ya las mide `pages.spec.ts` en la pantalla vieja.
- * A2: idioma, escala de notas, plataformas y privacidad en «Sala».
+ * A2: idioma, escala de notas, plataformas y privacidad en «Sala». A3: Avisos.
+ * A4: Tus datos (el texto de exportar) y Eliminar cuenta (resumen anunciado,
+ * confirmar bloqueado hasta que llega, contraseña vacía = «falta»). El borrado
+ * no llega nunca a la red: `DELETE /api/account` se contesta aquí.
  */
 import { test, expect, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
@@ -271,5 +273,65 @@ test.describe("con la cookie de prueba", () => {
       await expect(sw).not.toBeChecked();
     });
   });
-});
 
+  test.describe("Tus datos y Eliminar cuenta (A4)", () => {
+    test("exportar dice qué incluye; importar y el enlace a otras apps", async ({ page }) => {
+      await openSettings(page);
+      const section = page.getByRole("region", { name: es.settings.sala.sections.data });
+      const exportButton = section.getByRole("button", { name: es.settings.exportData });
+      await expect(exportButton).toHaveAccessibleDescription(/conversaciones en las que sigues/);
+      await expect(section.getByRole("button", { name: es.settings.sala.importKultura })).toBeVisible();
+      await expect(section.getByRole("link", { name: es.settings.sala.importOtherApps })).toHaveAttribute(
+        "href",
+        "/es/settings/import"
+      );
+      await expectNoBlockingViolations(page, "Ajustes con «Sala»: Tus datos", '[data-sala-settings-section="data"]');
+    });
+
+    test("borrar: el resumen llega después, se anuncia y hasta entonces no se confirma", async ({ page }) => {
+      let release: () => void = () => {};
+      const gate = new Promise<void>((r) => (release = r));
+      const deletes: Request[] = [];
+      await page.route("**/api/account", async (route) => {
+        const request = route.request();
+        if (request.method() === "DELETE") {
+          deletes.push(request);
+          return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal" } }) });
+        }
+        if (request.method() !== "GET") return route.fallback();
+        await gate;
+        return route.fallback();
+      });
+      await openSettings(page);
+      const opener = page.getByRole("button", { name: es.settings.deleteAccount, exact: true });
+      await opener.click();
+      const dialog = page.getByRole("alertdialog", { name: es.settings.deleteAccountConfirmTitle });
+      await expect(dialog).toBeVisible();
+      const summary = dialog.locator("[data-sala-settings-delete-summary]");
+      await expect(summary).toHaveAttribute("role", "status");
+      await expect(summary).toHaveText(es.settings.deleteSummaryLoading);
+      const confirm = dialog.getByRole("button", { name: es.settings.deleteAccountConfirmButton });
+      await expect(confirm).toBeDisabled();
+      // El foco empieza en lo seguro.
+      await expect(dialog.getByRole("button", { name: es.settings.deleteAccountCancel })).toBeFocused();
+      release();
+      await expect(summary).not.toHaveText(es.settings.deleteSummaryLoading);
+      await expect(confirm).toBeEnabled();
+      await expectNoBlockingViolations(page, "Ajustes con «Sala»: borrar la cuenta", '[role="alertdialog"]');
+
+      // B7: sin contraseña, «falta» (y nada sale a la red).
+      const password = dialog.getByLabel(es.settings.deletePasswordLabel);
+      if ((await password.count()) > 0) {
+        await confirm.click();
+        await expect(password).toHaveAccessibleDescription(new RegExp(es.settings.deletePasswordMissing));
+        await expect(password).toBeFocused();
+        await expect(dialog).not.toContainText(es.settings.deletePasswordWrong);
+        expect(deletes).toHaveLength(0);
+      }
+
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+  });
+});
