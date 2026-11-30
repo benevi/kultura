@@ -43,7 +43,17 @@ vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({ auth: { signOut: vi.fn() } }),
 }))
 
+// Push: por defecto oculto (como sin PUSH_ENABLED); los casos de A3 lo cambian.
+const pushState = vi.hoisted(() => ({
+  value: { state: 'hidden', otherDevices: 0, notice: null, enable: () => Promise.resolve(), disable: () => Promise.resolve() } as Record<string, unknown>,
+}))
+vi.mock('@/lib/push/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/push/client')>()),
+  usePushSettings: () => pushState.value,
+}))
+
 import { SalaSettings, type SalaSettingsProps } from '@/components/settings/sala/SalaSettings'
+import axe from 'axe-core'
 import { leavingHref } from '@/components/settings/sala/useUnsavedGuard'
 import { profilePatch } from '@/components/settings/sala/useSalaProfileForm'
 
@@ -346,5 +356,87 @@ describe('Ajustes en «Sala» (A2): Preferencias, Plataformas y Privacidad', () 
     const group = screen.getByRole('radiogroup', { name: 'libraryVisibility' })
     expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['public', 'friends', 'private'])
     expect(within(group).getByRole('radio', { name: 'visibility.public' })).toBeChecked()
+  })
+})
+
+describe('Ajustes en «Sala» (A3): Avisos', () => {
+  const HIDDEN = { ...pushState.value }
+  afterEach(() => {
+    pushState.value = { ...HIDDEN }
+  })
+
+  it('sin correo semanal ni push no hay sección Avisos', () => {
+    render(<SalaSettings {...PROPS} />)
+    expect(screen.queryByRole('heading', { level: 2, name: 'sala.sections.notifications' })).toBeNull()
+  })
+
+  it('correo semanal: interruptor con el texto que se acepta como descripción, sin tocar', () => {
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={{ weekly: false, consentedAt: null }} />)
+    const section = screen.getByRole('region', { name: 'sala.sections.notifications' })
+    const sw = within(section).getByRole('switch', { name: 'weeklyEmail' })
+    expect(sw).not.toBeChecked()
+    expect(sw).toHaveAccessibleDescription('weeklyEmailConsent')
+    expect(section.querySelector('#email')).not.toBeNull()
+    expect(within(section).getByRole('heading', { level: 3, name: 'emailSection' })).toBeInTheDocument()
+  })
+
+  it('correo semanal: activar pide la confirmación por correo (doble opt-in) y lo dice', async () => {
+    replies = [{ status: 202, body: { data: { pending: true } } }]
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={{ weekly: false, consentedAt: null }} />)
+    const sw = screen.getByRole('switch', { name: 'weeklyEmail' })
+    fireEvent.click(sw)
+    await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailPending'))
+    expect(sw).not.toBeChecked()
+    const put = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) => url === '/api/email/preferences')
+    expect(JSON.parse(put![1].body)).toMatchObject({ weekly: true, locale: 'es' })
+  })
+
+  it('correo semanal: si falla, el error va al interruptor y vuelve a apagado', async () => {
+    replies = [{ status: 500, body: { error: { code: 'internal' } } }]
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={{ weekly: false, consentedAt: null }} />)
+    const sw = screen.getByRole('switch', { name: 'weeklyEmail' })
+    fireEvent.click(sw)
+    await waitFor(() => expect(sw).toHaveAccessibleDescription(expect.stringContaining('weeklyEmailError')))
+    expect(sw).not.toBeChecked()
+  })
+
+  it('demo: el interruptor se ve pero no se cambia', () => {
+    render(<SalaSettings {...PROPS} isDemo initialWeeklyEmail={{ weekly: false, consentedAt: null }} />)
+    expect(screen.getByRole('switch', { name: 'weeklyEmail' })).toBeDisabled()
+    expect(screen.getByText('weeklyEmailDemo')).toBeInTheDocument()
+  })
+
+  it('push: interruptor de este dispositivo, «Desactivar en todos» y su estado', () => {
+    const enable = vi.fn(() => Promise.resolve())
+    const disable = vi.fn(() => Promise.resolve())
+    pushState.value = { state: 'off', otherDevices: 2, notice: null, enable, disable }
+    render(<SalaSettings {...PROPS} />)
+    const section = screen.getByRole('region', { name: 'sala.sections.notifications' })
+    expect(section.querySelector('#push')).not.toBeNull()
+    const sw = within(section).getByRole('switch', { name: 'label' })
+    expect(sw).toHaveAccessibleDescription('description')
+    expect(notice('push')).toHaveTextContent('off')
+    fireEvent.click(sw)
+    expect(enable).toHaveBeenCalled()
+    fireEvent.click(within(section).getByRole('button', { name: 'disableAll' }))
+    expect(disable).toHaveBeenCalledWith(true)
+  })
+
+  it('axe (sin contraste, que jsdom no mide): la sección Avisos con los dos', async () => {
+    pushState.value = { ...HIDDEN, state: 'on', otherDevices: 1 }
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={{ weekly: true, consentedAt: '2026-11-01T00:00:00Z' }} />)
+    const section = screen.getByRole('region', { name: 'sala.sections.notifications' })
+    const result = await axe.run(section, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      rules: { 'color-contrast': { enabled: false } },
+    })
+    expect(result.violations.map((v) => v.id)).toEqual([])
+  })
+
+  it('push bloqueado en el navegador: interruptor desactivado y por qué', () => {
+    pushState.value = { ...HIDDEN, state: 'denied' }
+    render(<SalaSettings {...PROPS} />)
+    expect(screen.getByRole('switch', { name: 'label' })).toBeDisabled()
+    expect(screen.getByText('denied')).toBeInTheDocument()
   })
 })

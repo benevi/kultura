@@ -229,4 +229,47 @@ test.describe("con la cookie de prueba", () => {
     await expect(page.locator('[data-sala-settings-notice="privacy"]')).toContainText(es.settings.sala.visibilityError);
     await expect(group.getByRole("radio", { name: es.settings.visibility.friends })).toBeChecked();
   });
+
+  test.describe("Avisos (A3): push simulado como en `push-offer.spec.ts`", () => {
+    const KEY = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
+    test.beforeEach(async ({ context }) => {
+      await context.addInitScript(() => {
+        const registration = { active: {}, pushManager: { getSubscription: async () => null, subscribe: async () => null } };
+        Object.defineProperty(navigator, "serviceWorker", {
+          configurable: true,
+          value: { getRegistration: async () => registration, ready: Promise.resolve(registration), register: async () => registration, addEventListener() {} },
+        });
+        const w = window as unknown as Record<string, unknown>;
+        if (!("PushManager" in w)) w.PushManager = function PushManager() {};
+        w.Notification = { permission: "default", requestPermission: async () => "default" };
+      });
+      await context.route("**/api/push/status", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify({ data: { enabled: true, publicKey: KEY, devices: 2, endpointHashes: [] } }) })
+      );
+    });
+
+    test("sección Avisos con el interruptor de push, «Desactivar en todos» y axe", async ({ page }) => {
+      await openSettings(page);
+      const section = page.getByRole("region", { name: es.settings.sala.sections.notifications });
+      const sw = section.getByRole("switch", { name: es.push.settings.label });
+      await expect(sw).not.toBeChecked();
+      await expect(sw).toHaveAccessibleDescription(es.push.settings.description);
+      await expect(section.getByRole("heading", { level: 3, name: es.push.settings.section })).toBeVisible();
+      await expect(section.getByRole("button", { name: es.push.settings.disableAll })).toBeVisible();
+      // La fila entera se pulsa: 48 px o más.
+      const row = await sw.evaluate((el) => (el.closest("label") as HTMLElement).getBoundingClientRect().height);
+      expect(row).toBeGreaterThanOrEqual(48);
+      await expectNoBlockingViolations(page, "Ajustes con «Sala»: Avisos", '[data-sala-settings-section="notifications"]');
+    });
+
+    test("permiso no dado: lo dice y el interruptor sigue apagado", async ({ page }) => {
+      await openSettings(page);
+      const sw = page.getByRole("switch", { name: es.push.settings.label });
+      await sw.focus();
+      await page.keyboard.press("Space");
+      await expect(page.locator('[data-sala-settings-notice="push"]')).toContainText(es.push.settings.dismissed);
+      await expect(sw).not.toBeChecked();
+    });
+  });
 });
+

@@ -7,9 +7,9 @@
 // sección, en este orden ([P8]): Perfil · Cuenta · Preferencias · Plataformas ·
 // Privacidad · Avisos · Tus datos · Eliminar cuenta.
 //
-// - Perfil y Cuenta (A1), Preferencias, Plataformas y Privacidad (A2) ya son
-//   de «Sala». Avisos, Tus datos y Eliminar cuenta, con las piezas de hoy
-//   dentro del armazón hasta A3–A4.
+// - Perfil y Cuenta (A1), Preferencias, Plataformas y Privacidad (A2) y Avisos
+//   (A3) ya son de «Sala». Tus datos y Eliminar cuenta, con las piezas de hoy
+//   dentro del armazón hasta A4.
 // - Todo se guarda al momento salvo el Perfil, que tiene su botón y avisa al
 //   salir con cambios ([P3]). Por eso el idioma y la visibilidad ya no viajan
 //   con un botón: el idioma guarda `preferred_locale` y cambia la URL a la vez
@@ -38,8 +38,6 @@ import type { RatingScale } from '@/types/library'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
 import { SalaNotice } from '@/components/sala/SalaNotice'
-import { WeeklyEmailSection } from '@/app/[locale]/(app)/settings/_components/WeeklyEmailSection'
-import { PushSection } from '@/app/[locale]/(app)/settings/_components/PushSection'
 import { DangerZoneSection } from '@/app/[locale]/(app)/settings/_components/DangerZoneSection'
 import { DeleteAccountModal } from '@/app/[locale]/(app)/settings/_components/DeleteAccountModal'
 import { formatDay } from '@/app/[locale]/(app)/settings/_components/shared'
@@ -48,6 +46,7 @@ import { SalaAccountSection } from './SalaAccountSection'
 import { SalaPreferencesSection } from './SalaPreferencesSection'
 import { SalaPlatformsSection } from './SalaPlatformsSection'
 import { SalaPrivacySection } from './SalaPrivacySection'
+import { SalaNotificationsSection } from './SalaNotificationsSection'
 import type { PlatformRegion } from '@/lib/platforms/platforms'
 import { useSalaProfileForm } from './useSalaProfileForm'
 import { useUnsavedGuard } from './useUnsavedGuard'
@@ -232,15 +231,13 @@ export function SalaSettings({
 
         {showNotifications ? (
           <Section id="notifications" title={t('sala.sections.notifications')}>
-            {weeklyEmail !== null ? (
-              <WeeklyEmailSection
-                isDemo={isDemo}
-                weeklyEmail={weeklyEmail}
-                weeklyState={settings.weeklyState}
-                handleWeeklyEmail={settings.handleWeeklyEmail}
-              />
-            ) : null}
-            {push.state !== 'hidden' && push.state !== 'loading' ? <PushSection isDemo={isDemo} push={push} /> : null}
+            <SalaNotificationsSection
+              isDemo={isDemo}
+              weeklyEmail={weeklyEmail}
+              weeklyState={settings.weeklyState}
+              handleWeeklyEmail={settings.handleWeeklyEmail}
+              push={push.state !== 'hidden' && push.state !== 'loading' ? push : null}
+            />
           </Section>
         ) : null}
 
