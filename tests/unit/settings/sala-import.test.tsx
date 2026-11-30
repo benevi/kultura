@@ -129,6 +129,16 @@ describe('Importar en «Sala»', () => {
     expect(URL.createObjectURL).toHaveBeenCalled()
   })
 
+  // El tope se pasa como número: antes iba como texto («10.000») y el plural lo
+  // leía como 10 (y en inglés, «10,000», como NaN).
+  it.each([
+    ['es', '10.000 títulos'],
+    ['en', '10,000 titles'],
+  ] as const)('el tope de títulos se lee bien en %s', (locale, text) => {
+    renderIn(locale)
+    expect(screen.getByText(new RegExp(text))).toBeInTheDocument()
+  })
+
   it('archivo que no se reconoce: el error va en la región de alerta que ya estaba', async () => {
     const { container } = renderIn('es')
     pickFile(container, 'foo,bar\n1,2\n', 'cosas.csv')

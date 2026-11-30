@@ -96,7 +96,7 @@ function SalaFilePicker({ locale, phase, read }: { locale: 'es' | 'en' } & Pick<
           {t('chooseFile')}
         </SalaButton>
         <p className="sala-type-small text-sala-ink-secondary">
-          {t('dropHint', { mb: MB, max: MAX_IMPORT_ITEMS.toLocaleString(locale) })}
+          {t('dropHint', { mb: MB, max: MAX_IMPORT_ITEMS })}
         </p>
         <p className="max-w-[52ch] sala-type-small text-sala-ink-secondary">{t('privacy')}</p>
       </section>

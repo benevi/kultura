@@ -58,7 +58,7 @@ export function FilePicker({ locale, compact, phase, parseError, read }: Props) 
         <p className="font-body text-sm text-text-tertiary">
           {phase === 'reading'
             ? t('reading')
-            : t('dropHint', { mb: MB, max: MAX_IMPORT_ITEMS.toLocaleString(locale) })}
+            : t('dropHint', { mb: MB, max: MAX_IMPORT_ITEMS })}
         </p>
         <p className="max-w-[52ch] font-body text-xs text-text-tertiary">{t('privacy')}</p>
       </section>

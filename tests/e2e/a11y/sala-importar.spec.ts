@@ -53,11 +53,17 @@ test.describe("con la cookie de prueba", () => {
   });
 
   for (const width of [320, 375]) {
-    test(`reflow a ${width} px`, async ({ page }) => {
+    test(`reflow a ${width} px; «← Ajustes» no queda bajo la cabecera`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, "/es/settings/import");
       await expect(page.locator(PAGE)).toBeVisible();
       await expectNoHorizontalScroll(page, width);
+      const back = page.getByRole("link", { name: es.settings.title });
+      const { linkTop, headerBottom } = await back.evaluate((a) => ({
+        linkTop: a.getBoundingClientRect().top,
+        headerBottom: document.querySelector("header")?.getBoundingClientRect().bottom ?? 0,
+      }));
+      expect(linkTop).toBeGreaterThanOrEqual(headerBottom);
     });
   }
 
