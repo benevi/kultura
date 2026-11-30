@@ -980,7 +980,8 @@
     "acceptError": "We couldn't accept the request. Try again.",
     "declineError": "We couldn't decline the request. Try again.",
     "cancelError": "We couldn't cancel the request. Try again.",
-    "unfriendError": "We couldn't remove the friendship. Try again."
+    "unfriendError": "We couldn't remove the friendship. Try again.",
+    "pendingLoadError": "We couldn't load your friend requests."
   },
   "invite": {
     "bannerTitle": "{username} invites you to KULTURA",

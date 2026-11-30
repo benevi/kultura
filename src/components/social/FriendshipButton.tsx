@@ -174,15 +174,19 @@ function FriendshipAction({
   const [status, setStatus] = useState<FriendshipStatusResult>(initialStatus)
   const [fId, setFId] = useState<string | undefined>(initialFriendshipId)
   const [loading, setLoading] = useState(false)
+  // AM0b: el fallo se ve y se anuncia (antes solo iba al registro).
+  const [error, setError] = useState<string | null>(null)
 
   async function handleSendRequest() {
     setLoading(true)
+    setError(null)
     try {
       await sendFriendRequest(targetUserId)
       setStatus('pending_sent')
       offerPushInContext('friends')
     } catch (err) {
       log.error('Failed to send friend request', { err })
+      setError(t('sendError'))
     } finally {
       setLoading(false)
     }
@@ -191,12 +195,14 @@ function FriendshipAction({
   async function handleAccept() {
     if (!fId) return
     setLoading(true)
+    setError(null)
     try {
       await respondToFriendRequest(fId, 'accept')
       setStatus('accepted')
       offerPushInContext('friends')
     } catch (err) {
       log.error('Failed to accept friend request', { err })
+      setError(t('acceptError'))
     } finally {
       setLoading(false)
     }
@@ -205,69 +211,84 @@ function FriendshipAction({
   async function handleRemove() {
     if (!fId) return
     setLoading(true)
+    setError(null)
     try {
       await removeFriend(fId)
       setStatus('none')
       setFId(undefined)
     } catch (err) {
       log.error('Failed to remove friend', { err })
+      setError(t('unfriendError'))
     } finally {
       setLoading(false)
     }
   }
 
-  if (status === 'none') {
-    return (
-      <KButton
-        variant="primary"
-        size="sm"
-        loading={loading}
-        onClick={handleSendRequest}
-      >
-        {t('addFriend')}
-      </KButton>
-    )
-  }
+  function renderButton() {
+    if (status === 'none') {
+      return (
+        <KButton
+          variant="primary"
+          size="sm"
+          loading={loading}
+          onClick={handleSendRequest}
+        >
+          {t('addFriend')}
+        </KButton>
+      )
+    }
 
-  if (status === 'pending_sent') {
-    // Apagado a propósito: deshabilitado, y KButton deshabilitado no recibe el
-    // ratón (`pointer-events: none`), así que no se aclara al pasar por encima.
+    if (status === 'pending_sent') {
+      // Apagado a propósito: deshabilitado, y KButton deshabilitado no recibe el
+      // ratón (`pointer-events: none`), así que no se aclara al pasar por encima.
+      return (
+        <KButton
+          variant="secondary"
+          size="sm"
+          disabled
+          className="text-text-tertiary"
+        >
+          {t('requestSent')}
+        </KButton>
+      )
+    }
+
+    if (status === 'pending_received') {
+      return (
+        <KButton
+          variant="primary"
+          size="sm"
+          loading={loading}
+          onClick={handleAccept}
+        >
+          {t('accept')}
+        </KButton>
+      )
+    }
+
+    // accepted — pill secundario estándar (sin color de "peligro": F0 no define
+    // un matiz propio para eso entre los 6 acentos decorativos del sistema de diseño).
     return (
       <KButton
         variant="secondary"
         size="sm"
-        disabled
-        className="text-text-tertiary"
-      >
-        {t('requestSent')}
-      </KButton>
-    )
-  }
-
-  if (status === 'pending_received') {
-    return (
-      <KButton
-        variant="primary"
-        size="sm"
         loading={loading}
-        onClick={handleAccept}
+        onClick={handleRemove}
+        className="hover:opacity-90"
       >
-        {t('accept')}
+        {t('friends')} ✓
       </KButton>
     )
   }
 
-  // accepted — pill secundario estándar (sin color de "peligro": F0 no define
-  // un matiz propio para eso entre los 6 acentos decorativos del sistema de diseño).
+  const button = renderButton()
   return (
-    <KButton
-      variant="secondary"
-      size="sm"
-      loading={loading}
-      onClick={handleRemove}
-      className="hover:opacity-90"
-    >
-      {t('friends')} ✓
-    </KButton>
+    <div className="flex flex-col items-end gap-1">
+      {button}
+      {/* La región existe desde el principio: así el lector anuncia el error al llegar. */}
+      <p role="alert" className="text-xs text-accent-danger empty:hidden">
+        {error ?? ''}
+      </p>
+    </div>
   )
 }

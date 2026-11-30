@@ -62,6 +62,8 @@ export async function getFriends(userId: string): Promise<Friendship[]> {
 
 /**
  * Devuelve las solicitudes de amistad entrantes pendientes del usuario.
+ * Ante un error lanza, como `getFriends` (AM0b): antes devolvía `[]` y la
+ * página decía que no había solicitudes.
  */
 export async function getPendingRequests(userId: string): Promise<Friendship[]> {
   const supabase = await createClient()
@@ -75,7 +77,7 @@ export async function getPendingRequests(userId: string): Promise<Friendship[]> 
     .eq('receiver_id', userId)
     .order('created_at', { ascending: false })
 
-  if (error) return []
+  if (error) throw new Error(`Failed to fetch pending requests: ${error.message}`)
 
   return (data as unknown as FriendshipWithUser[]).map((row) =>
     mapFriendship(row, userId)

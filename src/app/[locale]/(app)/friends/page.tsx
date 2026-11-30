@@ -19,6 +19,9 @@ import { siteUrl } from '@/lib/site-url'
 import { FriendsClient } from './FriendsClient'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('friends/page')
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -45,9 +48,18 @@ export default async function FriendsPage({ params }: Props) {
     .eq('id', user.id)
     .maybeSingle()
 
-  const [friends, pendingRequests] = await Promise.all([
+  // AM0b: si fallan las solicitudes, la página sale con los amigos y un aviso
+  // con «Reintentar» (antes se callaba el error y decía que no había ninguna).
+  // Si fallan los amigos, `error.tsx`, como siempre.
+  const [friends, pending] = await Promise.all([
     getFriends(user.id),
-    getPendingRequests(user.id),
+    getPendingRequests(user.id).then(
+      (requests) => ({ requests, error: false }),
+      (err: unknown) => {
+        log.error('pending requests failed', { err })
+        return { requests: [], error: true }
+      },
+    ),
   ])
 
   const profileUrl = profile?.username
@@ -59,7 +71,8 @@ export default async function FriendsPage({ params }: Props) {
       <PageHeading icon={IconFriends}>{t('title')}</PageHeading>
       <FriendsClient
         friends={friends}
-        pendingRequests={pendingRequests}
+        pendingRequests={pending.requests}
+        pendingError={pending.error}
         profileUrl={profileUrl}
       />
     </main>
