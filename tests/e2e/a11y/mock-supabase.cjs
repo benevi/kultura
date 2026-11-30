@@ -46,8 +46,19 @@ function parseEmbed(item) {
 
 const singular = (t) => (t.endsWith("s") ? t.slice(0, -1) : t);
 
-/** Claves ajenas cuya tabla no sale de su nombre. */
-const FK_TABLES = { owner_id: "users" };
+/**
+ * Claves ajenas cuya tabla no sale de su nombre (`owner:owner_id(...)`,
+ * `requester:requester_id(...)` de las amistades, `blocked:blocked_id(...)`
+ * de los bloqueos → `users`). Sin las de amistades y bloqueos, `/friends`
+ * recibía las filas sin persona y no pintaba ninguna (fase 8.5 AM0a).
+ */
+const FK_TABLES = {
+  owner_id: "users",
+  requester_id: "users",
+  receiver_id: "users",
+  blocker_id: "users",
+  blocked_id: "users",
+};
 
 function embed(row, parentTable, spec) {
   // `alias:columna_id(...)` (PostgREST embebe por la clave ajena): la tabla sale
@@ -154,18 +165,36 @@ function logic(row, expr) {
   return m[1] === "and" ? parts.every((p) => logic(row, p)) : parts.some((p) => logic(row, p));
 }
 
-function rest(req, res, url) {
+/**
+ * `has_block_with(p_other)`: ¿hay un bloqueo entre quien mira (siempre el
+ * usuario de prueba) y `p_other`, en cualquier sentido? Como la función de
+ * la base: no dice quién bloqueó.
+ */
+function hasBlockWith(other) {
+  return (tables.blocks ?? []).some(
+    (b) => (b.blocker_id === USER_ID && b.blocked_id === other) || (b.blocker_id === other && b.blocked_id === USER_ID)
+  );
+}
+
+function rest(req, res, url, reqBody) {
   const [, , , name, fn] = url.pathname.split("/"); // /rest/v1/<tabla> | /rest/v1/rpc/<fn>
   const prefer = req.headers.prefer || "";
   const wantsObject = (req.headers.accept || "").includes("vnd.pgrst.object");
 
   if (name === "rpc") {
+    let args = {};
+    try {
+      args = reqBody ? JSON.parse(reqBody) : {};
+    } catch {
+      args = {};
+    }
     const rpc = {
-      can_read_library: true,
-      can_send_message: true,
-      deletion_preview: { groups: [{ name: "Club de cine", successor: null }], lists: [] },
+      can_read_library: () => true,
+      can_send_message: () => true,
+      deletion_preview: () => ({ groups: [{ name: "Club de cine", successor: null }], lists: [] }),
+      has_block_with: () => hasBlockWith(args.p_other),
     };
-    return send(res, 200, fn in rpc ? rpc[fn] : null);
+    return send(res, 200, fn in rpc ? rpc[fn]() : null);
   }
 
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -262,12 +291,17 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   if (req.method === "OPTIONS") return send(res, 204, null);
   if (url.pathname === "/health") return send(res, 200, { ok: true });
-  // El cuerpo de las escrituras no se usa, pero hay que consumirlo.
-  req.resume();
+  // El cuerpo solo lo usan los argumentos de las RPC (`has_block_with`); el
+  // de las escrituras no se usa, pero hay que consumirlo.
+  let body = "";
+  req.setEncoding("utf8");
+  req.on("data", (chunk) => {
+    body += chunk;
+  });
   req.on("end", () => {
     try {
       if (url.pathname.startsWith("/auth/v1/")) return auth(req, res, url);
-      if (url.pathname.startsWith("/rest/v1/")) return rest(req, res, url);
+      if (url.pathname.startsWith("/rest/v1/")) return rest(req, res, url, body);
       return send(res, 404, { msg: "not found" });
     } catch (err) {
       send(res, 500, { message: String(err) });
