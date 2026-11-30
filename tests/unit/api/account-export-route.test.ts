@@ -412,6 +412,41 @@ describe('GET /api/account/export', () => {
       ])
     })
 
+    it('correos semanales enviados: los suyos, sin provider_id, error, attempts ni updated_at', async () => {
+      arrange()
+      adminState.db.tables.email_sends = [
+        {
+          id: 'es1', user_id: ME, kind: 'weekly', period: '2026-W48', status: 'sent', attempts: 2, items: 5,
+          provider_id: 'prov-SECRETO', error: null, created_at: '2026-11-23T08:00:00Z', updated_at: '2026-11-23T08:01:00Z',
+          sent_at: '2026-11-23T08:01:00Z', returned_at: null,
+        },
+        {
+          id: 'es2', user_id: OTHER, kind: 'weekly', period: '2026-W48', status: 'failed', attempts: 3, items: 2,
+          provider_id: null, error: 'bounce_hard', created_at: '2026-11-23T08:00:00Z', updated_at: '2026-11-23T08:00:00Z',
+          sent_at: null, returned_at: null,
+        },
+      ]
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.emailSends).toEqual([
+        {
+          id: 'es1', kind: 'weekly', period: '2026-W48', status: 'sent', items: 5,
+          sentAt: '2026-11-23T08:01:00Z', returnedAt: null, createdAt: '2026-11-23T08:00:00Z',
+        },
+      ])
+      const text = JSON.stringify(body.emailSends)
+      expect(text).not.toContain('prov-SECRETO')
+      expect(text).not.toContain('bounce_hard')
+      expect(text).not.toContain('attempts')
+    })
+
+    it('sin la tabla email_sends (migración sin aplicar) el export sale igual', async () => {
+      arrange()
+      adminState.db.failures.email_sends = { code: 'PGRST205', message: 'not found' }
+      const res = await (await import('@/app/api/account/export/route')).GET(exportRequest())
+      expect(res.status).toBe(200)
+      expect((await res.json()).emailSends).toEqual([])
+    })
+
     it('estado de la cuenta: términos aceptados y fecha del borrado programado (7 días después)', async () => {
       arrange()
       adminState.db.tables.account_state = [
@@ -582,12 +617,12 @@ describe('/privacy describe lo que trae el export', () => {
     expect(es.rights.p2).toContain('los que te han escrito en las conversaciones en las que sigues')
     expect(es.rights.p2).toContain('dispositivos con notificaciones push')
     expect(es.rights.p2).toContain('No incluye lo que te escribieron en las conversaciones que has dejado')
-    expect(es.rights.p2).toContain('a quién has bloqueado, tus eventos de uso, tus altas y bajas del correo y el estado de tu cuenta')
+    expect(es.rights.p2).toContain('a quién has bloqueado, tus eventos de uso, tus altas y bajas del correo, los correos semanales que te he enviado y el estado de tu cuenta')
     expect(es.rights.p2).toContain('claves de cifrado')
     expect(en.rights.p2).toContain("the ones other people wrote to you in the conversations you're still in")
     expect(en.rights.p2).toContain('devices with push notifications')
     expect(en.rights.p2).toContain("doesn't include what other people wrote to you in conversations you've left")
-    expect(en.rights.p2).toContain("who you've blocked, your usage events, your email sign-ups and opt-outs and your account status")
+    expect(en.rights.p2).toContain("who you've blocked, your usage events, your email sign-ups and opt-outs, the weekly emails I sent you and your account status")
     expect(en.rights.p2).toContain('encryption keys')
     // Los servicios push del navegador figuran como proveedores y con su plazo, en los dos idiomas.
     expect(Object.keys(es.providers.list)).toEqual(Object.keys(en.providers.list))

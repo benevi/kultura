@@ -9,8 +9,9 @@
 // usuario), y los dispositivos con avisos push (sin sus claves de cifrado y
 // con el endpoint recortado: el endpoint entero es una credencial de envío).
 // Y para completar el art. 15: los bloqueos que HA HECHO (nunca quién le ha
-// bloqueado), sus eventos de uso, sus altas y bajas del correo semanal y el
-// estado de la cuenta (términos aceptados y borrado programado).
+// bloqueado), sus eventos de uso, sus altas y bajas del correo semanal, los
+// correos semanales que se le han enviado y el estado de la cuenta (términos
+// aceptados y borrado programado).
 //
 // Se lee con el cliente ADMIN porque la RLS no siempre deja al usuario leer lo
 // suyo (`reports` no tiene política SELECT; los posts de un grupo del que salió
@@ -195,6 +196,8 @@ export interface ExportSections {
   usageEvents: Row[]
   /** Altas y bajas del correo semanal (F-28, email_consent_events). */
   emailConsentEvents: Row[]
+  /** Correos semanales enviados (F-28, email_sends), sin datos internos del envío. */
+  emailSends: Row[]
   /** Términos aceptados y borrado programado; null si no hay fila. */
   accountState: Row | null
 }
@@ -222,6 +225,7 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
     blockRows,
     eventRows,
     consentRows,
+    sendRows,
     stateRows,
   ] = await Promise.all([
     all('messages', 'messages', q('messages', 'id, conversation_id, content, created_at', 'sender_id')),
@@ -261,6 +265,12 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
       'emailConsentEvents',
       'email_consent_events',
       q('email_consent_events', 'id, action, text_version, source, created_at', 'user_id')
+    ),
+    // Sin provider_id, error, attempts ni updated_at: son del proceso de envío.
+    all(
+      'emailSends',
+      'email_sends',
+      q('email_sends', 'id, kind, period, status, items, sent_at, returned_at, created_at', 'user_id')
     ),
     all(
       'accountState',
@@ -482,6 +492,17 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
       textVersion: c.text_version,
       source: c.source,
       createdAt: str(c.created_at),
+    })),
+    emailSends: [...sendRows].sort(byCreatedAt).map((s) => ({
+      id: s.id,
+      kind: s.kind,
+      /** Semana ISO del correo, p. ej. `2026-W48`. */
+      period: s.period,
+      status: s.status,
+      items: str(s.items),
+      sentAt: str(s.sent_at),
+      returnedAt: str(s.returned_at),
+      createdAt: str(s.created_at),
     })),
     accountState: stateRows[0]
       ? {
