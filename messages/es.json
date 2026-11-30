@@ -1097,7 +1097,7 @@
     "changePasswordHint": "Elige una contraseña nueva para entrar con tu correo.",
     "dangerZone": "Zona delicada",
     "exportData": "Exportar mis datos",
-    "exportDataHint": "Descarga un archivo JSON con tu perfil, tu biblioteca, tus listas, tus amistades y los mensajes que has enviado. No incluye los que te han escrito otras personas: si quieres una copia, pídela en {email}.",
+    "exportDataHint": "Descarga un archivo JSON con tu perfil, tu biblioteca, tu diario, tus listas, tus amistades, tus grupos y tus mensajes: los que has enviado y los que te han escrito en las conversaciones en las que sigues. No incluye lo que te escribieron en conversaciones que has dejado: si quieres una copia, pídela en {email}.",
     "exportDataError": "No hemos podido preparar tu archivo. Reintenta en un momento.",
     "deleteAccount": "Eliminar cuenta",
     "deleteAccountHint": "Se borran al momento tu perfil, tu biblioteca, tus listas, tus amistades y lo que enviaste. Los grupos que creaste y tus listas compartidas pasan a otro miembro.",
@@ -1227,8 +1227,14 @@
       "visibilityError": "No se ha podido guardar. Sigue como estaba.",
       "cancellingDeletion": "Cancelando el borrado…",
       "password": "Contraseña",
-      "languageHint": "El de la app y el de los correos."
-    }
+      "languageHint": "El de la app y el de los correos.",
+      "exporting": "Preparando el archivo…",
+      "importKultura": "Importar una copia de KULTURA",
+      "importing": "Importando…",
+      "deleting": "Eliminando la cuenta…",
+      "importOtherApps": "Importar desde Letterboxd, Goodreads y otras apps"
+    },
+    "deletePasswordMissing": "Escribe tu contraseña para confirmar."
   },
   "platforms": {
     "title": "Mis plataformas",

@@ -7,9 +7,9 @@
 // sección, en este orden ([P8]): Perfil · Cuenta · Preferencias · Plataformas ·
 // Privacidad · Avisos · Tus datos · Eliminar cuenta.
 //
-// - Perfil y Cuenta (A1), Preferencias, Plataformas y Privacidad (A2) y Avisos
-//   (A3) ya son de «Sala». Tus datos y Eliminar cuenta, con las piezas de hoy
-//   dentro del armazón hasta A4.
+// - Perfil y Cuenta (A1), Preferencias, Plataformas y Privacidad (A2), Avisos
+//   (A3) y Tus datos y Eliminar cuenta (A4): todo es de «Sala» y nada usa ya
+//   las piezas de `settings/_components`.
 // - Todo se guarda al momento salvo el Perfil, que tiene su botón y avisa al
 //   salir con cambios ([P3]). Por eso el idioma y la visibilidad ya no viajan
 //   con un botón: el idioma guarda `preferred_locale` y cambia la URL a la vez
@@ -38,15 +38,15 @@ import type { RatingScale } from '@/types/library'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
 import { SalaNotice } from '@/components/sala/SalaNotice'
-import { DangerZoneSection } from '@/app/[locale]/(app)/settings/_components/DangerZoneSection'
-import { DeleteAccountModal } from '@/app/[locale]/(app)/settings/_components/DeleteAccountModal'
-import { formatDay } from '@/app/[locale]/(app)/settings/_components/shared'
+import { formatDay } from '@/lib/settings/format-day'
 import { SalaProfileSection } from './SalaProfileSection'
 import { SalaAccountSection } from './SalaAccountSection'
 import { SalaPreferencesSection } from './SalaPreferencesSection'
 import { SalaPlatformsSection } from './SalaPlatformsSection'
 import { SalaPrivacySection } from './SalaPrivacySection'
 import { SalaNotificationsSection } from './SalaNotificationsSection'
+import { SalaDataSection } from './SalaDataSection'
+import { SalaDeleteSection } from './SalaDeleteSection'
 import type { PlatformRegion } from '@/lib/platforms/platforms'
 import { useSalaProfileForm } from './useSalaProfileForm'
 import { useUnsavedGuard } from './useUnsavedGuard'
@@ -242,47 +242,36 @@ export function SalaSettings({
         ) : null}
 
         <Section id="data" title={t('sala.sections.data')}>
-          <DangerZoneSection
-            part="data"
-            graceDays={graceDays}
+          <SalaDataSection
             exporting={settings.exporting}
             handleExportData={settings.handleExportData}
             importing={settings.importing}
             importInputRef={settings.importInputRef}
             handleImportData={settings.handleImportData}
             importUnresolved={settings.importUnresolved}
-            openDeleteModal={settings.openDeleteModal}
           />
           <NoticeRegion area="data" notice={notices.data} />
         </Section>
 
         <Section id="delete" title={t('deleteAccount')}>
-          <DangerZoneSection
-            part="delete"
+          <SalaDeleteSection
+            hasPassword={hasPassword}
             graceDays={graceDays}
-            exporting={settings.exporting}
-            handleExportData={settings.handleExportData}
-            importing={settings.importing}
-            importInputRef={settings.importInputRef}
-            handleImportData={settings.handleImportData}
-            importUnresolved={settings.importUnresolved}
             openDeleteModal={settings.openDeleteModal}
+            deleteModalOpen={settings.deleteModalOpen}
+            setDeleteModalOpen={settings.setDeleteModalOpen}
+            deletionMessage={settings.deletionMessage}
+            deletionSummary={settings.deletionSummary}
+            summaryLoading={settings.summaryLoading}
+            handleDeleteAccount={settings.handleDeleteAccount}
+            deleting={settings.deleting}
+            deleteError={settings.deleteError}
+            deletePasswordError={settings.deletePasswordError}
+            deletePassword={settings.deletePassword}
+            setDeletePassword={settings.setDeletePassword}
           />
         </Section>
       </div>
-
-      <DeleteAccountModal
-        hasPassword={hasPassword}
-        deleteModalOpen={settings.deleteModalOpen}
-        setDeleteModalOpen={settings.setDeleteModalOpen}
-        deletionMessage={settings.deletionMessage}
-        deletionSummary={settings.deletionSummary}
-        handleDeleteAccount={settings.handleDeleteAccount}
-        deleting={settings.deleting}
-        deleteError={settings.deleteError}
-        deletePassword={settings.deletePassword}
-        setDeletePassword={settings.setDeletePassword}
-      />
 
       <SalaConfirmDialog
         open={unsaved.asking}

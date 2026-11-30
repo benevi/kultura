@@ -14,7 +14,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaInput } from '@/components/sala/SalaInput'
 import { SalaNotice } from '@/components/sala/SalaNotice'
-import type { AccountSettings } from '@/app/[locale]/(app)/settings/_components/shared'
+import type { AccountSettings } from '@/hooks/useAccountSettings'
 
 type Props = {
   userEmail: string

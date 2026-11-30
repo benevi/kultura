@@ -5,7 +5,10 @@
 // «Guardar perfil» (solo lo que cambió, confirmación del nombre nuevo, errores
 // del servidor en su campo, resultado en la sección), el aviso al salir con
 // cambios, y lo que ya no espera a ningún botón: el idioma (guarda y cambia la
-// URL, el pulsado es el de la URL: B2) y la visibilidad (B5).
+// URL, el pulsado es el de la URL: B2) y la visibilidad (B5). A4: Tus datos
+// (exportar con su texto, importar, enlace a otras apps) y Eliminar cuenta
+// (resumen anunciado y confirmar bloqueado hasta que llega: B6; contraseña
+// vacía = «falta»: B7).
 // ============================================================
 
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
@@ -28,6 +31,12 @@ const mockIntlReplace = vi.fn()
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ replace: mockIntlReplace }),
   usePathname: () => '/settings',
+  // `SalaLink` (A4: «Importar desde otras apps»): un enlace sin el idioma delante.
+  Link: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
 }))
 
 const mockToast = vi.fn()
@@ -438,5 +447,132 @@ describe('Ajustes en «Sala» (A3): Avisos', () => {
     render(<SalaSettings {...PROPS} />)
     expect(screen.getByRole('switch', { name: 'label' })).toBeDisabled()
     expect(screen.getByText('denied')).toBeInTheDocument()
+  })
+})
+
+describe('Ajustes en «Sala» (A4): Tus datos y Eliminar cuenta', () => {
+  const SUMMARY = {
+    library: 3, lists: 1, messages: 2, friends: 1, groups: null, sharedLists: null, graceDays: 7, deletionRequestedAt: null,
+  }
+  const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 })
+  const fail = (status: number, message: string) =>
+    new Response(JSON.stringify({ error: { code: 'forbidden', message } }), { status })
+
+  /** El GET del resumen espera a `release`; el DELETE contesta `onDelete`. */
+  function account(onDelete: () => Response = () => ok({ scheduled: true, purgeAt: '2026-12-07T00:00:00Z' })) {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    global.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/account' && init?.method === 'DELETE') return onDelete()
+      if (url === '/api/account') {
+        await gate
+        return ok(SUMMARY)
+      }
+      return ok(null)
+    })
+    return () => release()
+  }
+  const deletes = () =>
+    (global.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url, init]) => url === '/api/account' && init?.method === 'DELETE')
+
+  async function openDialog() {
+    fireEvent.click(screen.getByRole('button', { name: 'deleteAccount' }))
+    const dialog = await screen.findByRole('alertdialog')
+    const confirm = within(dialog).getByRole('button', { name: 'deleteAccountConfirmButton' })
+    return { dialog, confirm }
+  }
+
+  it('exportar: el botón lleva el texto de qué incluye; importar y el enlace a otras apps', () => {
+    render(<SalaSettings {...PROPS} />)
+    const section = screen.getByRole('region', { name: 'sala.sections.data' })
+    expect(within(section).getByRole('button', { name: 'exportData' })).toHaveAccessibleDescription(
+      'exportDataHint:{"email":"kultura.app.contacto@gmail.com"}'
+    )
+    expect(within(section).getByRole('button', { name: 'sala.importKultura' })).toHaveAccessibleDescription('importDataHint')
+    expect(within(section).getByRole('link', { name: 'sala.importOtherApps' })).toHaveAttribute('href', '/settings/import')
+  })
+
+  it('importar: el input del archivo no es una parada de Tab', () => {
+    render(<SalaSettings {...PROPS} />)
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(input).toHaveAttribute('tabindex', '-1')
+    expect(input).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('B6: el resumen está en una región viva y no se puede confirmar hasta que llega', async () => {
+    const release = account()
+    render(<SalaSettings {...PROPS} />)
+    const { dialog, confirm } = await openDialog()
+    const summary = dialog.querySelector('[data-sala-settings-delete-summary]') as HTMLElement
+    expect(summary).toHaveAttribute('role', 'status')
+    expect(summary).toHaveTextContent('deleteSummaryLoading')
+    expect(confirm).toBeDisabled()
+    release()
+    await waitFor(() => expect(summary).toHaveTextContent('deleteSummaryLoses'))
+    expect(confirm).toBeEnabled()
+  })
+
+  it('B7: con la contraseña vacía (o solo espacios) dice que falta, no que es incorrecta, y no envía nada', async () => {
+    account()()
+    render(<SalaSettings {...PROPS} />)
+    const { dialog, confirm } = await openDialog()
+    await waitFor(() => expect(confirm).toBeEnabled())
+    const field = within(dialog).getByLabelText('deletePasswordLabel')
+    fireEvent.change(field, { target: { value: '   ' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(field).toHaveAccessibleDescription(expect.stringContaining('deletePasswordMissing')))
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(dialog).not.toHaveTextContent('deletePasswordWrong')
+    expect(deletes()).toHaveLength(0)
+  })
+
+  it('B7: si el servidor dice que falta, «falta»; si es errónea, «incorrecta»; los dos en el campo', async () => {
+    let reason = 'password_required'
+    account(() => fail(reason === 'password_required' ? 400 : 403, reason))()
+    render(<SalaSettings {...PROPS} />)
+    const { dialog, confirm } = await openDialog()
+    await waitFor(() => expect(confirm).toBeEnabled())
+    const field = within(dialog).getByLabelText('deletePasswordLabel')
+    fireEvent.change(field, { target: { value: 'x' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(field).toHaveAccessibleDescription(expect.stringContaining('deletePasswordMissing')))
+    // Tras cada intento la contraseña se vacía (no se queda en memoria): se vuelve a escribir.
+    reason = 'wrong_password'
+    fireEvent.change(field, { target: { value: 'y' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(field).toHaveAccessibleDescription(expect.stringContaining('deletePasswordWrong')))
+    expect(dialog.querySelector('[data-sala-dialog-error]')).toHaveTextContent('')
+  })
+
+  it('confirmar con contraseña borra y sale a la página de entrada', async () => {
+    account()()
+    render(<SalaSettings {...PROPS} />)
+    const { dialog, confirm } = await openDialog()
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.change(within(dialog).getByLabelText('deletePasswordLabel'), { target: { value: 'buena' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('account=deletion_scheduled')))
+    expect(JSON.parse(deletes()[0][1].body)).toEqual({ password: 'buena' })
+  })
+
+  it('cuenta solo con Google: sin campo; la sesión vieja se dice en el diálogo', async () => {
+    account(() => fail(403, 'reauth_required'))()
+    render(<SalaSettings {...PROPS} hasPassword={false} />)
+    const { dialog, confirm } = await openDialog()
+    expect(within(dialog).queryByLabelText('deletePasswordLabel')).toBeNull()
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(confirm)
+    await waitFor(() => expect(dialog.querySelector('[data-sala-dialog-error]')).toHaveTextContent('deleteReauthRequired'))
+  })
+
+  it('axe (sin contraste): Tus datos y Eliminar cuenta', async () => {
+    render(<SalaSettings {...PROPS} />)
+    for (const name of ['sala.sections.data', 'deleteAccount']) {
+      const result = await axe.run(screen.getByRole('region', { name }), {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+        rules: { 'color-contrast': { enabled: false } },
+      })
+      expect(result.violations.map((v) => v.id)).toEqual([])
+    }
   })
 })

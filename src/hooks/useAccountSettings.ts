@@ -64,6 +64,9 @@ export interface SettingsNotice {
 /** Resumen de GET /api/account para el modal de borrado. */
 export type { DeletionSummary }
 
+/** Estado y acciones de Ajustes; cada sección toma solo lo suyo con `Pick`. */
+export type AccountSettings = ReturnType<typeof useAccountSettings>
+
 type WeeklyErrorState = 'cooldown' | 'dailyLimit' | 'busy' | 'unconfirmed' | 'sendFailed' | 'error' | 'stale'
 
 /** Motivo de un error de /api/email/preferences → estado del interruptor. */
@@ -126,6 +129,8 @@ export function useAccountSettings({
   /** Contraseña para reautenticar el borrado (solo cuentas con contraseña). */
   const [deletePassword, setDeletePassword] = useState('')
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  /** El error de borrar es de la contraseña (falta o no es correcta): va en su campo. */
+  const [deletePasswordError, setDeletePasswordError] = useState(false)
   const [deletionSummary, setDeletionSummary] = useState<DeletionSummary | null>(null)
   const [summaryLoading, setSummaryLoading] = useState(false)
   const [pendingDeletion, setPendingDeletion] = useState<string | null>(deletionRequestedAt)
@@ -386,6 +391,7 @@ export function useAccountSettings({
     setDeleteModalOpen(true)
     setDeletePassword('')
     setDeleteError(null)
+    setDeletePasswordError(false)
     setDeletionSummary(null)
     setSummaryLoading(true)
     try {
@@ -444,6 +450,7 @@ export function useAccountSettings({
   async function handleDeleteAccount() {
     setDeleting(true)
     setDeleteError(null)
+    setDeletePasswordError(false)
     try {
       let result: Awaited<ReturnType<typeof deleteAccount>>
       try {
@@ -451,8 +458,13 @@ export function useAccountSettings({
       } catch (err) {
         // Reautenticación: el error se queda en el modal, abierto, para corregir.
         const reason = err instanceof ApiError ? err.message : null
-        if (reason === ACCOUNT_ERRORS.passwordRequired || reason === ACCOUNT_ERRORS.wrongPassword) {
+        // B7 (A4): vacía no es «incorrecta».
+        if (reason === ACCOUNT_ERRORS.passwordRequired) {
+          setDeleteError(t('deletePasswordMissing'))
+          setDeletePasswordError(true)
+        } else if (reason === ACCOUNT_ERRORS.wrongPassword) {
           setDeleteError(t('deletePasswordWrong'))
+          setDeletePasswordError(true)
         } else if (reason === ACCOUNT_ERRORS.reauthRequired) {
           setDeleteError(t('deleteReauthRequired'))
         } else {
@@ -534,5 +546,8 @@ export function useAccountSettings({
     deletePassword,
     setDeletePassword,
     deleteError,
+    deletePasswordError,
+    /** Se está pidiendo el resumen de lo que se borraría (B6: no se confirma hasta que llegue). */
+    summaryLoading,
   }
 }
