@@ -10,6 +10,10 @@
  * recibida de `pau_pide` y una enviada a `nora_pide`. `PATCH` y `DELETE` de
  * `/api/friends` se contestan aquí (no se cambian los datos del simulado
  * entre pruebas): se mira qué se envía.
+ *
+ * AM2: «Invitar» (su `h2`, «Invitar amigos» y «Ver código QR»). El QR se
+ * genera en el navegador: al pulsar no sale ninguna petición fuera de la app
+ * y su código (`uqr`) no se descarga hasta entonces.
  */
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
@@ -77,7 +81,7 @@ test.describe("con la cookie de prueba", () => {
     await openFriends(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
     const h2 = (await page.locator(`${FRIENDS} h2`).allTextContents()).map((s) => s.trim());
-    expect(h2).toEqual([t.sala.receivedTitle, t.sala.sentTitle, t.myFriends]);
+    expect(h2).toEqual([t.shareProfile, t.sala.receivedTitle, t.sala.sentTitle, t.myFriends]);
     expect(await linksIn(page, t.sala.receivedTitle)).toEqual(["@pau_pide"]);
     expect(await linksIn(page, t.sala.sentTitle)).toEqual(["@nora_pide"]);
     // Por orden alfabético (la base las da por fecha).
@@ -103,6 +107,8 @@ test.describe("con la cookie de prueba", () => {
       named(t.sala.declineNamed, "pau_pide"),
       named(t.sala.cancelNamed, "nora_pide"),
       named(t.sala.unfriendNamed, "lucia_lee"),
+      es.invite.share,
+      t.sala.showQr,
     ]) {
       expect(stops.some((s) => s.name.includes(name)), `parada en «${name}»`).toBe(true);
     }
@@ -159,5 +165,44 @@ test.describe("con la cookie de prueba", () => {
     await expect(page.getByRole("list", { name: t.sala.receivedTitle }).getByText(t.declineError)).toBeVisible();
     expect(await linksIn(page, t.sala.receivedTitle)).toEqual(["@pau_pide"]);
     await expectNoBlockingViolations(page, "Amigos con «Sala», error en una fila");
+  });
+
+  test("AM2 · el QR se genera en el navegador, con el enlace a la vista, y nada sale de la app", async ({ page, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    const fuera: string[] = [];
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.origin !== origin && !u.hostname.match(/^(localhost|127\.0\.0\.1)$/)) fuera.push(r.url());
+    });
+    await openFriends(page);
+    await expect(page.getByRole("heading", { level: 2, name: t.shareProfile })).toBeVisible();
+    await expect(page.getByRole("button", { name: es.invite.share })).toBeVisible();
+
+    const boton = page.getByRole("button", { name: t.sala.showQr });
+    await boton.click();
+    const dialogo = page.getByRole("dialog", { name: t.sala.qrTitle });
+    await expect(dialogo.getByRole("img", { name: t.sala.qrImageLabel })).toBeVisible();
+    const enlace = dialogo.getByRole("textbox", { name: t.sala.linkLabel });
+    await expect(enlace).toHaveValue(/\/es\/u\/[^?]+\?ref=/);
+    await expect(enlace).toHaveAttribute("readonly", "");
+    await expectNoBlockingViolations(page, "QR de la invitación");
+
+    await page.keyboard.press("Escape");
+    await expect(dialogo).toHaveCount(0);
+    await expect(boton).toBeFocused();
+    expect(fuera, "peticiones fuera de la app").toEqual([]);
+  });
+
+  test("AM2 · «Invitar amigos» sin hoja de compartir copia el enlace y lo anuncia", async ({ page, context, baseURL }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(baseURL!).origin });
+    await page.addInitScript(() => {
+      // Sin hoja nativa (escritorio): copia.
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    });
+    await openFriends(page);
+    await page.getByRole("button", { name: es.invite.share }).click();
+    await expect(page.getByRole("status").filter({ hasText: es.invite.copied })).toHaveCount(1);
+    const copiado = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copiado).toMatch(/\/es\/u\/[^?]+\?ref=/);
   });
 });

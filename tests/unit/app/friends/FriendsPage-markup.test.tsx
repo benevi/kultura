@@ -162,13 +162,31 @@ describe('/friends con «Sala» (SALA_AMIGOS=1)', () => {
   it('Amigos de «Sala» sustituye a la de hoy, con las solicitudes en los dos sentidos', async () => {
     const html = await renderPage()
     expect(html).toBe('<div data-sala-stub="friends"></div>')
-    expect(state.sala).toEqual({ friends: FRIENDS, received: RECEIVED, sent: SENT, pendingError: false })
+    expect(state.sala).toEqual({
+      friends: FRIENDS,
+      received: RECEIVED,
+      sent: SENT,
+      pendingError: false,
+      inviteUrl: 'https://kultura.test/es/u/ana?inv=firma',
+    })
   })
 
   it('si fallan las solicitudes, sale con los amigos y pendingError', async () => {
     state.s = scenario({ received: new Error('boom') })
     await renderPage()
-    expect(state.sala).toEqual({ friends: FRIENDS, received: [], sent: [], pendingError: true })
+    expect(state.sala).toEqual({
+      friends: FRIENDS,
+      received: [],
+      sent: [],
+      pendingError: true,
+      inviteUrl: 'https://kultura.test/es/u/ana?inv=firma',
+    })
+  })
+
+  it('AM2: sin nombre de usuario no hay enlace de invitación', async () => {
+    state.s = scenario({ username: null })
+    await renderPage()
+    expect(state.sala?.inviteUrl).toBeNull()
   })
 
   it('loading.tsx pinta el esqueleto de «Sala» con el aviso de carga', async () => {
