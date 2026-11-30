@@ -10,10 +10,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { Friendship } from '@/types/user'
 
 const actions = vi.hoisted(() => ({
+  sendFriendRequest: vi.fn(),
   respondToFriendRequest: vi.fn(),
   removeFriend: vi.fn(),
 }))
 const refresh = vi.hoisted(() => vi.fn())
+const apiFetch = vi.hoisted(() => vi.fn())
 const offerPush = vi.hoisted(() => vi.fn())
 
 vi.mock('@/i18n/navigation', () => ({
@@ -28,6 +30,7 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'es',
 }))
 vi.mock('@/lib/social/actions', () => actions)
+vi.mock('@/lib/api/client', () => ({ apiFetch }))
 vi.mock('@/lib/push/offer', () => ({ offerPushInContext: offerPush }))
 vi.mock('@/components/push/PushOffer', () => ({ PushOffer: () => null }))
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) }))
@@ -62,6 +65,7 @@ beforeEach(() => {
   Object.values(actions).forEach((fn) => fn.mockReset())
   refresh.mockReset()
   offerPush.mockReset()
+  apiFetch.mockReset()
 })
 
 describe('SalaFriends (AM1)', () => {
@@ -69,6 +73,7 @@ describe('SalaFriends (AM1)', () => {
     renderFriends()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('friends.title')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'friends.sala.searchTitle',
       'friends.sala.receivedTitle',
       'friends.sala.sentTitle',
       'friends.myFriends',
@@ -171,7 +176,10 @@ describe('SalaFriends (AM1)', () => {
 
   it('vacío: sin solicitudes ni amigos, «Mis amigos» con el estado vacío', () => {
     renderFriends({ friends: [], received: [], sent: [] })
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['friends.myFriends'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'friends.sala.searchTitle',
+      'friends.myFriends',
+    ])
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('friends.noFriends')
     expect(screen.queryByRole('list')).toBeNull()
   })
@@ -201,5 +209,125 @@ describe('SalaFriends (AM1)', () => {
     const dialogo = await screen.findByRole('dialog')
     expect(within(dialogo).getByRole('img', { name: 'friends.sala.qrImageLabel' })).toBeTruthy()
     expect(within(dialogo).getByRole('textbox', { name: 'friends.sala.linkLabel' })).toHaveValue(url)
+  })
+
+  describe('AM3 · buscar', () => {
+    const found = (id: string, username: string) => ({ id, username, avatar_color: 'blue', avatar_initials: 'XX' })
+    const field = () => screen.getByRole('searchbox', { name: /friends\.sala\.searchLabel/ })
+    async function search(q: string) {
+      fireEvent.change(field(), { target: { value: q } })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'friends.search' }))
+      })
+    }
+    const results = () => screen.getByRole('list', { name: 'friends.sala.resultsLabel' })
+
+    it('etiqueta a la vista; con una letra no busca ni dice «nadie»: dice que hacen falta 2', async () => {
+      renderFriends()
+      expect(screen.getByText('friends.sala.searchLabel')).toBeTruthy()
+      await search('a')
+      expect(apiFetch).not.toHaveBeenCalled()
+      expect(screen.getByText('friends.sala.searchTooShort')).toBeTruthy()
+      expect(screen.queryByText('friends.noUserFound')).toBeNull()
+      expect(document.activeElement).toBe(field())
+    })
+
+    it('cada resultado dice su estado real, sacado de las listas', async () => {
+      apiFetch.mockResolvedValue([
+        found('u-lucia', 'lucia'),
+        found('u-marta', 'marta'),
+        found('u-pau', 'pau'),
+        found('u-zz', 'zz_nueva'),
+      ])
+      renderFriends()
+      await search('  a z ')
+      expect(apiFetch).toHaveBeenCalledWith('/api/users/search?q=a%20z')
+      const filas = within(results()).getAllByRole('listitem')
+      expect(within(filas[0]).getByText('friends.youAreFriends')).toBeTruthy()
+      expect(within(filas[0]).queryByRole('button')).toBeNull()
+      expect(within(filas[1]).getByText('friends.requestSentNotice')).toBeTruthy()
+      expect(within(filas[1]).getByRole('button', { name: 'friends.sala.cancelNamed(marta)' })).toBeTruthy()
+      expect(within(filas[2]).getByText('friends.requestReceived')).toBeTruthy()
+      expect(within(filas[2]).getByRole('button', { name: 'friends.sala.acceptNamed(pau)' })).toBeTruthy()
+      expect(within(filas[3]).getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' }).textContent).toBe('friends.addFriend')
+      expect(announced('status', 'friends.sala.resultsCount(4)')).toBe(true)
+    })
+
+    it('sin resultados lo dice y lo anuncia', async () => {
+      apiFetch.mockResolvedValue([])
+      renderFriends()
+      await search('qq')
+      expect(screen.getAllByText('friends.noUserFound').length).toBeGreaterThan(0)
+      expect(announced('status', 'friends.noUserFound')).toBe(true)
+    })
+
+    it('«Añadir amigo» pasa a «Solicitud enviada», sale en las enviadas y el foco va a «Cancelar solicitud»', async () => {
+      apiFetch.mockResolvedValue([found('u-zz', 'zz_nueva')])
+      actions.sendFriendRequest.mockResolvedValue('s9')
+      renderFriends()
+      await search('zz')
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' }))
+      })
+      expect(actions.sendFriendRequest).toHaveBeenCalledWith('u-zz')
+      expect(within(results()).getByText('friends.requestSentNotice', { selector: 'span' })).toBeTruthy()
+      expect(names('friends.sala.sentTitle')).toEqual(['@zz_nueva', '@marta'])
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(results()).getByRole('button', { name: 'friends.sala.cancelNamed(zz_nueva)' })
+        )
+      )
+      expect(announced('status', 'friends.requestSentNotice')).toBe(true)
+    })
+
+    it('«Aceptar» en un resultado la pasa a «Mis amigos» y el foco va a «Sois amigos»', async () => {
+      apiFetch.mockResolvedValue([found('u-pau', 'pau')])
+      actions.respondToFriendRequest.mockResolvedValue(undefined)
+      renderFriends()
+      await search('pa')
+      await act(async () => {
+        fireEvent.click(within(results()).getByRole('button', { name: 'friends.sala.acceptNamed(pau)' }))
+      })
+      expect(actions.respondToFriendRequest).toHaveBeenCalledWith('r1', 'accept')
+      expect(names('friends.myFriends')).toContain('@pau')
+      expect(names('friends.sala.receivedTitle')).toEqual(['@nora'])
+      await waitFor(() => expect(document.activeElement).toBe(within(results()).getByText('friends.youAreFriends')))
+    })
+
+    it('si falla una acción, el resultado lo dice y lo anuncia, sin un «Reintentar» que repita el botón, y el foco sigue en él', async () => {
+      apiFetch.mockResolvedValue([found('u-zz', 'zz_nueva')])
+      actions.sendFriendRequest.mockRejectedValue(new Error('500'))
+      renderFriends()
+      await search('zz')
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' }))
+      })
+      const fila = within(results()).getByRole('listitem')
+      expect(within(fila).getByText('friends.sala.sendErrorAgain', { selector: ':not(.sr-only)' })).toBeTruthy()
+      expect(within(fila).queryByRole('button', { name: 'errors.tryAgain' })).toBeNull()
+      expect(within(fila).getAllByRole('button')).toHaveLength(1)
+      expect(announced('alert', 'friends.sala.sendErrorAgain')).toBe(true)
+      const boton = within(fila).getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' })
+      await waitFor(() => expect(document.activeElement).toBe(boton))
+
+      // Con el mismo botón se vuelve a intentar.
+      actions.sendFriendRequest.mockResolvedValue('s9')
+      await act(async () => {
+        fireEvent.click(boton)
+      })
+      expect(within(results()).queryByText('friends.sala.sendErrorAgain', { selector: ':not(.sr-only)' })).toBeNull()
+      expect(within(results()).getByText('friends.requestSentNotice', { selector: 'span' })).toBeTruthy()
+    })
+
+    it('si falla la búsqueda, lo dice, lo anuncia y «Reintentar» vuelve a buscar', async () => {
+      apiFetch.mockRejectedValueOnce(new Error('500')).mockResolvedValueOnce([found('u-zz', 'zz_nueva')])
+      renderFriends()
+      await search('zz')
+      expect(announced('alert', 'friends.searchError')).toBe(true)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'errors.tryAgain' }))
+      })
+      expect(within(results()).getByRole('link', { name: '@zz_nueva' })).toBeTruthy()
+    })
   })
 })

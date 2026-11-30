@@ -939,6 +939,7 @@
     "pendingRequests": "Solicitudes pendientes",
     "addFriend": "Añadir amigo",
     "requestSent": "Solicitud enviada",
+    "requestSentNotice": "Solicitud enviada.",
     "accept": "Aceptar",
     "decline": "Rechazar",
     "friends": "Amigos",
@@ -996,7 +997,18 @@
       "qrImageLabel": "Código QR con tu enlace de invitación",
       "linkLabel": "Enlace de invitación",
       "copyLink": "Copiar enlace",
-      "copyLinkError": "No hemos podido copiarlo. El enlace está seleccionado: cópialo a mano."
+      "copyLinkError": "No hemos podido copiarlo. El enlace está seleccionado: cópialo a mano.",
+      "searchTitle": "Buscar personas",
+      "searchLabel": "Nombre de usuario",
+      "searchHint": "Escribe al menos 2 letras de su nombre de usuario.",
+      "searchTooShort": "Hacen falta al menos 2 letras para buscar.",
+      "searching": "Buscando…",
+      "resultsLabel": "Resultados de la búsqueda",
+      "resultsCount": "{count, plural, one {# persona} other {# personas}}",
+      "addNamed": "Añadir amigo (@{username})",
+      "sendErrorAgain": "No hemos podido enviar la solicitud. Reintenta con «Añadir amigo».",
+      "acceptErrorAgain": "No hemos podido aceptar la solicitud. Reintenta con «Aceptar».",
+      "cancelErrorAgain": "No hemos podido cancelar la solicitud. Reintenta con «Cancelar solicitud»."
     }
   },
   "invite": {

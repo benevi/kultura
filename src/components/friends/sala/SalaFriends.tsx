@@ -25,7 +25,11 @@
 //   y «Ver código QR» (P3), que se genera en el navegador y solo se descarga
 //   al pulsar. El enlace no sale a ningún tercero.
 //
-// Buscar y bloqueados llegan en AM3–AM4.
+// - **Buscar** (AM3, `SalaFriendSearch`): cada resultado con su estado real,
+//   sacado de estas listas; lo que se hace en un resultado se ve en las
+//   listas (y al revés).
+//
+// Bloqueados llegan en AM4.
 //
 // Solo se carga con `next/dynamic` (`SalaFriendsLazy`): con la bandera
 // apagada Amigos no descarga su código ni sus hojas.
@@ -45,6 +49,8 @@ import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaPersonRow } from '@/components/sala/SalaPersonRow'
 import { PushOffer } from '@/components/push/PushOffer'
 import { InviteLinkButton } from '@/components/collection/InviteLinkButton'
+import { SalaFriendSearch, type FoundUser } from './SalaFriendSearch'
+import type { FriendshipAction, FriendshipRelation } from '@/components/social/useFriendshipActions'
 import { removeFriend, respondToFriendRequest } from '@/lib/social/actions'
 import { offerPushInContext } from '@/lib/push/offer'
 import { createLogger } from '@/lib/logger'
@@ -94,6 +100,8 @@ export function SalaFriends({
   const [friends, setFriends] = useState(() => sortByName(initialFriends))
   const [received, setReceived] = useState(initialReceived)
   const [sent, setSent] = useState(initialSent)
+  /** AM3: solicitudes enviadas desde la búsqueda cuya id no devolvió la API. */
+  const [sentNoId, setSentNoId] = useState<ReadonlySet<string>>(() => new Set())
   const [busy, setBusy] = useState<{ id: string; action: Action } | null>(null)
   const [failed, setFailed] = useState<{ id: string; action: Action; message: string } | null>(null)
   const [announce, setAnnounce] = useState('')
@@ -241,6 +249,56 @@ export function SalaFriends({
 
   const name = unfriending ? nameOf(unfriending) : ''
 
+  /** AM3: la relación con una persona encontrada, según las listas. */
+  function relationOf(userId: string): FriendshipRelation {
+    const is = (f: Friendship) => f.otherUser?.id === userId
+    const friend = friends.find(is)
+    if (friend) return { status: 'accepted', friendshipId: friend.id }
+    const out = sent.find(is)
+    if (out) return { status: 'pending_sent', friendshipId: out.id }
+    const inc = received.find(is)
+    if (inc) return { status: 'pending_received', friendshipId: inc.id }
+    if (sentNoId.has(userId)) return { status: 'pending_sent' }
+    return { status: 'none' }
+  }
+
+  /** AM3: una acción en la búsqueda salió bien: las listas la reflejan. */
+  function onSearchChange(user: FoundUser, next: FriendshipRelation, action: FriendshipAction) {
+    const otherUser = {
+      id: user.id,
+      username: user.username,
+      avatarColor: user.avatar_color,
+      avatarInitials: user.avatar_initials,
+      createdAt: '',
+    }
+    if (action === 'send') {
+      if (next.friendshipId) {
+        const f: Friendship = {
+          id: next.friendshipId,
+          requesterId: '',
+          receiverId: user.id,
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+          otherUser,
+        }
+        setSent((prev) => [f, ...prev])
+      } else {
+        setSentNoId((prev) => new Set(prev).add(user.id))
+      }
+    } else if (action === 'cancel') {
+      setSent((prev) => prev.filter((p) => p.otherUser?.id !== user.id))
+      setSentNoId((prev) => {
+        const rest = new Set(prev)
+        rest.delete(user.id)
+        return rest
+      })
+    } else if (action === 'accept') {
+      const f = received.find((p) => p.otherUser?.id === user.id)
+      setReceived((prev) => prev.filter((p) => p.otherUser?.id !== user.id))
+      if (f) setFriends((prev) => sortByName([...prev, { ...f, status: 'accepted' }]))
+    }
+  }
+
   return (
     <main data-sala-friends="" className="page-grid [&>*]:max-w-2xl py-6 md:py-8 font-sala-text text-sala-ink">
       <header className="mb-8">
@@ -264,6 +322,8 @@ export function SalaFriends({
             </div>
           </section>
         ) : null}
+
+        <SalaFriendSearch relationOf={relationOf} onRelationChange={onSearchChange} />
 
         {pendingError ? (
           <SalaNotice

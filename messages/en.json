@@ -939,6 +939,7 @@
     "pendingRequests": "Pending requests",
     "addFriend": "Add friend",
     "requestSent": "Request sent",
+    "requestSentNotice": "Request sent.",
     "accept": "Accept",
     "decline": "Decline",
     "friends": "Friends",
@@ -996,7 +997,18 @@
       "qrImageLabel": "QR code with your invitation link",
       "linkLabel": "Invitation link",
       "copyLink": "Copy link",
-      "copyLinkError": "We couldn't copy it. The link is selected: copy it by hand."
+      "copyLinkError": "We couldn't copy it. The link is selected: copy it by hand.",
+      "searchTitle": "Find people",
+      "searchLabel": "Username",
+      "searchHint": "Type at least 2 letters of their username.",
+      "searchTooShort": "You need at least 2 letters to search.",
+      "searching": "Searching…",
+      "resultsLabel": "Search results",
+      "resultsCount": "{count, plural, one {# person} other {# people}}",
+      "addNamed": "Add friend (@{username})",
+      "sendErrorAgain": "We couldn't send the request. Try again with “Add friend”.",
+      "acceptErrorAgain": "We couldn't accept the request. Try again with “Accept”.",
+      "cancelErrorAgain": "We couldn't cancel the request. Try again with “Cancel request”."
     }
   },
   "invite": {

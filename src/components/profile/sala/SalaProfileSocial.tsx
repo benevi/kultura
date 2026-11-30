@@ -27,21 +27,15 @@ import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
 import { SalaNotice } from '@/components/sala/SalaNotice'
 import { ReportButton } from '@/components/social/ReportButton'
+import { getBlockState } from '@/lib/social/actions'
 import {
-  blockUser,
-  getBlockState,
-  removeFriend,
-  respondToFriendRequest,
-  sendFriendRequest,
-  unblockUser,
-} from '@/lib/social/actions'
+  useFriendshipActions,
+  type FriendshipAction,
+  type FriendshipRelation,
+} from '@/components/social/useFriendshipActions'
 import type { FriendshipStatusResult } from '@/lib/social/friends'
-import { offerPushInContext } from '@/lib/push/offer'
-import { createLogger } from '@/lib/logger'
 
-const log = createLogger('SalaProfileSocial')
-
-type Action = 'send' | 'accept' | 'decline' | 'cancel' | 'unfriend' | 'block' | 'unblock'
+type Action = FriendshipAction
 type Dialog = 'unfriend' | 'block' | null
 
 export interface SalaProfileSocialProps {
@@ -58,15 +52,11 @@ export function SalaProfileSocial({ username, targetUserId, initialStatus, frien
   const tc = useTranslations('common')
   const te = useTranslations('errors')
 
-  const [status, setStatus] = useState<FriendshipStatusResult>(initialStatus)
-  const [fId, setFId] = useState<string | undefined>(friendshipId)
-  const [busy, setBusy] = useState<Action | null>(null)
+  const [relation, setRelation] = useState<FriendshipRelation>({ status: initialStatus, friendshipId })
   const [dialog, setDialog] = useState<Dialog>(null)
-  const [dialogError, setDialogError] = useState<string | null>(null)
-  /** Fallo de una acción sin diálogo: se pinta en el aviso y se puede reintentar. */
-  const [failed, setFailed] = useState<{ action: Action; message: string } | null>(null)
-  const [announce, setAnnounce] = useState('')
   const [block, setBlock] = useState({ enabled: false, blocked: false })
+  const status = relation.status
+  const fId = relation.friendshipId
 
   const firstRef = useRef<HTMLButtonElement>(null)
   const stateRef = useRef<HTMLParagraphElement>(null)
@@ -90,73 +80,25 @@ export function SalaProfileSocial({ username, targetUserId, initialStatus, frien
     ;(firstRef.current ?? stateRef.current)?.focus()
   })
 
-  const ERROR: Record<Action, string> = {
-    send: t('sendError'),
-    accept: t('acceptError'),
-    decline: t('declineError'),
-    cancel: t('cancelError'),
-    unfriend: t('unfriendError'),
-    block: tm('blockError'),
-    unblock: tm('unblockError'),
-  }
-
-  async function run(action: Action) {
-    setBusy(action)
-    // El aviso de error se queda hasta que algo sale bien: su «Reintentar»
-    // puede tener el foco, y si desapareciera el foco se perdería.
-    setDialogError(null)
-    try {
-      if (action === 'send') {
-        const id = await sendFriendRequest(targetUserId)
-        setFId(id)
-        setStatus('pending_sent')
-        setAnnounce(t('requestSent'))
-        offerPushInContext('friends')
-      } else if (action === 'accept' && fId) {
-        await respondToFriendRequest(fId, 'accept')
-        setStatus('accepted')
-        setAnnounce(t('nowFriends'))
-        offerPushInContext('friends')
-      } else if (action === 'decline' && fId) {
-        await respondToFriendRequest(fId, 'decline')
-        setStatus('none')
-        setFId(undefined)
-        setAnnounce(t('requestDeclined'))
-      } else if ((action === 'cancel' || action === 'unfriend') && fId) {
-        await removeFriend(fId)
-        setStatus('none')
-        setFId(undefined)
-        setAnnounce(action === 'cancel' ? t('requestCancelled') : t('unfriended'))
-      } else if (action === 'block') {
-        await blockUser(targetUserId)
-        // Bloquear borra la amistad: al desbloquear se parte de cero.
-        setBlock({ enabled: true, blocked: true })
-        setStatus('none')
-        setFId(undefined)
-        setAnnounce(tm('blockedNotice'))
-      } else if (action === 'unblock') {
-        await unblockUser(targetUserId)
-        setBlock({ enabled: true, blocked: false })
-        setAnnounce(tm('unblockedNotice'))
-      }
+  // AM3: la lógica de cada acción vive en `useFriendshipActions`, que también
+  // usa la búsqueda de Amigos.
+  const { run, busy, failed, dialogError, setDialogError, announce } = useFriendshipActions({
+    targetUserId,
+    relation,
+    onChange: (next) => setRelation(next),
+    onBlockChange: (blocked) => setBlock({ enabled: true, blocked }),
+    onSuccess: () => {
       setDialog(null)
-      setFailed(null)
       moveFocus.current = true
-    } catch (err) {
-      log.error('Profile action failed', { action, err })
-      if (action === 'unfriend' || action === 'block') setDialogError(ERROR[action])
-      else setFailed({ action, message: ERROR[action] })
-    } finally {
-      setBusy(null)
-    }
-  }
+    },
+  })
 
   const loading = (action: Action) => ({ loading: busy === action, loadingLabel: tc('loading') })
   const blocked = block.enabled && block.blocked
 
   let stateText: string | null = null
   if (blocked) stateText = tm('blockedNotice')
-  else if (status === 'pending_sent') stateText = t('requestSent')
+  else if (status === 'pending_sent') stateText = t('requestSentNotice')
   else if (status === 'pending_received') stateText = t('requestReceived')
   else if (status === 'accepted') stateText = t('youAreFriends')
 
