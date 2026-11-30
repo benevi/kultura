@@ -4,9 +4,14 @@
 // tarjeta de exportar a Letterboxd, a 720 px. El pulso solo con `motion-safe`;
 // el texto oculto lo anuncia.
 import { getTranslations } from 'next-intl/server'
+import { salaAjustesEnabled } from '@/lib/flags/sala'
+import { SalaSettingsSkeletonLazy } from '@/components/settings/sala/SalaSettingsSkeletonLazy'
 
 export default async function ImportLoading() {
   const t = await getTranslations('common')
+  // Fase 8.5 A5: con `SALA_AJUSTES`, el esqueleto de «Sala» con la forma de
+  // esta página: la zona del archivo, cómo sacarlo de cada app y Letterboxd.
+  if (await salaAjustesEnabled()) return <SalaSettingsSkeletonLazy loadingLabel={t('loading')} rows={[2, 5, 2]} />
   return (
     <main aria-busy="true" className="page-grid [&>*]:max-w-[720px] py-8">
       <p role="status" className="sr-only">{t('loading')}</p>
