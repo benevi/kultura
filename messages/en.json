@@ -1005,7 +1005,10 @@
       "searching": "Searching…",
       "resultsLabel": "Search results",
       "resultsCount": "{count, plural, one {# person} other {# people}}",
-      "addNamed": "Add friend (@{username})"
+      "addNamed": "Add friend (@{username})",
+      "sendErrorAgain": "We couldn't send the request. Try again with “Add friend”.",
+      "acceptErrorAgain": "We couldn't accept the request. Try again with “Accept”.",
+      "cancelErrorAgain": "We couldn't cancel the request. Try again with “Cancel request”."
     }
   },
   "invite": {

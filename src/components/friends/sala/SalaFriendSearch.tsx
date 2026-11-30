@@ -178,6 +178,14 @@ export function SalaFriendSearchResult({ user, relation, onChange }: ResultProps
   const stateRef = useRef<HTMLSpanElement>(null)
   const moveFocus = useRef(false)
 
+  // Sin «Reintentar» en el aviso: el texto pide volver a usar el botón de la
+  // acción, que sigue ahí (el perfil, que sí lo lleva, usa los del hook).
+  const AGAIN: Partial<Record<FriendshipAction, string>> = {
+    send: t('sala.sendErrorAgain'),
+    accept: t('sala.acceptErrorAgain'),
+    cancel: t('sala.cancelErrorAgain'),
+  }
+
   const { run, busy, failed, announce } = useFriendshipActions({
     targetUserId: user.id,
     relation,
@@ -200,6 +208,8 @@ export function SalaFriendSearchResult({ user, relation, onChange }: ResultProps
   useEffect(() => {
     if (failed) buttonRef.current?.focus()
   }, [failed])
+
+  const failedMessage = failed ? (AGAIN[failed.action] ?? failed.message) : ''
 
   const loading = (action: FriendshipAction) => ({ loading: busy === action, loadingLabel: tc('loading') })
   const { status, friendshipId } = relation
@@ -262,10 +272,10 @@ export function SalaFriendSearchResult({ user, relation, onChange }: ResultProps
       actions={action}
     >
       <p role="status" className="sr-only">{announce}</p>
-      <p role="alert" className="sr-only">{failed?.message ?? ''}</p>
+      <p role="alert" className="sr-only">{failedMessage}</p>
       {failed ? (
         <SalaNotice tone="error" live="off" className="w-full">
-          {failed.message}
+          {failedMessage}
         </SalaNotice>
       ) : null}
     </SalaPersonRow>

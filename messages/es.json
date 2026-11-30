@@ -1005,7 +1005,10 @@
       "searching": "Buscando…",
       "resultsLabel": "Resultados de la búsqueda",
       "resultsCount": "{count, plural, one {# persona} other {# personas}}",
-      "addNamed": "Añadir amigo (@{username})"
+      "addNamed": "Añadir amigo (@{username})",
+      "sendErrorAgain": "No hemos podido enviar la solicitud. Reintenta con «Añadir amigo».",
+      "acceptErrorAgain": "No hemos podido aceptar la solicitud. Reintenta con «Aceptar».",
+      "cancelErrorAgain": "No hemos podido cancelar la solicitud. Reintenta con «Cancelar solicitud»."
     }
   },
   "invite": {

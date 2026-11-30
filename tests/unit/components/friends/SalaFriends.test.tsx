@@ -303,10 +303,10 @@ describe('SalaFriends (AM1)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' }))
       })
       const fila = within(results()).getByRole('listitem')
-      expect(within(fila).getByText('friends.sendError', { selector: ':not(.sr-only)' })).toBeTruthy()
+      expect(within(fila).getByText('friends.sala.sendErrorAgain', { selector: ':not(.sr-only)' })).toBeTruthy()
       expect(within(fila).queryByRole('button', { name: 'errors.tryAgain' })).toBeNull()
       expect(within(fila).getAllByRole('button')).toHaveLength(1)
-      expect(announced('alert', 'friends.sendError')).toBe(true)
+      expect(announced('alert', 'friends.sala.sendErrorAgain')).toBe(true)
       const boton = within(fila).getByRole('button', { name: 'friends.sala.addNamed(zz_nueva)' })
       await waitFor(() => expect(document.activeElement).toBe(boton))
 
@@ -315,7 +315,7 @@ describe('SalaFriends (AM1)', () => {
       await act(async () => {
         fireEvent.click(boton)
       })
-      expect(within(results()).queryByText('friends.sendError', { selector: ':not(.sr-only)' })).toBeNull()
+      expect(within(results()).queryByText('friends.sala.sendErrorAgain', { selector: ':not(.sr-only)' })).toBeNull()
       expect(within(results()).getByText('friends.requestSentNotice', { selector: 'span' })).toBeTruthy()
     })
 

@@ -270,8 +270,8 @@ test.describe("con la cookie de prueba", () => {
       await search(page, "benevi");
       const boton = page.getByRole("button", { name: named(t.sala.addNamed, "benevi") });
       await boton.click();
-      await expect(page.getByRole("alert").filter({ hasText: t.sendError })).toHaveCount(1);
-      await expect(results(page).getByText(t.sendError).last()).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: t.sala.sendErrorAgain })).toHaveCount(1);
+      await expect(results(page).getByText(t.sala.sendErrorAgain).last()).toBeVisible();
       await expect(boton).toBeFocused();
       // Sin «Reintentar» que repita «Añadir amigo»: el mismo botón vuelve a intentarlo.
       await expect(results(page).getByRole("button", { name: es.errors.tryAgain })).toHaveCount(0);
