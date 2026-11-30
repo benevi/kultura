@@ -46,7 +46,7 @@ export function importStatus(t: ImportTranslator, flow: Pick<ImportFlow, 'phase'
   return ''
 }
 
-function SalaFilePicker({ locale, phase, read }: { locale: 'es' | 'en' } & Pick<ImportFlow, 'phase' | 'read'>) {
+function SalaFilePicker({ phase, read }: Pick<ImportFlow, 'phase' | 'read'>) {
   const t = useImportT()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -156,7 +156,7 @@ export function SalaImportFlow({ locale, userId, isDemo }: { locale: 'es' | 'en'
   return (
     <div className="flex flex-col gap-6">
       {(phase === 'idle' || phase === 'reading' || phase === 'error') && (
-        <SalaFilePicker locale={locale} phase={phase} read={flow.read} />
+        <SalaFilePicker phase={phase} read={flow.read} />
       )}
 
       {/* Lo que se ve ya está en la tarjeta de cada fase: esta región solo habla. */}
