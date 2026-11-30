@@ -5,6 +5,9 @@
 
 import { createClient } from '@/lib/supabase/server'
 import type { DbNotification } from '@/types/supabase'
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('social/notifications')
 
 export interface AppNotification {
   id: string
@@ -37,6 +40,67 @@ export async function getNotifications(userId: string): Promise<AppNotification[
   if (error) throw new Error(`Failed to fetch notifications: ${error.message}`)
 
   return (data as DbNotification[]).map(mapNotification)
+}
+
+/**
+ * Estado de las invitaciones a grupo de una lista de avisos (fase 8.5 G0a).
+ *
+ * Abrir Avisos marca todo como leído, así que «leído» no dice si una
+ * invitación sigue abierta: antes los botones solo salían sin leer y, a la
+ * segunda visita, la invitación quedaba pendiente para siempre.
+ */
+export interface GroupInviteState {
+  /** Ids de las invitaciones aún pendientes; `null` si no se pudo saber. */
+  pendingIds: string[] | null
+  /**
+   * Grupos que quien mira puede abrir (públicos o ya es miembro). Un grupo
+   * privado no se puede leer antes de aceptar: enlazarlo daba un 404.
+   */
+  readableGroupIds: string[]
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function payloadIds(notifications: AppNotification[], key: 'invitationId' | 'groupId'): string[] {
+  const ids = notifications
+    .filter((n) => n.type === 'group_invite')
+    .map((n) => n.payload[key])
+    .filter((v): v is string => typeof v === 'string' && UUID_RE.test(v))
+  return [...new Set(ids)]
+}
+
+export async function getGroupInviteState(
+  userId: string,
+  notifications: AppNotification[]
+): Promise<GroupInviteState> {
+  const invitationIds = payloadIds(notifications, 'invitationId')
+  const groupIds = payloadIds(notifications, 'groupId')
+  if (invitationIds.length === 0 && groupIds.length === 0) return { pendingIds: [], readableGroupIds: [] }
+
+  const supabase = await createClient()
+  const [pending, groups] = await Promise.all([
+    invitationIds.length === 0
+      ? Promise.resolve({ data: [] as { id: string }[], error: null })
+      : supabase
+          .from('group_invitations')
+          .select('id')
+          .eq('invitee_id', userId)
+          .eq('status', 'pending')
+          .in('id', invitationIds),
+    groupIds.length === 0
+      ? Promise.resolve({ data: [] as { id: string }[], error: null })
+      : supabase.from('groups').select('id').in('id', groupIds),
+  ])
+
+  if (pending.error) log.error('group invitations state failed', { code: pending.error.code })
+  if (groups.error) log.error('readable groups failed', { code: groups.error.code })
+
+  return {
+    // Sin saberlo, los botones salen: la API dice después si ya se respondió.
+    pendingIds: pending.error ? null : ((pending.data ?? []) as { id: string }[]).map((r) => r.id),
+    // Sin saberlo, sin enlace: mejor texto que un 404.
+    readableGroupIds: groups.error ? [] : ((groups.data ?? []) as { id: string }[]).map((r) => r.id),
+  }
 }
 
 export async function getUnreadCount(userId: string): Promise<number> {

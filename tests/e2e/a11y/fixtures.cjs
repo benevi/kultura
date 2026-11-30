@@ -17,6 +17,13 @@ const PUBLIC_LIST_ID = "00000000-0000-4000-8000-0000000000a2";
 const MEMBER_LIST_ID = "00000000-0000-4000-8000-0000000000a3";
 const GROUP_ID = "00000000-0000-4000-8000-0000000000b1";
 const CONVERSATION_ID = "00000000-0000-4000-8000-0000000000c1";
+/**
+ * Fase 8.5 G0a: un grupo privado al que `lucia_lee` invitó al usuario. No
+ * está en `groups` (la RLS no deja leer un privado antes de entrar) y el aviso
+ * ya está leído (abrir Avisos lo marca): la invitación sigue pendiente.
+ */
+const PRIVATE_GROUP_ID = "00000000-0000-4000-8000-0000000000b2";
+const GROUP_INVITATION_ID = "00000000-0000-4000-8000-0000000000b3";
 const NOW = "2026-10-01T10:00:00.000Z";
 
 const user = {
@@ -429,6 +436,32 @@ const tables = {
     { blocker_id: olga.id, blocked_id: USER_ID, created_at: NOW },
   ],
   groups: [group],
+  group_invitations: [
+    {
+      id: GROUP_INVITATION_ID,
+      group_id: PRIVATE_GROUP_ID,
+      inviter_id: FRIEND_ID,
+      invitee_id: USER_ID,
+      status: "pending",
+      created_at: NOW,
+    },
+  ],
+  notifications: [
+    {
+      id: "00000000-0000-4000-8000-0000000000b4",
+      user_id: USER_ID,
+      type: "group_invite",
+      payload: {
+        groupId: PRIVATE_GROUP_ID,
+        groupName: "Club privado",
+        invitationId: GROUP_INVITATION_ID,
+        fromUserId: FRIEND_ID,
+        fromUsername: "lucia_lee",
+      },
+      read_at: NOW,
+      created_at: NOW,
+    },
+  ],
   group_members: [{ group_id: GROUP_ID, user_id: USER_ID, role: "owner", joined_at: NOW }],
   friendships: [
     {
@@ -483,6 +516,8 @@ module.exports = {
   PUBLIC_LIST_ID,
   MEMBER_LIST_ID,
   GROUP_ID,
+  PRIVATE_GROUP_ID,
+  GROUP_INVITATION_ID,
   CONVERSATION_ID,
   NOW,
   user,

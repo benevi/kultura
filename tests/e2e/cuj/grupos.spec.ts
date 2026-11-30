@@ -30,11 +30,11 @@ test("grupos: crear, invitar, aceptar y publicar", async ({ browser }) => {
   await dialog.getByRole("listitem").filter({ hasText: b.username }).getByRole("button", { name: "Invitar" }).click();
   await expect(pageA.getByText("Invitación enviada")).toBeVisible();
 
-  // B la acepta en Notificaciones (los botones solo están en la primera visita).
+  // B la acepta en Notificaciones.
   await pageB.goto("/es/notifications");
   await expect(pageB.getByText("te invitó al grupo")).toBeVisible();
   await pageB.getByRole("button", { name: `Aceptar la invitación a ${name}` }).click();
-  await expect(pageB.getByText("Te has unido al grupo")).toBeVisible();
+  await expect(pageB.getByText(`Te has unido a ${name}.`)).toBeVisible();
   await eventually(
     async () => (await admin.from("group_members").select("role").eq("group_id", groupId).eq("user_id", b.id)).data,
     (rows) => (rows?.length ?? 0) === 1,

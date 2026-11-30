@@ -1,17 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Link, useRouter } from '@/i18n/navigation'
 import { IconSparkles, IconLists, IconUserPlus, IconGroups, IconBell } from '@/components/icons'
-import { useToastContext } from '@/components/ui/ToastProvider'
 import { KButton } from '@/components/ui/KButton'
-import type { AppNotification } from '@/lib/social/notifications'
+import type { AppNotification, GroupInviteState } from '@/lib/social/notifications'
 import { FOCUS_RING as FOCUS } from '@/components/layout/nav-shared'
 import { respondToGroupInvitation } from '@/lib/groups/client'
+import { ApiError } from '@/lib/api/client'
 
 interface Props {
   notifications: AppNotification[]
+  /**
+   * G0a: invitaciones a grupo aún abiertas y grupos que se pueden abrir, del
+   * servidor. Sin él (o con `pendingIds: null`), los botones salen en toda
+   * invitación y la API dice después si ya se respondió.
+   */
+  groupInvites?: GroupInviteState
 }
 
 function relativeDate(iso: string, locale: string): string {
@@ -28,53 +34,109 @@ function relativeDate(iso: string, locale: string): string {
   return rtf.format(-Math.floor(months / 12), 'year')
 }
 
-function InviteActions({ invitationId, groupName }: { invitationId: string; groupName?: string }) {
+/**
+ * Cómo acabó «Aceptar» o «Rechazar» (fase 8.5 G0a). Los botones desaparecen
+ * y el foco va al texto que lo dice (si no, caería al `body`); un fallo que
+ * se puede reintentar deja los botones y lo anuncia debajo.
+ */
+type InviteOutcome =
+  | { kind: 'accepted' }
+  | { kind: 'rejected' }
+  | { kind: 'resolved' }
+  | { kind: 'gone' }
+
+function InviteActions({
+  invitationId,
+  groupName,
+  pending,
+}: {
+  invitationId: string
+  groupName?: string
+  /** ¿Sigue abierta? Tras responder, el `refresh` la cierra: el resultado se queda. */
+  pending: boolean
+}) {
   const t = useTranslations('notifications')
   const router = useRouter()
-  const { show } = useToastContext()
   const [loading, setLoading] = useState(false)
-  const [done, setDone] = useState(false)
+  const [outcome, setOutcome] = useState<InviteOutcome | null>(null)
+  const [error, setError] = useState(false)
+  const outcomeRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (outcome) outcomeRef.current?.focus()
+  }, [outcome])
 
   async function respond(action: 'accept' | 'reject') {
     setLoading(true)
+    setError(false)
     try {
       await respondToGroupInvitation(invitationId, action)
-      show({
-        message: action === 'accept' ? t('inviteAccepted') : t('inviteRejected'),
-        type: 'success',
-      })
-      setDone(true)
+      setOutcome({ kind: action === 'accept' ? 'accepted' : 'rejected' })
       router.refresh()
-    } catch {
-      show({ message: t('inviteActionError'), type: 'error' })
+    } catch (err) {
+      // Ya respondida (en otra pestaña) o borrada (el dueño la retiró, o un
+      // bloqueo): no hay nada que reintentar, se dice y se quitan los botones.
+      if (err instanceof ApiError && err.code === 'conflict') setOutcome({ kind: 'resolved' })
+      else if (err instanceof ApiError && err.code === 'not_found') setOutcome({ kind: 'gone' })
+      else setError(true)
       setLoading(false)
     }
   }
 
-  if (done) return null
+  if (!outcome && !pending) return null
+
+  if (outcome) {
+    const named = Boolean(groupName)
+    const text =
+      outcome.kind === 'accepted'
+        ? named ? t('inviteAcceptedNamed', { group: groupName! }) : t('inviteAccepted')
+        : outcome.kind === 'rejected'
+          ? named ? t('inviteRejectedNamed', { group: groupName! }) : t('inviteRejected')
+          : outcome.kind === 'resolved'
+            ? t('inviteResolved')
+            : t('inviteGone')
+    const failed = outcome.kind === 'resolved' || outcome.kind === 'gone'
+    return (
+      <p
+        ref={outcomeRef}
+        tabIndex={-1}
+        role={failed ? 'alert' : 'status'}
+        className={`mt-2 text-sm rounded-2xl outline-none ${FOCUS} ${failed ? 'text-accent-orange' : 'text-text-secondary'}`}
+      >
+        {text}
+      </p>
+    )
+  }
 
   return (
-    <div className="flex flex-wrap gap-2 mt-2">
-      {/* 44 px de alto (MOV-4, ACC-12) y nombre con el grupo: fuera de
-          contexto, un lector oiría solo «Aceptar». */}
-      <KButton
-        type="button"
-        size="lg"
-        onClick={() => respond('accept')}
-        disabled={loading}
-        aria-label={groupName ? t('acceptInvite', { group: groupName }) : undefined}
-      >
-        {t('accept')}
-      </KButton>
-      <button
-        type="button"
-        onClick={() => respond('reject')}
-        disabled={loading}
-        aria-label={groupName ? t('rejectInvite', { group: groupName }) : undefined}
-        className={`min-h-11 px-5 text-base font-bold bg-surface-elevated text-text-secondary rounded-full hover:bg-accent-danger/10 hover:text-accent-danger transition-colors disabled:opacity-50 ${FOCUS}`}
-      >
-        {t('reject')}
-      </button>
+    <div className="mt-2">
+      <div className="flex flex-wrap gap-2">
+        {/* 44 px de alto (MOV-4, ACC-12) y nombre con el grupo: fuera de
+            contexto, un lector oiría solo «Aceptar». */}
+        <KButton
+          type="button"
+          size="lg"
+          onClick={() => respond('accept')}
+          disabled={loading}
+          aria-label={groupName ? t('acceptInvite', { group: groupName }) : undefined}
+        >
+          {t('accept')}
+        </KButton>
+        <button
+          type="button"
+          onClick={() => respond('reject')}
+          disabled={loading}
+          aria-label={groupName ? t('rejectInvite', { group: groupName }) : undefined}
+          className={`min-h-11 px-5 text-base font-bold bg-surface-elevated text-text-secondary rounded-full hover:bg-accent-danger/10 hover:text-accent-danger transition-colors disabled:opacity-50 ${FOCUS}`}
+        >
+          {t('reject')}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-accent-orange">
+          {t('inviteActionError')}
+        </p>
+      )}
     </div>
   )
 }
@@ -96,7 +158,7 @@ const TYPE_ACCENT: Record<string, { fg: string }> = {
   friend_request: { fg: 'text-accent-purple' },
 }
 
-function NotificationItem({ notif }: { notif: AppNotification }) {
+function NotificationItem({ notif, groupInvites }: { notif: AppNotification; groupInvites?: GroupInviteState }) {
   const t = useTranslations('notifications')
   const locale = useLocale()
   const p = notif.payload
@@ -157,6 +219,11 @@ function NotificationItem({ notif }: { notif: AppNotification }) {
     const groupName = p.groupName as string | undefined
     const groupId = p.groupId as string | undefined
     const invitationId = p.invitationId as string | undefined
+    // G0a: leído no es respondido (abrir Avisos lo marca todo como leído).
+    const pendingIds = groupInvites?.pendingIds ?? null
+    const invitePending = Boolean(invitationId) && (pendingIds === null || pendingIds.includes(invitationId!))
+    // Un privado no se puede abrir antes de aceptar: sin enlace, no a un 404.
+    const groupReadable = !groupInvites || (groupId ? groupInvites.readableGroupIds.includes(groupId) : false)
     content = (
       <div className="flex-1 min-w-0">
         <p className="text-sm text-text-primary">
@@ -166,13 +233,13 @@ function NotificationItem({ notif }: { notif: AppNotification }) {
             </Link>
           ) : null}
           {' '}{t('groupInvite')}{' '}
-          {groupId && groupName ? (
+          {groupId && groupName && groupReadable ? (
             <Link href={`/groups/${groupId}`} className={INLINE_LINK}>
               {groupName}
             </Link>
           ) : (groupName ?? null)}
         </p>
-        {invitationId && !notif.readAt && <InviteActions invitationId={invitationId} groupName={groupName} />}
+        {invitationId && <InviteActions invitationId={invitationId} groupName={groupName} pending={invitePending} />}
       </div>
     )
   } else if (notif.type === 'invite_accepted') {
@@ -225,7 +292,7 @@ function NotificationItem({ notif }: { notif: AppNotification }) {
   )
 }
 
-export function NotificationsList({ notifications }: Props) {
+export function NotificationsList({ notifications, groupInvites }: Props) {
   const t = useTranslations('notifications')
 
   if (notifications.length === 0) {
@@ -241,7 +308,7 @@ export function NotificationsList({ notifications }: Props) {
   return (
     <ul className="flex flex-col gap-2.5 max-w-[720px]">
       {notifications.map((n) => (
-        <NotificationItem key={n.id} notif={n} />
+        <NotificationItem key={n.id} notif={n} groupInvites={groupInvites} />
       ))}
     </ul>
   )

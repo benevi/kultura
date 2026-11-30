@@ -7,7 +7,12 @@ import { createClient } from '@/lib/supabase/server'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { IconBell } from '@/components/icons'
 import { redirect } from 'next/navigation'
-import { getNotifications, markAllRead } from '@/lib/social/notifications'
+import {
+  getGroupInviteState,
+  getNotifications,
+  markAllRead,
+  type GroupInviteState,
+} from '@/lib/social/notifications'
 import { NotificationsList } from './NotificationsList'
 import { getTranslations } from 'next-intl/server'
 import { createLogger } from '@/lib/logger'
@@ -28,9 +33,13 @@ export default async function NotificationsPage() {
   const t = await getTranslations('notifications')
 
   let notifications: Awaited<ReturnType<typeof getNotifications>> = []
+  let groupInvites: GroupInviteState = { pendingIds: null, readableGroupIds: [] }
   let fetchError = false
   try {
     notifications = await getNotifications(user.id)
+    // G0a: qué invitaciones a grupo siguen abiertas (leídas o no) y qué
+    // grupos se pueden abrir ya. No lanza: ante un error, lo sabe la API.
+    groupInvites = await getGroupInviteState(user.id, notifications)
   } catch (e) {
     log.error('getNotifications failed', { err: e })
     fetchError = true
@@ -48,7 +57,7 @@ export default async function NotificationsPage() {
           {t('loadError')}
         </div>
       ) : (
-        <NotificationsList notifications={notifications} />
+        <NotificationsList notifications={notifications} groupInvites={groupInvites} />
       )}
     </main>
   )

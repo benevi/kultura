@@ -2,6 +2,7 @@
 // KULTURA — NotificationsList unit tests (E45-d.2)
 // Cubre el branch group_invite: render del texto + iconos,
 // y los botones Aceptar (PATCH) / Rechazar (DELETE).
+// G0a: pendiente no es «no leído»; resultado y errores a la vista y anunciados.
 // ============================================================
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -20,11 +21,6 @@ vi.mock('@/i18n/navigation', () => ({
     <a href={href} className={className}>{children}</a>
   ),
   useRouter: () => ({ refresh: mockRefresh }),
-}))
-
-const mockShow = vi.fn()
-vi.mock('@/components/ui/ToastProvider', () => ({
-  useToastContext: () => ({ show: mockShow, dismiss: vi.fn() }),
 }))
 
 import { NotificationsList } from '@/app/[locale]/(app)/notifications/NotificationsList'
@@ -49,6 +45,17 @@ function groupInvite(overrides: Partial<AppNotification> = {}): AppNotification 
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
+const PENDING = { pendingIds: ['inv1'], readableGroupIds: ['g1'] }
+
+function apiError(status: number, code: string, message?: string) {
+  return vi.fn().mockResolvedValue({
+    ok: false,
+    status,
+    headers: new Headers(),
+    json: async () => ({ error: { code, message } }),
+  })
+}
+
 describe('NotificationsList — group_invite', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -56,21 +63,72 @@ describe('NotificationsList — group_invite', () => {
   })
 
   it('renderiza texto de invitación con username y nombre del grupo', () => {
-    render(<NotificationsList notifications={[groupInvite()]} />)
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     expect(screen.getByText('ada')).toBeInTheDocument()
     expect(screen.getByText('groupInvite')).toBeInTheDocument()
     expect(screen.getByText('Cinéfilos')).toBeInTheDocument()
   })
 
-  it('muestra botones Aceptar y Rechazar para invitación no leída', () => {
-    render(<NotificationsList notifications={[groupInvite()]} />)
+  it('muestra botones Aceptar y Rechazar para invitación pendiente', () => {
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     expect(screen.getByText('accept')).toBeInTheDocument()
     expect(screen.getByText('reject')).toBeInTheDocument()
   })
 
+  // G0a: abrir Avisos lo marca todo como leído; antes, a la segunda visita,
+  // los botones desaparecían y la invitación quedaba pendiente para siempre.
+  it('muestra los botones aunque el aviso ya esté leído si la invitación sigue pendiente', () => {
+    render(
+      <NotificationsList
+        notifications={[groupInvite({ readAt: '2026-06-04T11:00:00Z' })]}
+        groupInvites={PENDING}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'acceptInvite' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'rejectInvite' })).toBeInTheDocument()
+  })
+
+  it('no muestra botones si la invitación ya no está pendiente (aunque el aviso no esté leído)', () => {
+    render(
+      <NotificationsList
+        notifications={[groupInvite()]}
+        groupInvites={{ pendingIds: [], readableGroupIds: ['g1'] }}
+      />
+    )
+    expect(screen.queryByText('accept')).not.toBeInTheDocument()
+    expect(screen.queryByText('reject')).not.toBeInTheDocument()
+  })
+
+  it('sin saber si sigue pendiente (pendingIds null), los botones salen', () => {
+    render(
+      <NotificationsList
+        notifications={[groupInvite({ readAt: '2026-06-04T11:00:00Z' })]}
+        groupInvites={{ pendingIds: null, readableGroupIds: [] }}
+      />
+    )
+    expect(screen.getByText('accept')).toBeInTheDocument()
+  })
+
+  // G0a (B7): un grupo privado no se puede abrir antes de aceptar.
+  it('el nombre de un grupo que no se puede abrir va como texto, sin enlace', () => {
+    render(
+      <NotificationsList
+        notifications={[groupInvite()]}
+        groupInvites={{ pendingIds: ['inv1'], readableGroupIds: [] }}
+      />
+    )
+    expect(screen.queryByRole('link', { name: 'Cinéfilos' })).toBeNull()
+    expect(screen.getByText(/Cinéfilos/)).toBeInTheDocument()
+  })
+
+  it('el nombre de un grupo que se puede abrir enlaza al grupo', () => {
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    expect(screen.getByText('Cinéfilos').closest('a')).toHaveAttribute('href', '/groups/g1')
+  })
+
   // ACC-12/MOV-4: eran `px-3 py-1 text-xs` (~24 px) y se llamaban solo «Aceptar».
   it('Aceptar y Rechazar miden 44 px y su nombre incluye el grupo', () => {
-    render(<NotificationsList notifications={[groupInvite()]} />)
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     const accept = screen.getByText('accept').closest('button')!
     const reject = screen.getByText('reject').closest('button')!
     expect(accept).toHaveAttribute('aria-label', 'acceptInvite')
@@ -82,7 +140,7 @@ describe('NotificationsList — group_invite', () => {
 
   // Revisión: el `py-3.5` en línea solapaba la zona táctil con las líneas vecinas.
   it('los enlaces de la frase son inline-flex de 44×44, sin relleno en línea', () => {
-    render(<NotificationsList notifications={[groupInvite()]} />)
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     for (const name of ['ada', 'Cinéfilos']) {
       const a = screen.getByText(name).closest('a')!
       expect(a.className).toMatch(/inline-flex/)
@@ -92,14 +150,8 @@ describe('NotificationsList — group_invite', () => {
     }
   })
 
-  it('no muestra botones si la invitación ya está leída', () => {
-    render(<NotificationsList notifications={[groupInvite({ readAt: '2026-06-04T11:00:00Z' })]} />)
-    expect(screen.queryByText('accept')).not.toBeInTheDocument()
-    expect(screen.queryByText('reject')).not.toBeInTheDocument()
-  })
-
-  it('Aceptar hace PATCH al endpoint y refresca', async () => {
-    render(<NotificationsList notifications={[groupInvite()]} />)
+  it('Aceptar hace PATCH, refresca y lo dice con el foco en el texto', async () => {
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     fireEvent.click(screen.getByText('accept'))
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
@@ -108,13 +160,27 @@ describe('NotificationsList — group_invite', () => {
       )
     })
     expect(mockRefresh).toHaveBeenCalled()
-    expect(mockShow).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'inviteAccepted', type: 'success' })
-    )
+    const status = await screen.findByRole('status')
+    expect(status).toHaveTextContent('inviteAcceptedNamed')
+    await waitFor(() => expect(status).toHaveFocus())
+    expect(screen.queryByText('accept')).not.toBeInTheDocument()
   })
 
-  it('Rechazar hace DELETE al endpoint y refresca', async () => {
-    render(<NotificationsList notifications={[groupInvite()]} />)
+  it('el resultado sigue a la vista cuando el refresco dice que ya no está pendiente', async () => {
+    const { rerender } = render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    fireEvent.click(screen.getByText('accept'))
+    await screen.findByRole('status')
+    rerender(
+      <NotificationsList
+        notifications={[groupInvite({ readAt: '2026-06-04T11:00:00Z' })]}
+        groupInvites={{ pendingIds: [], readableGroupIds: ['g1'] }}
+      />
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('inviteAcceptedNamed')
+  })
+
+  it('Rechazar hace DELETE, refresca y lo dice', async () => {
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     fireEvent.click(screen.getByText('reject'))
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
@@ -123,34 +189,34 @@ describe('NotificationsList — group_invite', () => {
       )
     })
     expect(mockRefresh).toHaveBeenCalled()
-    expect(mockShow).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'inviteRejected', type: 'success' })
-    )
+    expect(await screen.findByRole('status')).toHaveTextContent('inviteRejectedNamed')
   })
 
-  it('muestra toast de error si la acción falla ({ error: { code } })', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 409,
-      headers: new Headers(),
-      json: async () => ({ error: { code: 'conflict', message: 'invitation_resolved' } }),
-    })
-    render(<NotificationsList notifications={[groupInvite()]} />)
+  it('ya respondida (409): lo anuncia, quita los botones y lleva el foco al aviso', async () => {
+    global.fetch = apiError(409, 'conflict', 'invitation_resolved')
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     fireEvent.click(screen.getByText('accept'))
-    await waitFor(() => {
-      expect(mockShow).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'inviteActionError', type: 'error' })
-      )
-    })
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('inviteResolved')
+    await waitFor(() => expect(alert).toHaveFocus())
+    expect(screen.queryByText('accept')).not.toBeInTheDocument()
     expect(mockRefresh).not.toHaveBeenCalled()
   })
 
-  it('tras aceptar oculta los botones de la invitación', async () => {
-    render(<NotificationsList notifications={[groupInvite()]} />)
+  it('ya no existe (404): lo anuncia', async () => {
+    global.fetch = apiError(404, 'not_found', 'Invitation not found')
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    fireEvent.click(screen.getByText('reject'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('inviteGone')
+  })
+
+  it('un fallo que se puede reintentar deja los botones y lo anuncia', async () => {
+    global.fetch = apiError(500, 'internal')
+    render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
     fireEvent.click(screen.getByText('accept'))
-    await waitFor(() => {
-      expect(screen.queryByText('accept')).not.toBeInTheDocument()
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('inviteActionError')
+    expect(screen.getByText('accept').closest('button')).not.toBeDisabled()
+    expect(mockRefresh).not.toHaveBeenCalled()
   })
 })
 
