@@ -2,9 +2,13 @@
 // del enlace de invitación, acceso a Grupos, buscador y lista de amigos. El
 // pulso solo con `motion-safe`; el texto oculto lo anuncia.
 import { getTranslations } from 'next-intl/server'
+import { salaAmigosEnabled } from '@/lib/flags/sala'
+import { SalaFriendsSkeletonLazy } from '@/components/friends/sala/SalaFriendsSkeletonLazy'
 
 export default async function FriendsLoading() {
   const t = await getTranslations('common')
+  // Fase 8.5 AM1: con `SALA_AMIGOS` encendida, el esqueleto de «Sala».
+  if (await salaAmigosEnabled()) return <SalaFriendsSkeletonLazy loadingLabel={t('loading')} />
   return (
     <main aria-busy="true" className="page-grid [&>*]:max-w-2xl py-8">
       <p role="status" className="sr-only">{t('loading')}</p>

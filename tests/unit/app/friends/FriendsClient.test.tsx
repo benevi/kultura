@@ -101,7 +101,7 @@ describe('FriendsClient (AM0b)', () => {
   it('al quitar a la última amiga, el foco va al título de «Mis amigos» y se anuncia', async () => {
     actions.removeFriend.mockResolvedValue(undefined)
     renderClient({ pendingRequests: [] })
-    fireEvent.click(screen.getByRole('button', { name: 'removeFriend' }))
+    fireEvent.click(screen.getByRole('button', { name: 'unfriend' }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'myFriends' })))
     expect(announced('status', 'unfriended')).toBe(true)
   })

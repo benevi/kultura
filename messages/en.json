@@ -941,7 +941,6 @@
     "requestSent": "Request sent",
     "accept": "Accept",
     "decline": "Decline",
-    "removeFriend": "Remove friend",
     "friends": "Friends",
     "shareProfile": "Your invite link",
     "profileLinkCopied": "Link copied!",
@@ -981,7 +980,16 @@
     "declineError": "We couldn't decline the request. Try again.",
     "cancelError": "We couldn't cancel the request. Try again.",
     "unfriendError": "We couldn't remove the friendship. Try again.",
-    "pendingLoadError": "We couldn't load your friend requests."
+    "pendingLoadError": "We couldn't load your friend requests.",
+    "sala": {
+      "receivedTitle": "Requests received",
+      "sentTitle": "Requests sent",
+      "acceptNamed": "Accept @{username}",
+      "declineNamed": "Decline @{username}",
+      "cancelNamed": "Cancel the request to @{username}",
+      "unfriendNamed": "Unfriend @{username}",
+      "emptyHint": "When someone accepts your request, or signs up with your invitation link, they will show up here."
+    }
   },
   "invite": {
     "bannerTitle": "{username} invites you to KULTURA",

@@ -13,13 +13,15 @@ import { createClient } from '@/lib/supabase/server'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { IconFriends } from '@/components/icons'
 import { redirect } from 'next/navigation'
-import { getFriends, getPendingRequests } from '@/lib/social/friends'
+import { getFriends, getPendingFriendships, getPendingRequests } from '@/lib/social/friends'
 import { inviteUrl } from '@/lib/analytics/invite'
 import { siteUrl } from '@/lib/site-url'
 import { FriendsClient } from './FriendsClient'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { createLogger } from '@/lib/logger'
+import { salaAmigosEnabled } from '@/lib/flags/sala'
+import { SalaFriendsLazy } from '@/components/friends/sala/SalaFriendsLazy'
 
 const log = createLogger('friends/page')
 
@@ -38,6 +40,30 @@ export default async function FriendsPage({ params }: Props) {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/friends`)}`)
+
+  // Fase 8.5 AM1: con `SALA_AMIGOS` encendida, Amigos en «Sala»: las
+  // solicitudes en los dos sentidos (también las enviadas, P6). Invitar,
+  // buscar y bloqueados llegan en AM2–AM4.
+  if (await salaAmigosEnabled()) {
+    const [friends, pending] = await Promise.all([
+      getFriends(user.id),
+      getPendingFriendships(user.id).then(
+        (p) => ({ ...p, error: false }),
+        (err: unknown) => {
+          log.error('pending requests failed', { err })
+          return { received: [], sent: [], error: true }
+        },
+      ),
+    ])
+    return (
+      <SalaFriendsLazy
+        friends={friends}
+        received={pending.received}
+        sent={pending.sent}
+        pendingError={pending.error}
+      />
+    )
+  }
 
   const t = await getTranslations('friends')
 

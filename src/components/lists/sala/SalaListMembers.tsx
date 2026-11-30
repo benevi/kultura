@@ -4,8 +4,8 @@
 // KULTURA — Miembros de una lista colaborativa en «Sala» (fase 8.5 L4)
 // Solo la ven su dueño y sus miembros (lo decide `SalaListDetail`).
 //
-// - `h2` «Miembros» y una fila por persona: avatar, nombre con enlace a su
-//   perfil y «Propietario» para el dueño.
+// - `h2` «Miembros» y una fila por persona (`SalaPersonRow`, AM1): avatar
+//   decorativo, nombre con enlace a su perfil y «Propietario» para el dueño.
 // - El dueño quita a alguien con «Quitar a @nombre» (el botón dice a quién)
 //   y un `SalaConfirmDialog` que también lo dice; el error va dentro del
 //   diálogo y el foco vuelve a «Miembros» al quitar (el botón ya no existe)
@@ -15,10 +15,9 @@
 
 import { useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Avatar } from '@/components/ui/Avatar'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
-import { SalaLink } from '@/components/sala/SalaLink'
+import { SalaPersonRow } from '@/components/sala/SalaPersonRow'
 import { SalaSelect } from '@/components/sala/SalaSelect'
 import type { List, ListMember } from '@/types/list'
 import type { ListFriend } from '@/app/[locale]/(app)/lists/[id]/list-detail-utils'
@@ -87,38 +86,28 @@ export function SalaListMembers({
       </h2>
       <ul role="list" aria-labelledby={titleId} className="flex list-none flex-col gap-1">
         {list.owner ? (
-          <li className="flex min-h-sala-target items-center gap-3 bg-sala-panel px-4 py-3">
-            <Avatar initials={list.owner.avatarInitials} color={list.owner.avatarColor} size="sm" className="shrink-0" />
-            <p className="min-w-0 flex-1 sala-type-text [overflow-wrap:anywhere]">
-              <SalaLink href={`/profile/${list.owner.username}`} className="font-semibold">
-                @{list.owner.username}
-              </SalaLink>{' '}
-              <span className="sala-type-small text-sala-ink-secondary">{t('owner')}</span>
-            </p>
-          </li>
+          <SalaPersonRow person={list.owner} note={t('owner')} />
         ) : null}
         {members.map((m) =>
           m.user ? (
-            <li key={m.userId} className="flex flex-wrap items-center gap-3 bg-sala-panel px-4 py-3">
-              <Avatar initials={m.user.avatarInitials} color={m.user.avatarColor} size="sm" className="shrink-0" />
-              <p className="min-w-0 flex-1 sala-type-text [overflow-wrap:anywhere]">
-                <SalaLink href={`/profile/${m.user.username}`} className="font-semibold">
-                  @{m.user.username}
-                </SalaLink>
-              </p>
-              {isOwner ? (
-                <SalaButton
-                  ref={(el) => {
-                    if (el) buttonRefs.current.set(m.userId, el)
-                    else buttonRefs.current.delete(m.userId)
-                  }}
-                  variant="secondary"
-                  onClick={() => ask(m)}
-                >
-                  {t('sala.removeMemberNamed', { username: m.user.username })}
-                </SalaButton>
-              ) : null}
-            </li>
+            <SalaPersonRow
+              key={m.userId}
+              person={m.user}
+              actions={
+                isOwner ? (
+                  <SalaButton
+                    ref={(el) => {
+                      if (el) buttonRefs.current.set(m.userId, el)
+                      else buttonRefs.current.delete(m.userId)
+                    }}
+                    variant="secondary"
+                    onClick={() => ask(m)}
+                  >
+                    {t('sala.removeMemberNamed', { username: m.user.username })}
+                  </SalaButton>
+                ) : null
+              }
+            />
           ) : null
         )}
       </ul>

@@ -85,6 +85,38 @@ export async function getPendingRequests(userId: string): Promise<Friendship[]> 
 }
 
 /**
+ * Las solicitudes pendientes en los dos sentidos (fase 8.5 AM1, Amigos en
+ * «Sala»): las que te han enviado y las que has enviado tú, en una sola
+ * consulta. Lanza ante un error, como `getPendingRequests`. Es aparte para
+ * que `getPendingRequests` (la página de hoy) no cambie.
+ */
+export async function getPendingFriendships(
+  userId: string
+): Promise<{ received: Friendship[]; sent: Friendship[] }> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('friendships')
+    .select(
+      'id, requester_id, receiver_id, status, created_at, requester:requester_id(id, username, avatar_color, avatar_initials), receiver:receiver_id(id, username, avatar_color, avatar_initials)'
+    )
+    .eq('status', 'pending')
+    .or(`requester_id.eq.${userId},receiver_id.eq.${userId}`)
+    .order('created_at', { ascending: false })
+
+  if (error) throw new Error(`Failed to fetch pending requests: ${error.message}`)
+
+  const received: Friendship[] = []
+  const sent: Friendship[] = []
+  for (const row of data as unknown as FriendshipWithUser[]) {
+    const friendship = mapFriendship(row, userId)
+    if (row.receiver_id === userId) received.push(friendship)
+    else sent.push(friendship)
+  }
+  return { received, sent }
+}
+
+/**
  * Estado de la relación de amistad entre dos usuarios.
  * Comprueba ambas direcciones.
  */

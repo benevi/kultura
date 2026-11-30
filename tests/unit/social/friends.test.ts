@@ -125,6 +125,42 @@ describe('getPendingRequests', () => {
   })
 })
 
+// ── getPendingFriendships (fase 8.5 AM1) ──────────────────────────────────────
+
+describe('getPendingFriendships', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('separa las recibidas de las enviadas en una sola consulta', async () => {
+    const SENT_ROW = { ...FRIEND_ROW, id: 'f-003', status: 'pending' }
+    mockOrder.mockResolvedValue({ data: [PENDING_ROW, SENT_ROW], error: null })
+    mockOrQuery.mockReturnValue({ order: mockOrder })
+    mockEqStatus.mockReturnValue({ or: mockOrQuery })
+    mockSelect.mockReturnValue({ eq: mockEqStatus })
+
+    const { getPendingFriendships } = await import('@/lib/social/friends')
+    const { received, sent } = await getPendingFriendships(USER_ID)
+
+    expect(mockEqStatus).toHaveBeenCalledWith('status', 'pending')
+    expect(mockOrQuery).toHaveBeenCalledWith(`requester_id.eq.${USER_ID},receiver_id.eq.${USER_ID}`)
+    expect(received.map((f) => f.id)).toEqual(['f-002'])
+    expect(received[0].otherUser?.username).toBe('bob')
+    expect(sent.map((f) => f.id)).toEqual(['f-003'])
+    expect(sent[0].otherUser?.username).toBe('bob')
+  })
+
+  it('lanza ante un error', async () => {
+    mockOrder.mockResolvedValue({ data: null, error: { message: 'boom' } })
+    mockOrQuery.mockReturnValue({ order: mockOrder })
+    mockEqStatus.mockReturnValue({ or: mockOrQuery })
+    mockSelect.mockReturnValue({ eq: mockEqStatus })
+
+    const { getPendingFriendships } = await import('@/lib/social/friends')
+    await expect(getPendingFriendships(USER_ID)).rejects.toThrow('Failed to fetch pending requests')
+  })
+})
+
 // ── getFriendshipStatus ───────────────────────────────────────────────────────
 
 describe('getFriendshipStatus', () => {

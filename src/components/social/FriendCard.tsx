@@ -136,7 +136,7 @@ export function FriendCard({ friendship, variant, onAction }: FriendCardProps) {
               onClick={() => run('remove')}
               className="hover:opacity-90"
             >
-              {t('removeFriend')}
+              {t('unfriend')}
             </KButton>
           )}
         </div>

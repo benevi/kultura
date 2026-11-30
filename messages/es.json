@@ -941,7 +941,6 @@
     "requestSent": "Solicitud enviada",
     "accept": "Aceptar",
     "decline": "Rechazar",
-    "removeFriend": "Eliminar amigo",
     "friends": "Amigos",
     "shareProfile": "Tu enlace de invitación",
     "profileLinkCopied": "¡Enlace copiado!",
@@ -981,7 +980,16 @@
     "declineError": "No hemos podido rechazar la solicitud. Reintenta.",
     "cancelError": "No hemos podido cancelar la solicitud. Reintenta.",
     "unfriendError": "No hemos podido quitar la amistad. Reintenta.",
-    "pendingLoadError": "No hemos podido cargar tus solicitudes de amistad."
+    "pendingLoadError": "No hemos podido cargar tus solicitudes de amistad.",
+    "sala": {
+      "receivedTitle": "Solicitudes recibidas",
+      "sentTitle": "Solicitudes enviadas",
+      "acceptNamed": "Aceptar a @{username}",
+      "declineNamed": "Rechazar a @{username}",
+      "cancelNamed": "Cancelar la solicitud a @{username}",
+      "unfriendNamed": "Dejar de ser amigos de @{username}",
+      "emptyHint": "Cuando alguien acepte tu solicitud, o se registre con tu enlace de invitación, aparecerá aquí."
+    }
   },
   "invite": {
     "bannerTitle": "{username} te invita a KULTURA",
