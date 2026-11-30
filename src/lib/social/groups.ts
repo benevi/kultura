@@ -374,8 +374,11 @@ export async function getInvitableFriends(
       .eq('status', 'pending'),
   ])
 
-  if (friendsRes.error) {
-    throw new Error(`Failed to fetch invitable friends: ${friendsRes.error.message}`)
+  // Fase 8.5 G0b: sin miembros ni pendientes no se sabe a quién excluir; antes
+  // se ofrecía a miembros y la invitación fallaba después.
+  const failed = friendsRes.error ?? membersRes.error ?? pendingRes.error
+  if (failed) {
+    throw new Error(`Failed to fetch invitable friends: ${failed.message}`)
   }
 
   const excluded = new Set<string>([
