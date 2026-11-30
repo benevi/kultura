@@ -176,11 +176,29 @@ export async function inviteFriend(
     .maybeSingle()
   if (existing) return failure('conflict', { message: GROUP_ERRORS.invitationPending })
 
+  // Fase 8.5 G0b: quien entró por invitación y después salió o fue expulsado
+  // deja su fila `accepted`, y `UNIQUE (group_id, invitee_id)` impedía volver
+  // a invitarle (500). Ya no es miembro (comprobado arriba): esa fila no
+  // significa nada y se borra. Con el cliente admin porque la RLS solo deja
+  // borrarla a quien la creó, y tras un traspaso de dueño puede ser otro.
+  const { error: staleErr } = await createAdminClient()
+    .from('group_invitations')
+    .delete()
+    .eq('group_id', groupId)
+    .eq('invitee_id', inviteeId)
+    .eq('status', 'accepted')
+  if (staleErr) {
+    log.error('Failed to clear stale invitation', { code: staleErr.code, message: staleErr.message })
+    return failure('internal', { message: 'Failed to create invitation' })
+  }
+
   const { data: row, error } = await supabase
     .from('group_invitations')
     .insert({ group_id: groupId, inviter_id: userId, invitee_id: inviteeId })
     .select('id, group_id, inviter_id, invitee_id, status, created_at')
     .single()
+  // Otra invitación entró a la vez (dos pestañas): ya está pendiente.
+  if (error?.code === '23505') return failure('conflict', { message: GROUP_ERRORS.invitationPending })
   if (error || !row) {
     log.error('Failed to create invitation', { code: error?.code, message: error?.message })
     return failure('internal', { message: 'Failed to create invitation' })

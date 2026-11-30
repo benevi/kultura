@@ -1,6 +1,7 @@
 // ============================================================
 // KULTURA — Route Handler /api/groups/[id]/invitations unit tests
-// POST: owner-only, friend-only, dup pending, ya-miembro, happy path.
+// POST: owner-only, friend-only, dup pending, ya-miembro, happy path y
+// reinvitar a quien salió (G0b).
 // GET:  owner-only listado de amigos invitables.
 // Contrato: { data } / { error: { code, message?, field? } }.
 // ============================================================
@@ -47,11 +48,27 @@ vi.mock('@/lib/rate-limit', async (importOriginal) => ({
 }))
 
 // E83: la notif se inserta vía admin client (service-role), no vía el server client.
+// G0b: también borra con él la invitación `accepted` vieja de quien ya no es miembro.
 const mockAdminNotifInsert = vi.fn()
+const adminDeletes: Array<Array<[string, unknown]>> = []
+const { adminDeleteResult } = vi.hoisted(() => ({ adminDeleteResult: { error: null as { code: string; message: string } | null } }))
+function adminDelete() {
+  const filters: Array<[string, unknown]> = []
+  adminDeletes.push(filters)
+  const q = {
+    eq: (col: string, v: unknown) => (filters.push([col, v]), q),
+    then: (resolve: (r: { error: unknown }) => unknown) => resolve({ error: adminDeleteResult.error }),
+  }
+  return q
+}
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: vi.fn((table: string) =>
-      table === 'notifications' ? { insert: mockAdminNotifInsert } : {}
+      table === 'notifications'
+        ? { insert: mockAdminNotifInsert }
+        : table === 'group_invitations'
+          ? { delete: () => adminDelete() }
+          : {}
     ),
   }),
 }))
@@ -99,7 +116,7 @@ function friendshipsReturning(data: unknown) {
 
 // group_invitations builder: select().eq().eq().eq().maybeSingle() (dup check)
 //                       y    insert().select().single()
-function invitationsBuilder(opts: { existingPending?: unknown; inserted?: unknown }) {
+function invitationsBuilder(opts: { existingPending?: unknown; inserted?: unknown; insertError?: { code: string; message: string } }) {
   return () => ({
     select: vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
@@ -112,7 +129,10 @@ function invitationsBuilder(opts: { existingPending?: unknown; inserted?: unknow
     }),
     insert: vi.fn().mockReturnValue({
       select: vi.fn().mockReturnValue({
-        single: vi.fn().mockResolvedValue({ data: opts.inserted ?? null, error: opts.inserted ? null : { message: 'fail' } }),
+        single: vi.fn().mockResolvedValue({
+          data: opts.inserted ?? null,
+          error: opts.inserted ? null : (opts.insertError ?? { message: 'fail' }),
+        }),
       }),
     }),
   })
@@ -134,6 +154,8 @@ beforeEach(() => {
   mockRateLimit.mockResolvedValue({ allowed: true, retryAfterSeconds: 0 })
   mockAdminNotifInsert.mockResolvedValue({ error: null })
   mockGetMemberRole.mockReset()
+  adminDeletes.length = 0
+  adminDeleteResult.error = null
 })
 
 // ── POST ──────────────────────────────────────────────────────────────────
@@ -222,7 +244,7 @@ describe('POST /api/groups/[id]/invitations', () => {
     expect((await res.json()).error).toEqual({ code: 'forbidden', message: GROUP_ERRORS.notFriends })
   })
 
-  it('returns 409 if invitee is already a member', async () => {
+  it('returns 409 (no 500) if invitee is still a member, without touching old invitations', async () => {
     mockGetUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
     mockGetGroupById.mockResolvedValue(GROUP)
     roles('owner', 'member')
@@ -231,6 +253,7 @@ describe('POST /api/groups/[id]/invitations', () => {
     const res = await POST(postReq({ inviteeId: INVITEE_ID }), ctx())
     expect(res.status).toBe(409)
     expect((await res.json()).error).toEqual({ code: 'conflict', message: GROUP_ERRORS.alreadyMember })
+    expect(adminDeletes).toHaveLength(0)
   })
 
   it('returns 409 if a pending invitation already exists', async () => {
@@ -243,6 +266,64 @@ describe('POST /api/groups/[id]/invitations', () => {
     const res = await POST(postReq({ inviteeId: INVITEE_ID }), ctx())
     expect(res.status).toBe(409)
     expect((await res.json()).error).toEqual({ code: 'conflict', message: GROUP_ERRORS.invitationPending })
+    // No duplica ni borra nada.
+    expect(adminDeletes).toHaveLength(0)
+    expect(mockAdminNotifInsert).not.toHaveBeenCalled()
+  })
+
+  // ── G0b: reinvitar a quien salió o fue expulsado ──────────────────────────
+  // Su invitación quedó `accepted` y UNIQUE (group_id, invitee_id) daba 500.
+  it('G0b: reinvita a quien salió: borra su invitación aceptada vieja y crea una nueva (201)', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
+    mockGetGroupById.mockResolvedValue(GROUP)
+    roles('owner', null)
+    tableHandlers.friendships = friendshipsReturning({ id: 'f-1' })
+    tableHandlers.group_invitations = invitationsBuilder({
+      inserted: {
+        id: INVITATION_ID,
+        group_id: GROUP_ID,
+        inviter_id: AUTH_USER.id,
+        invitee_id: INVITEE_ID,
+        status: 'pending',
+        created_at: '2026-11-30T00:00:00Z',
+      },
+    })
+    tableHandlers.users = usersBuilder()
+    const { POST } = await import('@/app/api/groups/[id]/invitations/route')
+    const res = await POST(postReq({ inviteeId: INVITEE_ID }), ctx())
+    expect(res.status).toBe(201)
+    expect((await res.json()).data.status).toBe('pending')
+    // Solo la aceptada de esa persona en ese grupo.
+    expect(adminDeletes).toEqual([[['group_id', GROUP_ID], ['invitee_id', INVITEE_ID], ['status', 'accepted']]])
+    expect(mockAdminNotifInsert).toHaveBeenCalledOnce()
+  })
+
+  it('G0b: si no se puede borrar la invitación vieja, no inserta y responde internal', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
+    mockGetGroupById.mockResolvedValue(GROUP)
+    roles('owner', null)
+    tableHandlers.friendships = friendshipsReturning({ id: 'f-1' })
+    const builder = invitationsBuilder({})
+    const insertSpy = vi.fn()
+    tableHandlers.group_invitations = () => ({ ...(builder() as object), insert: insertSpy })
+    adminDeleteResult.error = { code: '500', message: 'boom' }
+    const { POST } = await import('@/app/api/groups/[id]/invitations/route')
+    const res = await POST(postReq({ inviteeId: INVITEE_ID }), ctx())
+    expect(res.status).toBe(500)
+    expect(insertSpy).not.toHaveBeenCalled()
+  })
+
+  it('G0b: una invitación que entra a la vez (23505) es «ya pendiente» (409), no 500', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
+    mockGetGroupById.mockResolvedValue(GROUP)
+    roles('owner', null)
+    tableHandlers.friendships = friendshipsReturning({ id: 'f-1' })
+    tableHandlers.group_invitations = invitationsBuilder({ insertError: { code: '23505', message: 'duplicate key' } })
+    const { POST } = await import('@/app/api/groups/[id]/invitations/route')
+    const res = await POST(postReq({ inviteeId: INVITEE_ID }), ctx())
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toEqual({ code: 'conflict', message: GROUP_ERRORS.invitationPending })
+    expect(mockAdminNotifInsert).not.toHaveBeenCalled()
   })
 
   it('creates invitation + notification and returns 201', async () => {
