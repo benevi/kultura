@@ -24,6 +24,14 @@ const CONVERSATION_ID = "00000000-0000-4000-8000-0000000000c1";
  */
 const PRIVATE_GROUP_ID = "00000000-0000-4000-8000-0000000000b2";
 const GROUP_INVITATION_ID = "00000000-0000-4000-8000-0000000000b3";
+/**
+ * Fase 8.5 G0c: grupos públicos de `lucia_lee`. En «Club de lectura» el
+ * usuario es miembro (puede salir); en «Club de series», no (puede unirse).
+ * «Club secreto» es privado y el usuario es miembro: al salir vuelve a /groups.
+ */
+const MEMBER_GROUP_ID = "00000000-0000-4000-8000-0000000000b5";
+const OPEN_GROUP_ID = "00000000-0000-4000-8000-0000000000b6";
+const SECRET_GROUP_ID = "00000000-0000-4000-8000-0000000000b7";
 const NOW = "2026-10-01T10:00:00.000Z";
 
 const user = {
@@ -435,7 +443,12 @@ const tables = {
     { blocker_id: USER_ID, blocked_id: bruno.id, created_at: NOW },
     { blocker_id: olga.id, blocked_id: USER_ID, created_at: NOW },
   ],
-  groups: [group],
+  groups: [
+    group,
+    { ...group, id: MEMBER_GROUP_ID, name: "Club de lectura", description: "Leemos juntos", owner_id: FRIEND_ID },
+    { ...group, id: OPEN_GROUP_ID, name: "Club de series", description: "Una serie al mes", owner_id: FRIEND_ID },
+    { ...group, id: SECRET_GROUP_ID, name: "Club secreto", description: null, owner_id: FRIEND_ID, is_public: false },
+  ],
   group_invitations: [
     {
       id: GROUP_INVITATION_ID,
@@ -462,7 +475,14 @@ const tables = {
       created_at: NOW,
     },
   ],
-  group_members: [{ group_id: GROUP_ID, user_id: USER_ID, role: "owner", joined_at: NOW }],
+  group_members: [
+    { group_id: GROUP_ID, user_id: USER_ID, role: "owner", joined_at: NOW },
+    { group_id: MEMBER_GROUP_ID, user_id: FRIEND_ID, role: "owner", joined_at: NOW },
+    { group_id: MEMBER_GROUP_ID, user_id: USER_ID, role: "member", joined_at: NOW },
+    { group_id: OPEN_GROUP_ID, user_id: FRIEND_ID, role: "owner", joined_at: NOW },
+    { group_id: SECRET_GROUP_ID, user_id: FRIEND_ID, role: "owner", joined_at: NOW },
+    { group_id: SECRET_GROUP_ID, user_id: USER_ID, role: "member", joined_at: NOW },
+  ],
   friendships: [
     {
       id: "00000000-0000-4000-8000-0000000000e1",
@@ -518,6 +538,9 @@ module.exports = {
   GROUP_ID,
   PRIVATE_GROUP_ID,
   GROUP_INVITATION_ID,
+  MEMBER_GROUP_ID,
+  OPEN_GROUP_ID,
+  SECRET_GROUP_ID,
   CONVERSATION_ID,
   NOW,
   user,

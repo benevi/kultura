@@ -68,9 +68,9 @@ export function discoverGroups(query: DiscoverQuery): Promise<DiscoverGroupCard[
   return apiFetch(`/api/groups/discover?${params.toString()}`)
 }
 
-/** Entra o sale (si ya es miembro). */
-export function toggleGroupMembership(groupId: string): Promise<{ joined: boolean }> {
-  return apiFetch(`${group(groupId)}/join`, { method: 'POST' })
+/** Entra en el grupo o sale de él. Explícito: repetirlo no deshace nada. */
+export function setGroupMembership(groupId: string, action: 'join' | 'leave'): Promise<{ joined: boolean }> {
+  return apiFetch(`${group(groupId)}/join`, { method: 'POST', json: { action } })
 }
 
 export function fetchInvitableFriends(groupId: string): Promise<InvitableFriend[]> {

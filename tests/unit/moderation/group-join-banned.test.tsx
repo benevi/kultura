@@ -27,7 +27,7 @@ vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
   checkRateLimitDistributed: async () => ({ allowed: true, retryAfterSeconds: 0 }),
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/components/ui/ToastProvider', () => ({ useToastContext: () => ({ show: mockShow }) }))
 
 import { JoinGroupButton } from '@/app/[locale]/(app)/groups/[id]/JoinGroupButton'
@@ -68,14 +68,15 @@ describe('POST /api/groups/[id]/join — vetado', () => {
         json: async () => ({ error: { code: 'forbidden', message: GROUP_ERRORS.joinNotAllowed } }),
       })
     )
-    renderEs(<JoinGroupButton groupId={G1} isMember={false} isOwner={false} />)
+    renderEs(<JoinGroupButton groupId={G1} groupName="Club" isMember={false} isOwner={false} isPublic />)
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Unirse' }))
     })
-    expect(mockShow).toHaveBeenCalledWith({
-      message: 'No puedes unirte a este grupo. Si crees que es un error, habla con quien lo creó.',
-      type: 'error',
-    })
+    // G0c: el error va junto al botón (role=alert), no en un aviso flotante.
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No puedes unirte a este grupo. Si crees que es un error, habla con quien lo creó.'
+    )
+    expect(mockShow).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
   })
 
@@ -89,14 +90,11 @@ describe('POST /api/groups/[id]/join — vetado', () => {
         json: async () => ({ error: { code: 'forbidden' } }),
       })
     )
-    renderEs(<JoinGroupButton groupId={G1} isMember={false} isOwner={false} />)
+    renderEs(<JoinGroupButton groupId={G1} groupName="Club" isMember={false} isOwner={false} isPublic />)
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Unirse' }))
     })
-    expect(mockShow).toHaveBeenCalledTimes(1)
-    expect(mockShow.mock.calls[0][0].message).not.toBe(
-      'No puedes unirte a este grupo. Si crees que es un error, habla con quien lo creó.'
-    )
+    expect(screen.getByRole('alert')).toHaveTextContent('No hemos podido unirte al grupo. Reintenta en un momento.')
     vi.unstubAllGlobals()
   })
 })

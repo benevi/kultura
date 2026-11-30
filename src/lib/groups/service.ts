@@ -92,36 +92,59 @@ export function discoverGroups(params: DiscoverGroupsParams): Promise<ServiceRes
   return guarded('discover groups', () => getDiscoverableGroups(params))
 }
 
-/** Entra en el grupo o, si ya es miembro, sale. El dueño no puede salir. */
-export async function toggleMembership(
+/** Rol del usuario en el grupo; si la lectura falla, `internal` (no «no es miembro»). */
+function roleOf(groupId: string, userId: string): Promise<ServiceResult<'owner' | 'member' | null>> {
+  return guarded('load member role', () => getMemberRole(groupId, userId))
+}
+
+export type MembershipAction = 'join' | 'leave'
+
+export interface MembershipChange {
+  joined: boolean
+  /** `false` si ya estaba así (unirse siendo miembro, salir sin serlo). */
+  changed: boolean
+}
+
+/**
+ * Entra en el grupo o sale de él. Con `action`, la operación es explícita e
+ * idempotente: una página desfasada (otra pestaña, doble toque) ya no saca a
+ * quien pulsa «Unirse» ni mete a quien pulsa «Salir». Sin `action` alterna,
+ * como antes (clientes viejos). El dueño no puede salir.
+ */
+export async function setMembership(
   supabase: SupabaseClient,
   userId: string,
-  groupId: string
-): Promise<ServiceResult<{ joined: boolean }>> {
+  groupId: string,
+  action?: MembershipAction
+): Promise<ServiceResult<MembershipChange>> {
   const group = await guarded('load group', () => getGroupById(groupId))
   if (!group.ok) return group
   if (!group.value) return failure('not_found', { message: 'Group not found' })
 
-  const role = await getMemberRole(groupId, userId)
-  if (role === 'owner') return failure('forbidden', { message: GROUP_ERRORS.ownerCannotLeave })
+  const role = await roleOf(groupId, userId)
+  if (!role.ok) return role
+  const wants: MembershipAction = action ?? (role.value ? 'leave' : 'join')
 
-  if (role) {
-    const { error } = await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', userId)
+  if (wants === 'join') {
+    if (role.value) return success({ joined: true, changed: false })
+    const { error } = await supabase.from('group_members').insert({ group_id: groupId, user_id: userId, role: 'member' })
+    // F-11: la RLS rechaza la entrada (vetado, o grupo privado): «no puedes», no un fallo.
+    if (isRlsDenied(error)) return failure('forbidden', { message: GROUP_ERRORS.joinNotAllowed })
     if (error) {
-      log.error('Failed to leave group', { code: error.code, message: error.message })
-      return failure('internal', { message: 'Failed to leave group' })
+      log.error('Failed to join group', { code: error.code, message: error.message })
+      return failure('internal', { message: 'Failed to join group' })
     }
-    return success({ joined: false })
+    return success({ joined: true, changed: true })
   }
 
-  const { error } = await supabase.from('group_members').insert({ group_id: groupId, user_id: userId, role: 'member' })
-  // F-11: la RLS rechaza la entrada (vetado, o grupo privado): «no puedes», no un fallo.
-  if (isRlsDenied(error)) return failure('forbidden', { message: GROUP_ERRORS.joinNotAllowed })
+  if (role.value === 'owner') return failure('forbidden', { message: GROUP_ERRORS.ownerCannotLeave })
+  if (!role.value) return success({ joined: false, changed: false })
+  const { error } = await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', userId)
   if (error) {
-    log.error('Failed to join group', { code: error.code, message: error.message })
-    return failure('internal', { message: 'Failed to join group' })
+    log.error('Failed to leave group', { code: error.code, message: error.message })
+    return failure('internal', { message: 'Failed to leave group' })
   }
-  return success({ joined: true })
+  return success({ joined: false, changed: true })
 }
 
 // ── Invitaciones ─────────────────────────────────────────────────────────────
@@ -131,7 +154,9 @@ export async function listInvitableFriends(
   userId: string,
   groupId: string
 ): Promise<ServiceResult<InvitableFriend[]>> {
-  if ((await getMemberRole(groupId, userId)) !== 'owner') return failure('forbidden', { message: 'Owner only' })
+  const role = await roleOf(groupId, userId)
+  if (!role.ok) return role
+  if (role.value !== 'owner') return failure('forbidden', { message: 'Owner only' })
   return guarded('load invitable friends', () => getInvitableFriends(groupId, userId))
 }
 
@@ -149,7 +174,9 @@ export async function inviteFriend(
   const group = await guarded('load group', () => getGroupById(groupId))
   if (!group.ok) return group
   if (!group.value) return failure('not_found', { message: 'Group not found' })
-  if ((await getMemberRole(groupId, userId)) !== 'owner') return failure('forbidden', { message: 'Owner only' })
+  const role = await roleOf(groupId, userId)
+  if (!role.ok) return role
+  if (role.value !== 'owner') return failure('forbidden', { message: 'Owner only' })
 
   // Ids ya validados como uuid: se pueden interpolar en el filtro.
   const { data: friendship } = await supabase
@@ -163,7 +190,9 @@ export async function inviteFriend(
     .maybeSingle()
   if (!friendship) return failure('forbidden', { message: GROUP_ERRORS.notFriends })
 
-  if ((await getMemberRole(groupId, inviteeId)) !== null) {
+  const inviteeRole = await roleOf(groupId, inviteeId)
+  if (!inviteeRole.ok) return inviteeRole
+  if (inviteeRole.value !== null) {
     return failure('conflict', { message: GROUP_ERRORS.alreadyMember })
   }
 
@@ -319,10 +348,12 @@ export async function removeMember(
 ): Promise<ServiceResult<null>> {
   if (targetId === userId) return failure('invalid_input', { message: GROUP_ERRORS.cannotRemoveSelf })
 
-  const [myRole, targetRole] = await Promise.all([getMemberRole(groupId, userId), getMemberRole(groupId, targetId)])
-  if (myRole !== 'owner') return failure('forbidden', { message: 'Owner only' })
-  if (targetRole === null) return failure('not_found', { message: GROUP_ERRORS.notAMember })
-  if (targetRole === 'owner') return failure('invalid_input', { message: GROUP_ERRORS.cannotRemoveOwner })
+  const [myRole, targetRole] = await Promise.all([roleOf(groupId, userId), roleOf(groupId, targetId)])
+  if (!myRole.ok) return myRole
+  if (!targetRole.ok) return targetRole
+  if (myRole.value !== 'owner') return failure('forbidden', { message: 'Owner only' })
+  if (targetRole.value === null) return failure('not_found', { message: GROUP_ERRORS.notAMember })
+  if (targetRole.value === 'owner') return failure('invalid_input', { message: GROUP_ERRORS.cannotRemoveOwner })
 
   // El veto expulsa por disparador (handle_new_group_ban).
   const { error: banError } = await supabase
@@ -344,7 +375,9 @@ export async function removeMember(
     return failure('internal', { message: 'Failed to remove member' })
   }
 
-  if ((await getMemberRole(groupId, targetId)) !== null) return failure('forbidden', { message: 'Not removed' })
+  const after = await roleOf(groupId, targetId)
+  if (!after.ok) return after
+  if (after.value !== null) return failure('forbidden', { message: 'Not removed' })
   return success(null)
 }
 
@@ -401,8 +434,9 @@ export async function deletePost(
   if (!post) return failure('not_found', { message: 'Post not found' })
 
   if ((post as { user_id: string }).user_id !== userId) {
-    const role = await getMemberRole(groupId, userId)
-    if (role !== 'owner') return failure('forbidden', { message: 'Author or owner only' })
+    const role = await roleOf(groupId, userId)
+    if (!role.ok) return role
+    if (role.value !== 'owner') return failure('forbidden', { message: 'Author or owner only' })
   }
 
   // RETURNING: un DELETE que la RLS filtra no da error, solo no borra nada.
