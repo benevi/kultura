@@ -18,6 +18,8 @@ import { DeleteAccountModal } from './_components/DeleteAccountModal'
 
 interface SettingsFormProps {
   initialUsername: string
+  /** Bio pública (fase 8.5 A0); `null` = sin bio. */
+  initialBio?: string | null
   initialAvatarColor: string
   initialAvatarIcon: string | null
   initialLocale: string | null
@@ -62,6 +64,7 @@ interface SettingsFormProps {
 
 export function SettingsForm({
   initialUsername,
+  initialBio = null,
   initialAvatarColor,
   initialAvatarIcon,
   initialLocale,
@@ -81,6 +84,7 @@ export function SettingsForm({
   // sección de `_components/` solo pinta lo suyo.
   const settings = useAccountSettings({
     initialUsername,
+    initialBio,
     initialAvatarColor,
     initialAvatarIcon,
     initialLocale,

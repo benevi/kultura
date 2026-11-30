@@ -5,6 +5,7 @@ import { KInput } from '@/components/ui/KInput'
 import { cn } from '@/lib/utils/index'
 import { EmailRow } from './EmailRow'
 import { AvatarColorRow, AvatarIconRow } from './AvatarRows'
+import { BioRow } from './BioRow'
 import { eyebrow, row, type AccountSettings } from './shared'
 
 /** Lo que la sección Perfil toma del hook (y pasa a EmailRow y AvatarRows). */
@@ -25,6 +26,10 @@ type ProfileSettings = Pick<
   | 'usernameError'
   | 'usernameRef'
   | 'handleUsernameChange'
+  | 'bio'
+  | 'bioError'
+  | 'bioRef'
+  | 'handleBioChange'
   | 'avatarColor'
   | 'setAvatarColor'
   | 'avatarIcon'
@@ -38,7 +43,7 @@ type Props = {
   settings: ProfileSettings
 }
 
-/** Sección Perfil: email, nombre, color y personaje del avatar, contraseña. */
+/** Sección Perfil: email, nombre, bio, color y personaje del avatar, contraseña. */
 export function ProfileSection({ userEmail, isDemo, emailConfirmed, settings }: Props) {
   const t = useTranslations('settings')
   const currentLocale = useLocale()
@@ -78,6 +83,13 @@ export function ProfileSection({ userEmail, isDemo, emailConfirmed, settings }: 
             spellCheck={false}
           />
         </div>
+
+        <BioRow
+          bio={settings.bio}
+          bioError={settings.bioError}
+          bioRef={settings.bioRef}
+          handleBioChange={settings.handleBioChange}
+        />
 
         <AvatarColorRow avatarColor={settings.avatarColor} setAvatarColor={settings.setAvatarColor} />
 

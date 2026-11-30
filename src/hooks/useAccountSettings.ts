@@ -16,7 +16,7 @@ import { ApiError, apiFetch } from '@/lib/api/client'
 import { EMAIL_PREFERENCE_ERRORS, type EmailPreferenceResult } from '@/lib/api/contracts/email'
 import { ACCOUNT_ERRORS } from '@/lib/account/errors'
 import { updateSettings } from '@/lib/settings/client'
-import { SETTINGS_ERRORS } from '@/lib/settings/errors'
+import { BIO_MAX_LENGTH, SETTINGS_ERRORS } from '@/lib/settings/errors'
 import {
   cancelAccountDeletion,
   deleteAccount,
@@ -29,12 +29,14 @@ import {
 //
 // Sacada tal cual de `app/[locale]/(app)/settings/SettingsForm.tsx` para que la
 // UI v2 la reutilice: identidad (nombre, color, personaje, idioma, quién ve la
-// biblioteca), escala de notas, correo semanal, cambio de correo, exportar e
+// biblioteca, bio), escala de notas, correo semanal, cambio de correo, exportar e
 // importar, borrado de cuenta y avisos push. El componente solo pinta.
 
 /** Valores iniciales de Ajustes (los mismos que recibe `SettingsForm`). */
 export interface AccountSettingsInit {
   initialUsername: string
+  /** Bio pública (fase 8.5 A0): se edita aquí; el perfil en «Sala» manda a Ajustes. */
+  initialBio?: string | null
   initialAvatarColor: string
   initialAvatarIcon: string | null
   initialLocale: string | null
@@ -70,6 +72,7 @@ const SUMMARY_MAX_NAMED = 4
 
 export function useAccountSettings({
   initialUsername,
+  initialBio = null,
   initialAvatarColor,
   initialAvatarIcon,
   initialLocale,
@@ -92,6 +95,8 @@ export function useAccountSettings({
     : 'blue'
 
   const [username, setUsername] = useState(initialUsername)
+  const [bio, setBio] = useState(initialBio ?? '')
+  const [bioError, setBioError] = useState('')
   const [avatarColor, setAvatarColor] = useState<AvatarColorName>(safeInitialColor)
   const [avatarIcon, setAvatarIcon] = useState<string | null>(initialAvatarIcon)
   const [locale, setLocale] = useState(initialLocale ?? currentLocale)
@@ -132,6 +137,8 @@ export function useAccountSettings({
   // ACC-3: con un error, el foco vuelve al campo de usuario (su mensaje ya
   // va enlazado y con role="alert" desde KInput).
   const usernameRef = useRef<HTMLInputElement>(null)
+  // A0: lo mismo para la bio (su error va en el campo, con role="alert").
+  const bioRef = useRef<HTMLTextAreaElement>(null)
 
   function validateUsername(value: string): string {
     if (!USERNAME_REGEX.test(value)) return t('errorInvalidUsername')
@@ -145,6 +152,16 @@ export function useAccountSettings({
     if (usernameError) setUsernameError(validateUsername(value))
   }
 
+  /** El mismo tope que `PATCH /api/settings`: la bio se recorta y no pasa de `BIO_MAX_LENGTH`. */
+  function validateBio(value: string): string {
+    return value.trim().length > BIO_MAX_LENGTH ? t('bioTooLong', { max: BIO_MAX_LENGTH }) : ''
+  }
+
+  function handleBioChange(value: string) {
+    setBio(value)
+    if (bioError) setBioError(validateBio(value))
+  }
+
   async function handleSave() {
     const validationError = validateUsername(username)
     if (validationError) {
@@ -153,6 +170,16 @@ export function useAccountSettings({
       return
     }
     setUsernameError('')
+    const bioValidation = validateBio(bio)
+    if (bioValidation) {
+      setBioError(bioValidation)
+      bioRef.current?.focus()
+      return
+    }
+    setBioError('')
+    // Vacía o solo espacios = sin bio (`null`), como hace la API.
+    const nextBio = bio.trim()
+    const bioChanged = nextBio !== (initialBio ?? '').trim()
     setSaving(true)
 
     try {
@@ -169,6 +196,8 @@ export function useAccountSettings({
           // migración aún no está aplicada haría fallar TODO el guardado,
           // incluidos nombre e idioma.
           ...(avatarIcon !== initialAvatarIcon ? { avatar_icon: avatarIcon } : {}),
+          // A0: solo si cambió (la del perfil público).
+          ...(bioChanged ? { bio: nextBio || null } : {}),
       })
 
       toast.show({ message: t('saved'), type: 'success' })
@@ -187,6 +216,9 @@ export function useAccountSettings({
           err.message === SETTINGS_ERRORS.usernameReserved ? t('errorUsernameReserved') : t('errorUsernameExists')
         )
         usernameRef.current?.focus()
+      } else if (err instanceof ApiError && err.code === 'invalid_input' && err.field === 'bio') {
+        setBioError(t('bioTooLong', { max: BIO_MAX_LENGTH }))
+        bioRef.current?.focus()
       } else {
         toast.show({ message: t('errorSave'), type: 'error' })
       }
@@ -431,6 +463,10 @@ export function useAccountSettings({
 
   return {
     username,
+    bio,
+    bioError,
+    bioRef,
+    handleBioChange,
     avatarColor,
     setAvatarColor,
     avatarIcon,
