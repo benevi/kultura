@@ -1,13 +1,16 @@
 // ============================================================
 // KULTURA — Route Handler: /api/groups/[id]/join
-// POST: entrar en el grupo (201, { joined: true }) o, si ya es miembro,
-// salir (200, { joined: false }). El dueño no puede salir.
+// POST { action: 'join' | 'leave' }: entrar (201 si entra ahora, 200 si ya
+// estaba; { joined: true }) o salir (200, { joined: false }; idempotente).
+// Sin cuerpo alterna, como antes (clientes viejos). El dueño no puede salir.
 // ============================================================
 
 import { LIMITS } from '@/lib/rate-limit'
-import { apiError, rateLimit, requireUser, respond } from '@/lib/api/route'
+import { apiError, parseBody, rateLimit, requireUser, respond } from '@/lib/api/route'
 import { uuidSchema } from '@/lib/api/contracts/common'
-import { toggleMembership } from '@/lib/groups/service'
+import { joinBodySchema } from '@/lib/api/contracts/groups'
+import { success } from '@/lib/api/result'
+import { setMembership } from '@/lib/groups/service'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -22,6 +25,11 @@ export async function POST(request: Request, { params }: Params) {
   const { id } = await params
   if (!uuidSchema.safeParse(id).success) return apiError('not_found', { message: 'Group not found' })
 
-  const result = await toggleMembership(auth.supabase, auth.user.id, id)
-  return respond(result, result.ok && result.value.joined ? { status: 201 } : undefined)
+  const body = await parseBody(request, joinBodySchema, { maxBytes: 1024, allowEmpty: true })
+  if (!body.ok) return body.response
+
+  const result = await setMembership(auth.supabase, auth.user.id, id, body.value.action)
+  if (!result.ok) return respond(result)
+  const { joined, changed } = result.value
+  return respond(success({ joined }), joined && changed ? { status: 201 } : undefined)
 }

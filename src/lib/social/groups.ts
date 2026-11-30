@@ -213,6 +213,7 @@ export async function getGroupPosts(groupId: string, limit = GROUP_FEED_PAGE): P
 
 /**
  * Rol del usuario en el grupo. Retorna null si no es miembro.
+ * Lanza si la lectura falla: tragarse el error pintaba «Unirse» a un miembro.
  */
 export async function getMemberRole(
   groupId: string,
@@ -220,12 +221,14 @@ export async function getMemberRole(
 ): Promise<'owner' | 'member' | null> {
   const supabase = await createClient()
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('group_members')
     .select('role')
     .eq('group_id', groupId)
     .eq('user_id', userId)
     .maybeSingle()
+
+  if (error) throw new Error(`Failed to fetch member role: ${error.message}`)
 
   return (data?.role as 'owner' | 'member') ?? null
 }

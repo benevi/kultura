@@ -3,7 +3,7 @@
 //
 // /api/groups                                 GET (mis grupos) · POST (crear, 201)
 // /api/groups/discover                        GET (?q, scope, size, limit, offset)
-// /api/groups/[id]/join                       POST (entrar 201 / salir 200)
+// /api/groups/[id]/join                       POST { action?: 'join' | 'leave' } (entrar 201 / salir 200)
 // /api/groups/[id]/invitations                GET (amigos invitables) · POST (invitar, 201)
 // /api/groups/invitations/[invitationId]      PATCH (aceptar) · DELETE (rechazar)
 // /api/groups/[id]/members/[userId]           DELETE (expulsar, F-11)
@@ -82,6 +82,12 @@ export const discoverResultSchema = z.array(
     isMember: z.boolean(),
   })
 )
+
+/**
+ * POST /api/groups/[id]/join. Sin `action` (clientes viejos, cuerpo vacío)
+ * alterna: entra si no es miembro y sale si lo es.
+ */
+export const joinBodySchema = z.object({ action: z.enum(['join', 'leave']).optional() }).strict()
 
 /** `data` de POST /api/groups/[id]/join. */
 export const joinResultSchema = z.object({ joined: z.boolean() })

@@ -15,6 +15,7 @@ import { InviteButton } from './InviteButton'
 import { MemberRemoveButton } from './MemberRemoveButton'
 import { ReportButton } from '@/components/social/ReportButton'
 import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts } from '@/lib/social/groups'
+import { uuidSchema } from '@/lib/api/contracts/common'
 import type { Metadata } from 'next'
 import { IconCrown } from '@/components/icons'
 
@@ -33,6 +34,9 @@ export default async function GroupPage({ params }: Props) {
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  // Un id que no es uuid haría fallar la consulta (22P02) y saldría la página
+  // de error: es un enlace roto, o sea un 404.
+  if (!uuidSchema.safeParse(id).success) notFound()
 
   // Las publicaciones van en paralelo: a quien no es miembro la RLS le da [].
   const [group, memberRole, members, posts] = await Promise.all([
@@ -63,7 +67,7 @@ export default async function GroupPage({ params }: Props) {
     <main className="page-grid [&>*]:max-w-3xl py-8 flex flex-col gap-8">
       {/* Group header — card "feature" (gradiente + acento radial) */}
       <div
-        className="relative overflow-hidden rounded-bento-xl p-6 md:py-9 md:px-10 flex items-start gap-4"
+        className="relative overflow-hidden rounded-bento-xl p-6 md:py-9 md:px-10 flex flex-wrap items-start gap-4"
         style={{
           // Fórmula literal del artboard: acento radial al 60 % en la esquina
           // superior-izquierda (`120% 100% at 20% 10%`) sobre un lineal de
@@ -131,13 +135,18 @@ export default async function GroupPage({ params }: Props) {
             </p>
           </div>
         </div>
-        <div className="relative z-10 flex-shrink-0 flex items-center gap-2">
+        {/* `flex-wrap` en la cabecera: en móvil las acciones van en su propia
+            línea (así «Salir del grupo» no recorta el nombre), y la
+            confirmación de salir baja cuando no cabe al lado. */}
+        <div className="relative z-10 basis-full sm:basis-auto flex-shrink-0 ml-auto flex justify-end items-start gap-2">
           {isOwner && <InviteButton groupId={id} />}
           {showJoin && (
             <JoinGroupButton
               groupId={id}
+              groupName={group.name}
               isMember={isMember}
               isOwner={isOwner}
+              isPublic={group.isPublic}
             />
           )}
         </div>
