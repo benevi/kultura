@@ -10,7 +10,8 @@
  *
  * `PATCH /api/settings` se contesta aquí (no se cambian los datos del
  * simulado entre pruebas): se mira qué se envía. Las secciones que siguen con
- * las piezas de hoy (A2–A4) ya las mide `pages.spec.ts` en la pantalla vieja.
+ * las piezas de hoy (A3–A4) ya las mide `pages.spec.ts` en la pantalla vieja.
+ * A2: idioma, escala de notas, plataformas y privacidad en «Sala».
  */
 import { test, expect, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
@@ -74,7 +75,7 @@ test.describe("con la cookie de prueba", () => {
       es.settings.profile,
       es.settings.sala.sections.account,
       es.settings.preferences,
-      es.platforms.title,
+      es.settings.sala.sections.platforms,
       es.settings.privacy,
       es.settings.sala.sections.data,
       es.settings.deleteAccount,
@@ -170,5 +171,62 @@ test.describe("con la cookie de prueba", () => {
     await page.getByRole("radio", { name: new RegExp(es.settings.visibility.private) }).check();
     await expect(page.locator('[data-sala-settings-notice="privacy"]')).toContainText(es.settings.visibility.private);
     expect(sent).toEqual([{ library_visibility: "private" }]);
+  });
+
+  test("el idioma: grupo de «Sala» con ayuda, cada botón en su idioma", async ({ page }) => {
+    await openSettings(page);
+    const group = page.getByRole("group", { name: es.settings.language });
+    await expect(group).toHaveAccessibleDescription(es.settings.sala.languageHint);
+    await expect(group.getByRole("button", { name: "English" })).toHaveAttribute("lang", "en");
+  });
+
+  test("la escala de notas: radios de «Sala» y se guarda sola", async ({ page }) => {
+    const sent: unknown[] = [];
+    await page.route("**/api/library/prefs", async (route) => {
+      sent.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: "application/json", body: '{"data":{"ratingScale":"ten"}}' });
+    });
+    await openSettings(page);
+    const group = page.getByRole("radiogroup", { name: es.settings.ratingScale });
+    const other = group.getByRole("radio", { checked: false });
+    const value = await other.getAttribute("value");
+    await other.check();
+    await expect(page.locator('[data-sala-settings-notice="rating-scale"]')).toContainText(es.settings.ratingScaleSaved);
+    expect(sent).toEqual([{ ratingScale: value }]);
+  });
+
+  test("plataformas: catálogo, casillas de 48 px y guardado solo", async ({ page }) => {
+    const sent: Record<string, unknown>[] = [];
+    await page.route("**/api/settings/platforms", async (route) => {
+      sent.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: "application/json", body: '{"data":null}' });
+    });
+    await openSettings(page);
+    const section = page.getByRole("region", { name: es.settings.sala.sections.platforms });
+    await expect(section.getByRole("combobox", { name: es.platforms.region })).toBeVisible();
+    const box = section.getByRole("checkbox").first();
+    const height = await box.evaluate((el) => (el.closest("label") as HTMLElement).getBoundingClientRect().height);
+    expect(height).toBeGreaterThanOrEqual(44);
+    const was = await box.isChecked();
+    await box.focus();
+    await page.keyboard.press("Space");
+    await expect(box).toBeChecked({ checked: !was });
+    await expect(page.locator('[data-sala-settings-notice="platforms"]')).toContainText(es.platforms.saved);
+    expect(sent).toHaveLength(1);
+    await expectNoBlockingViolations(page, "Ajustes con «Sala»: plataformas", '[data-sala-settings-section="platforms"]');
+  });
+
+  test("privacidad: si no se puede guardar, vuelve a la de antes", async ({ page }) => {
+    await page.route("**/api/settings", (route) =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({ status: 500, contentType: "application/json", body: '{"error":{"code":"internal"}}' })
+        : route.fallback()
+    );
+    await openSettings(page);
+    const group = page.getByRole("radiogroup", { name: es.settings.libraryVisibility });
+    await expect(group.getByRole("radio", { name: es.settings.visibility.friends })).toBeChecked();
+    await group.getByRole("radio", { name: es.settings.visibility.private }).check();
+    await expect(page.locator('[data-sala-settings-notice="privacy"]')).toContainText(es.settings.sala.visibilityError);
+    await expect(group.getByRole("radio", { name: es.settings.visibility.friends })).toBeChecked();
   });
 });

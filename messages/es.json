@@ -1201,7 +1201,8 @@
       "sections": {
         "account": "Cuenta",
         "notifications": "Avisos",
-        "data": "Tus datos"
+        "data": "Tus datos",
+        "platforms": "Plataformas"
       },
       "usernameHint": "De 3 a 20 letras sin tildes, números o guion bajo.",
       "usernameLinks": "Si lo cambias, los enlaces con tu nombre de ahora (tu perfil, tus listas públicas) dejan de funcionar.",
@@ -1225,7 +1226,8 @@
       "visibilitySaved": "Guardado: {option}.",
       "visibilityError": "No se ha podido guardar. Sigue como estaba.",
       "cancellingDeletion": "Cancelando el borrado…",
-      "password": "Contraseña"
+      "password": "Contraseña",
+      "languageHint": "El de la app y el de los correos."
     }
   },
   "platforms": {

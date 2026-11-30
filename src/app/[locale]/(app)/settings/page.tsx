@@ -86,7 +86,6 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
     // Mismo cálculo que GET /api/account: con la bandera y la tabla, 7 días.
     graceDays: account.migrated ? ACCOUNT_GRACE_DAYS : 0,
     hasPassword: hasPasswordIdentity(user),
-    platformsSlot,
     // F-24 → F-28: la escala de notas vive aquí (antes, en la Biblioteca).
     initialRatingScale: readRatingScale(user),
     initialWeeklyEmail: weeklyEmail
@@ -101,11 +100,19 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
 
   // Fase 8.5 A1: con `SALA_AJUSTES`, Ajustes en «Sala» (por `next/dynamic`:
   // con la bandera apagada no trae su código ni sus hojas). Mismos datos.
-  if (await salaAjustesEnabled()) return <SalaSettingsLazy {...props} />
+  // A2: «Sala» pinta sus plataformas con los datos (sin la pieza de hoy).
+  if (await salaAjustesEnabled()) {
+    return (
+      <SalaSettingsLazy
+        {...props}
+        initialPlatforms={platforms ? { services: platforms.services, region: platforms.region } : null}
+      />
+    )
+  }
 
   return (
     <main className="page-grid [&>*]:max-w-[640px] py-8">
-      <SettingsForm {...props} />
+      <SettingsForm {...props} platformsSlot={platformsSlot} />
     </main>
   )
 }

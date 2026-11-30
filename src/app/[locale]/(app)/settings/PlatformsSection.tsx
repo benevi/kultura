@@ -6,21 +6,19 @@
 // Casillas nativas (Tab, Espacio y lector de pantalla sin trabajo extra) con
 // el catálogo de TMDB de la región elegida. Se guarda solo, con una pausa
 // corta para agrupar varios toques, con `PUT /api/settings/platforms`
-// (saneamiento 9.2: el navegador ya no escribe en Supabase). La cuenta demo
-// lo ve pero no lo cambia.
+// (saneamiento 9.2: el navegador ya no escribe en Supabase; la lógica, en
+// `usePlatformsSettings`). La cuenta demo lo ve pero no lo cambia.
 // ============================================================
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId } from 'react'
 import { useTranslations } from 'next-intl'
-import { apiFetch } from '@/lib/api/client'
-import type { PlatformsPut } from '@/lib/api/contracts/settings'
 import { cn } from '@/lib/utils/index'
 import { Select } from '@/components/ui/Select'
-import { PLATFORMS_BY_REGION, PLATFORM_REGIONS, type PlatformRegion } from '@/lib/platforms/platforms'
+import { PLATFORM_REGIONS, type PlatformRegion } from '@/lib/platforms/platforms'
+import { usePlatformsSettings } from '@/hooks/usePlatformsSettings'
 
-export const PLATFORMS_SAVE_DELAY_MS = 700
-
-type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+// La pausa vive con el guardado (`usePlatformsSettings`, A2); se sigue exportando aquí.
+export { PLATFORMS_SAVE_DELAY_MS } from '@/hooks/usePlatformsSettings'
 
 interface PlatformsSectionProps {
   initialServices: number[]
@@ -31,69 +29,10 @@ interface PlatformsSectionProps {
 export function PlatformsSection({ initialServices, initialRegion, isDemo = false }: PlatformsSectionProps) {
   const t = useTranslations('platforms')
   const regionId = useId()
-  const [services, setServices] = useState<number[]>(initialServices)
-  const [region, setRegion] = useState<PlatformRegion>(initialRegion)
-  const [state, setState] = useState<SaveState>('idle')
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pending = useRef<{ services: number[]; region: PlatformRegion } | null>(null)
-  const saved = useRef({ services: initialServices, region: initialRegion })
-
-  const catalog = PLATFORMS_BY_REGION[region]
-
-  async function flush(keepalive = false) {
-    const next = pending.current
-    pending.current = null
-    timer.current = null
-    if (!next) return
-    try {
-      const body: PlatformsPut = { services: next.services, region: next.region }
-      // `keepalive`: al salir de Ajustes la petición sigue aunque se desmonte.
-      await apiFetch<null>('/api/settings/platforms', { method: 'PUT', json: body, keepalive })
-      saved.current = next
-      if (!pending.current) setState('saved')
-    } catch {
-      setServices(saved.current.services)
-      setRegion(saved.current.region)
-      setState('error')
-    }
-  }
-
-  function schedule(next: { services: number[]; region: PlatformRegion }) {
-    pending.current = next
-    setState('saving')
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => void flush(), PLATFORMS_SAVE_DELAY_MS)
-  }
-
-  // Si se sale de Ajustes con un cambio a medias, se guarda ya.
-  useEffect(
-    () => () => {
-      if (timer.current) {
-        clearTimeout(timer.current)
-        void flush(true)
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+  const { services, region, state, catalog, selectedHere, toggle, changeRegion } = usePlatformsSettings(
+    initialServices,
+    initialRegion
   )
-
-  function toggle(id: number) {
-    const next = services.includes(id) ? services.filter((s) => s !== id) : [...services, id]
-    setServices(next)
-    schedule({ services: next, region })
-  }
-
-  function changeRegion(value: string) {
-    const nextRegion = value as PlatformRegion
-    // Lo marcado que no existe en el catálogo nuevo se quita (no quedaría a la vista).
-    const ids = new Set(PLATFORMS_BY_REGION[nextRegion].map((p) => p.id))
-    const nextServices = services.filter((s) => ids.has(s))
-    setRegion(nextRegion)
-    setServices(nextServices)
-    schedule({ services: nextServices, region: nextRegion })
-  }
-
-  const selectedHere = catalog.filter((p) => services.includes(p.id)).length
 
   return (
     <section id="platforms" aria-labelledby="platforms-title" className="scroll-mt-24">

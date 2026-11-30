@@ -1201,7 +1201,8 @@
       "sections": {
         "account": "Account",
         "notifications": "Notifications",
-        "data": "Your data"
+        "data": "Your data",
+        "platforms": "Platforms"
       },
       "usernameHint": "3 to 20 letters without accents, numbers or underscores.",
       "usernameLinks": "If you change it, links with your current name (your profile, your public lists) stop working.",
@@ -1225,7 +1226,8 @@
       "visibilitySaved": "Saved: {option}.",
       "visibilityError": "It couldn’t be saved. It’s still as it was.",
       "cancellingDeletion": "Cancelling the deletion…",
-      "password": "Password"
+      "password": "Password",
+      "languageHint": "For the app and for emails."
     }
   },
   "platforms": {
