@@ -1097,7 +1097,7 @@
     "changePasswordHint": "Elige una contraseña nueva para entrar con tu correo.",
     "dangerZone": "Zona delicada",
     "exportData": "Exportar mis datos",
-    "exportDataHint": "Descarga un archivo JSON con tu perfil, tu biblioteca, tu diario, tus listas, tus amistades, tus grupos y tus mensajes: los que has enviado y los que te han escrito en las conversaciones en las que sigues. No incluye lo que te escribieron en conversaciones que has dejado: si quieres una copia, pídela en {email}.",
+    "exportDataHint": "Descarga un archivo JSON con tu perfil, tu biblioteca, tu diario, tus listas, tus amistades, tus grupos, tus bloqueos, tus eventos de uso, tus consentimientos de correo, los correos semanales que te hemos enviado, el estado de tu cuenta y tus mensajes: los que has enviado y los que te han escrito en las conversaciones en las que sigues. No incluye lo que te escribieron en conversaciones que has dejado: si quieres una copia, pídela en {email}.",
     "exportDataError": "No hemos podido preparar tu archivo. Reintenta en un momento.",
     "deleteAccount": "Eliminar cuenta",
     "deleteAccountHint": "Se borran al momento tu perfil, tu biblioteca, tus listas, tus amistades y lo que enviaste. Los grupos que creaste y tus listas compartidas pasan a otro miembro.",
@@ -1904,7 +1904,7 @@
         "rights": {
           "title": "Tus derechos",
           "p1": "Puedes pedir acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad de tus datos. Muchas cosas las haces tú desde <settings>Ajustes</settings>: editar tu perfil, cambiar quién ve tu biblioteca, exportar tus datos y borrar tu cuenta. Para lo demás, escríbeme a <mail>{email}</mail>; respondo en un mes como máximo.",
-          "p2": "La exportación es un archivo JSON con tu perfil, biblioteca, listas, amistades, los mensajes que has enviado y los que te han escrito en las conversaciones en las que sigues (con quién los escribió), tus conversaciones (fechas y participantes), publicaciones, grupos, invitaciones, recomendaciones enviadas y recibidas, sugerencias, notificaciones, denuncias, tu diario y los dispositivos con notificaciones push. No incluye lo que te escribieron en las conversaciones que has dejado (si quieres una copia, pídemela por correo y te la envío) ni las claves de cifrado de las notificaciones push: de cada dispositivo van solo las fechas y el principio de su dirección de avisos.",
+          "p2": "La exportación es un archivo JSON con tu perfil, biblioteca, listas, amistades, los mensajes que has enviado y los que te han escrito en las conversaciones en las que sigues (con quién los escribió), tus conversaciones (fechas y participantes), publicaciones, grupos, invitaciones, recomendaciones enviadas y recibidas, sugerencias, notificaciones, denuncias, tu diario, los dispositivos con notificaciones push, a quién has bloqueado, tus eventos de uso, tus altas y bajas del correo, los correos semanales que te he enviado y el estado de tu cuenta (términos aceptados y borrado programado). No incluye lo que te escribieron en las conversaciones que has dejado (si quieres una copia, pídemela por correo y te la envío) ni las claves de cifrado de las notificaciones push: de cada dispositivo van solo las fechas y el principio de su dirección de avisos.",
           "p3": "Si crees que no he atendido bien tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos (<aepd>aepd.es</aepd>)."
         },
         "minors": {

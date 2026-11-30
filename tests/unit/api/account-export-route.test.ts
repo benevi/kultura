@@ -365,6 +365,126 @@ describe('GET /api/account/export', () => {
       expect((await res.json()).pushSubscriptions).toEqual([])
     })
 
+    it('bloqueos: solo los que ha hecho, con el nombre de usuario; nunca quién le ha bloqueado', async () => {
+      arrange()
+      adminState.db.tables.blocks = [
+        { blocker_id: ME, blocked_id: OTHER, created_at: '2026-07-01' },
+        { blocker_id: STRANGER, blocked_id: ME, created_at: '2026-07-02' },
+        { blocker_id: OTHER, blocked_id: STRANGER, created_at: '2026-07-03' },
+      ]
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.blocks).toEqual([{ blockedUserId: OTHER, blockedUsername: 'bob', createdAt: '2026-07-01' }])
+      expect(JSON.stringify(body.blocks)).not.toContain(STRANGER)
+    })
+
+    it('eventos de uso: los suyos, sin dedupe_key ni el id de quien le invitó (va su nombre)', async () => {
+      arrange()
+      adminState.db.tables.analytics_events = [
+        {
+          id: 'e1', user_id: ME, name: 'signup_completed', props: { provider: 'email', ref: 'bob', utm_source: 'reddit' },
+          dedupe_key: `signup_completed:${ME}`, created_at: '2026-01-01',
+        },
+        {
+          id: 'e2', user_id: ME, name: 'invite_accepted', props: { inviter_id: OTHER },
+          dedupe_key: `invite_accepted:${ME}`, created_at: '2026-01-02',
+        },
+        { id: 'e3', user_id: OTHER, name: 'library_add', props: { media_type: 'movie' }, dedupe_key: null, created_at: '2026-01-03' },
+      ]
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.usageEvents).toEqual([
+        { id: 'e1', name: 'signup_completed', props: { provider: 'email', ref: 'bob', utm_source: 'reddit' }, createdAt: '2026-01-01' },
+        { id: 'e2', name: 'invite_accepted', props: {}, inviterUsername: 'bob', createdAt: '2026-01-02' },
+      ])
+      const text = JSON.stringify(body.usageEvents)
+      expect(text).not.toContain('dedupe')
+      expect(text).not.toContain(OTHER)
+    })
+
+    it('consentimientos del correo semanal: los suyos, con versión del texto y origen', async () => {
+      arrange()
+      adminState.db.tables.email_consent_events = [
+        { id: 'ce1', user_id: ME, action: 'opt_in', text_version: '2026-12', source: 'settings', created_at: '2026-08-01' },
+        { id: 'ce2', user_id: OTHER, action: 'opt_out', text_version: '2026-12', source: 'one_click', created_at: '2026-08-02' },
+      ]
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.emailConsentEvents).toEqual([
+        { id: 'ce1', action: 'opt_in', textVersion: '2026-12', source: 'settings', createdAt: '2026-08-01' },
+      ])
+    })
+
+    it('correos semanales enviados: los suyos, sin provider_id, error, attempts ni updated_at', async () => {
+      arrange()
+      adminState.db.tables.email_sends = [
+        {
+          id: 'es1', user_id: ME, kind: 'weekly', period: '2026-W48', status: 'sent', attempts: 2, items: 5,
+          provider_id: 'prov-SECRETO', error: null, created_at: '2026-11-23T08:00:00Z', updated_at: '2026-11-23T08:01:00Z',
+          sent_at: '2026-11-23T08:01:00Z', returned_at: null,
+        },
+        {
+          id: 'es2', user_id: OTHER, kind: 'weekly', period: '2026-W48', status: 'failed', attempts: 3, items: 2,
+          provider_id: null, error: 'bounce_hard', created_at: '2026-11-23T08:00:00Z', updated_at: '2026-11-23T08:00:00Z',
+          sent_at: null, returned_at: null,
+        },
+      ]
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.emailSends).toEqual([
+        {
+          id: 'es1', kind: 'weekly', period: '2026-W48', status: 'sent', items: 5,
+          sentAt: '2026-11-23T08:01:00Z', returnedAt: null, createdAt: '2026-11-23T08:00:00Z',
+        },
+      ])
+      const text = JSON.stringify(body.emailSends)
+      expect(text).not.toContain('prov-SECRETO')
+      expect(text).not.toContain('bounce_hard')
+      expect(text).not.toContain('attempts')
+    })
+
+    it('sin la tabla email_sends (migración sin aplicar) el export sale igual', async () => {
+      arrange()
+      adminState.db.failures.email_sends = { code: 'PGRST205', message: 'not found' }
+      const res = await (await import('@/app/api/account/export/route')).GET(exportRequest())
+      expect(res.status).toBe(200)
+      expect((await res.json()).emailSends).toEqual([])
+    })
+
+    it('estado de la cuenta: términos aceptados y fecha del borrado programado (7 días después)', async () => {
+      arrange()
+      adminState.db.tables.account_state = [
+        {
+          user_id: ME, terms_accepted_at: '2026-01-01T10:00:00.000Z', terms_version: '2026-10', onboarded_at: '2026-01-01T10:05:00.000Z',
+          deletion_requested_at: '2026-11-01T12:00:00.000Z', updated_at: '2026-11-01T12:00:00.000Z',
+        },
+        { user_id: OTHER, terms_accepted_at: '2026-02-01', terms_version: '2026-09', onboarded_at: null, deletion_requested_at: null, updated_at: '2026-02-01' },
+      ]
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.accountState).toEqual({
+        termsAcceptedAt: '2026-01-01T10:00:00.000Z',
+        termsVersion: '2026-10',
+        onboardedAt: '2026-01-01T10:05:00.000Z',
+        deletionRequestedAt: '2026-11-01T12:00:00.000Z',
+        deletionScheduledFor: '2026-11-08T12:00:00.000Z',
+      })
+    })
+
+    it('sin borrado pedido, deletionScheduledFor es null; sin fila o sin las tablas nuevas, el export sale igual', async () => {
+      arrange()
+      adminState.db.tables.account_state = [
+        { user_id: ME, terms_accepted_at: '2026-01-01', terms_version: '2026-10', onboarded_at: null, deletion_requested_at: null },
+      ]
+      let body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.accountState).toMatchObject({ deletionRequestedAt: null, deletionScheduledFor: null })
+
+      arrange()
+      adminState.db.failures.email_consent_events = { code: '42P01', message: 'relation does not exist' }
+      const res = await (await import('@/app/api/account/export/route')).GET(exportRequest())
+      expect(res.status).toBe(200)
+      body = await res.json()
+      expect(body.accountState).toBeNull()
+      expect(body.emailConsentEvents).toEqual([])
+      expect(body.blocks).toEqual([])
+      expect(body.usageEvents).toEqual([])
+    })
+
     it('conversaciones: solo las suyas, con participantes, sin el contenido ajeno', async () => {
       const body = await exportAll()
       expect(body.conversations).toEqual([
@@ -497,10 +617,12 @@ describe('/privacy describe lo que trae el export', () => {
     expect(es.rights.p2).toContain('los que te han escrito en las conversaciones en las que sigues')
     expect(es.rights.p2).toContain('dispositivos con notificaciones push')
     expect(es.rights.p2).toContain('No incluye lo que te escribieron en las conversaciones que has dejado')
+    expect(es.rights.p2).toContain('a quién has bloqueado, tus eventos de uso, tus altas y bajas del correo, los correos semanales que te he enviado y el estado de tu cuenta')
     expect(es.rights.p2).toContain('claves de cifrado')
     expect(en.rights.p2).toContain("the ones other people wrote to you in the conversations you're still in")
     expect(en.rights.p2).toContain('devices with push notifications')
     expect(en.rights.p2).toContain("doesn't include what other people wrote to you in conversations you've left")
+    expect(en.rights.p2).toContain("who you've blocked, your usage events, your email sign-ups and opt-outs, the weekly emails I sent you and your account status")
     expect(en.rights.p2).toContain('encryption keys')
     // Los servicios push del navegador figuran como proveedores y con su plazo, en los dos idiomas.
     expect(Object.keys(es.providers.list)).toEqual(Object.keys(en.providers.list))
