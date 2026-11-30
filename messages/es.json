@@ -1890,7 +1890,7 @@
           "title": "Cuánto tiempo guardo los datos",
           "list": {
             "account": "Tus datos de cuenta, biblioteca y actividad: mientras tengas la cuenta.",
-            "deletion": "Al pedir el borrado, la cuenta queda programada 7 días; si vuelves a entrar, puedes cancelarlo. Pasado ese plazo se borran tu perfil, tu biblioteca, tus listas, tus amistades, los mensajes y publicaciones que enviaste, tus recomendaciones, notificaciones y denuncias.",
+            "deletion": "Al pedir el borrado, la cuenta queda programada 7 días; si vuelves a entrar, puedes cancelarlo. Pasado ese plazo se borran tu perfil, tu biblioteca, tu diario, tus listas, tus amistades, las publicaciones que enviaste, tus recomendaciones, notificaciones y denuncias, y los dispositivos con notificaciones push. De tus mensajes se borra el texto: en la conversación queda un hueco sin autor.",
             "transfer": "Los grupos que creaste y tus listas compartidas pasan a otro miembro para que los demás no pierdan su contenido; si no queda nadie, se borran. Los títulos que añadiste a listas de otras personas se quedan en ellas, sin tu nombre.",
             "suggestions": "Las sugerencias que enviaste se conservan sin vínculo con tu cuenta. Si quieres que las borre, pídemelo.",
             "ai": "Las recomendaciones de IA: hasta que se generan las del día siguiente.",

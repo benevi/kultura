@@ -139,7 +139,17 @@ describe.each(['es', 'en'] as const)('documentos legales (%s)', (locale) => {
     // La exportación dice qué incluye (también lo recibido en los chats en los
     // que sigue), qué NO (chats que dejó, claves push) y cómo pedirlo.
     expect(text).toMatch(locale === 'es' ? /los que te han escrito en las conversaciones en las que sigues/ : /the ones other people wrote to you in the conversations you're still in/)
+    // Solo falta lo que te escribieron en los chats que dejaste: lo que
+    // enviaste en ellos sí va (export-collect filtra por sender_id).
     expect(text).toMatch(locale === 'es' ? /No incluye lo que te escribieron en las conversaciones que has dejado/ : /doesn't include what other people wrote to you in conversations you've left/)
+    // El borrado de la cuenta nombra el diario y los dispositivos push
+    // (user_media_logs y push_subscriptions caen en cascada con el usuario).
+    expect(text).toMatch(locale === 'es' ? /tu biblioteca, tu diario,/ : /library, diary,/)
+    expect(text).toMatch(locale === 'es' ? /y los dispositivos con notificaciones push\./ : /and your devices with push notifications are deleted/)
+    // Los mensajes no se borran: se vacían y quedan sin autor (Q6,
+    // messages_clear_orphaned). No se puede prometer que «se borran».
+    expect(text).toMatch(locale === 'es' ? /De tus mensajes se borra el texto: en la conversación queda un hueco sin autor/ : /The text of your messages is deleted too: the conversation keeps an empty gap with no author/)
+    expect(text).not.toMatch(locale === 'es' ? /los mensajes y publicaciones que enviaste/ : /the messages and posts you sent/)
     // Biblioteca de amigos por defecto (D-04).
     expect(text).toMatch(locale === 'es' ? /por defecto, solo tus amigos/ : /by default, only your friends/)
     expect(container.querySelector(`a[href="/${locale}/settings"]`)).not.toBeNull()
