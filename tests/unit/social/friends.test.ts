@@ -113,6 +113,16 @@ describe('getPendingRequests', () => {
     const result = await getPendingRequests(USER_ID)
     expect(result).toHaveLength(0)
   })
+
+  it('lanza ante un error (AM0b: antes devolvía [] y la página decía que no había)', async () => {
+    mockOrder.mockResolvedValue({ data: null, error: { message: 'boom' } })
+    mockEqReceiver.mockReturnValue({ order: mockOrder })
+    mockEqStatus.mockReturnValue({ eq: mockEqReceiver })
+    mockSelect.mockReturnValue({ eq: mockEqStatus })
+
+    const { getPendingRequests } = await import('@/lib/social/friends')
+    await expect(getPendingRequests(USER_ID)).rejects.toThrow('Failed to fetch pending requests')
+  })
 })
 
 // ── getFriendshipStatus ───────────────────────────────────────────────────────

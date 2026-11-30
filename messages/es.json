@@ -980,7 +980,8 @@
     "acceptError": "No hemos podido aceptar la solicitud. Reintenta.",
     "declineError": "No hemos podido rechazar la solicitud. Reintenta.",
     "cancelError": "No hemos podido cancelar la solicitud. Reintenta.",
-    "unfriendError": "No hemos podido quitar la amistad. Reintenta."
+    "unfriendError": "No hemos podido quitar la amistad. Reintenta.",
+    "pendingLoadError": "No hemos podido cargar tus solicitudes de amistad."
   },
   "invite": {
     "bannerTitle": "{username} te invita a KULTURA",

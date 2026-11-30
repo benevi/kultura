@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Link } from '@/i18n/navigation'
+import { Link, useRouter } from '@/i18n/navigation'
 import { Avatar } from '@/components/ui/Avatar'
 import { KInput } from '@/components/ui/KInput'
 import { KButton } from '@/components/ui/KButton'
-import { FriendCard } from '@/components/social/FriendCard'
+import { FriendCard, type FriendCardOutcome } from '@/components/social/FriendCard'
 import { FriendshipButton } from '@/components/social/FriendshipButton'
 import { getBlockedUsers, unblockUser, type BlockedUser } from '@/lib/social/actions'
 import type { Friendship } from '@/types/user'
@@ -24,15 +24,23 @@ interface SearchUser {
 interface FriendsClientProps {
   friends: Friendship[]
   pendingRequests: Friendship[]
+  /** AM0b: no se pudieron leer las solicitudes (antes se callaba y salía «ninguna»). */
+  pendingError?: boolean
   profileUrl: string
 }
+
+/** Tras una acción, dónde va el foco: la fila que ocupa el hueco o el título. */
+type FocusTarget = { list: 'pending' | 'friends'; index: number }
 
 export function FriendsClient({
   friends: initialFriends,
   pendingRequests: initialPending,
+  pendingError = false,
   profileUrl,
 }: FriendsClientProps) {
   const t = useTranslations('friends')
+  const te = useTranslations('errors')
+  const router = useRouter()
 
   // Friends state
   const [friends, setFriends] = useState<Friendship[]>(initialFriends)
@@ -46,15 +54,54 @@ export function FriendsClient({
   const [searchDone, setSearchDone] = useState(false)
   const [searchError, setSearchError] = useState(false)
 
+  // AM0b: el resultado de cada acción, para el lector de pantalla.
+  const [announce, setAnnounce] = useState('')
+  const pendingListRef = useRef<HTMLDivElement>(null)
+  const friendsListRef = useRef<HTMLDivElement>(null)
+  const pendingHeadingRef = useRef<HTMLHeadingElement>(null)
+  const friendsHeadingRef = useRef<HTMLHeadingElement>(null)
+  const focusAfter = useRef<FocusTarget | null>(null)
+
+  // La fila de la acción ya no está: el foco va a la que ocupa su sitio (o a
+  // la anterior, si era la última); si la lista se queda vacía, a su título;
+  // si ya no hay solicitudes (la sección desaparece), al de «Mis amigos».
+  useEffect(() => {
+    const target = focusAfter.current
+    if (!target) return
+    focusAfter.current = null
+    const list = target.list === 'pending' ? pendingListRef.current : friendsListRef.current
+    const rows = list ? Array.from(list.querySelectorAll<HTMLElement>('[data-friend-row]')) : []
+    const row = rows[Math.min(target.index, rows.length - 1)]
+    const button = row?.querySelector<HTMLButtonElement>('button')
+    if (button) {
+      button.focus()
+      return
+    }
+    const heading = target.list === 'pending' ? pendingHeadingRef.current : null
+    ;(heading ?? friendsHeadingRef.current)?.focus()
+  })
+
   // ── Friends logic ──────────────────────────────────────────
   function removeFriendFromList(friendshipId: string) {
+    focusAfter.current = { list: 'friends', index: friends.findIndex(f => f.id === friendshipId) }
     setFriends(prev => prev.filter(f => f.id !== friendshipId))
+    setAnnounce(t('unfriended'))
   }
 
-  function resolveRequest(friendshipId: string) {
-    const accepted = pending.find(p => p.id === friendshipId)
+  /**
+   * Solicitud resuelta. Solo una aceptada pasa a «Mis amigos»: antes también
+   * la rechazada, que salía como amiga hasta recargar (AM0b).
+   */
+  function resolveRequest(friendshipId: string, outcome: FriendCardOutcome) {
+    const request = pending.find(p => p.id === friendshipId)
+    focusAfter.current = { list: 'pending', index: pending.findIndex(p => p.id === friendshipId) }
     setPending(prev => prev.filter(p => p.id !== friendshipId))
-    if (accepted) setFriends(prev => [{ ...accepted, status: 'accepted' }, ...prev])
+    if (outcome === 'accepted' && request) {
+      setFriends(prev => [{ ...request, status: 'accepted' }, ...prev])
+      setAnnounce(t('nowFriends'))
+    } else {
+      setAnnounce(t('requestDeclined'))
+    }
   }
 
   async function handleCopyProfileLink() {
@@ -177,10 +224,27 @@ export function FriendsClient({
           )}
         </section>
 
+        {/* Resultado de aceptar, rechazar o quitar. Existe desde el principio. */}
+        <p role="status" className="sr-only">{announce}</p>
+
+        {/* AM0b: si no se pudieron leer las solicitudes, se dice (antes, «ninguna»). */}
+        {pendingError && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-bento border p-4 bg-surface-default border-surface-border">
+            <p className="flex-1 text-sm text-text-primary">{t('pendingLoadError')}</p>
+            <KButton size="sm" variant="secondary" onClick={() => router.refresh()}>
+              {te('tryAgain')}
+            </KButton>
+          </div>
+        )}
+
         {/* Pending requests */}
         {pending.length > 0 && (
           <section>
-            <h2 className="font-display text-xl font-bold mb-3 flex items-center gap-2 text-text-primary">
+            <h2
+              ref={pendingHeadingRef}
+              tabIndex={-1}
+              className="font-display text-xl font-bold mb-3 flex items-center gap-2 focus:outline-none text-text-primary"
+            >
               {t('pendingRequests')}
               <span
                 className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full font-body text-xs font-extrabold bg-accent-lime text-on-accent-lime"
@@ -189,7 +253,7 @@ export function FriendsClient({
               </span>
             </h2>
             {/* Filas sueltas del artboard (radio 20, gap 12), no un bloque. */}
-            <div className="flex flex-col gap-3">
+            <div ref={pendingListRef} className="flex flex-col gap-3">
               {pending.map(friendship => (
                 <FriendCard
                   key={friendship.id}
@@ -204,7 +268,13 @@ export function FriendsClient({
 
         {/* Friends list */}
         <section>
-          <h2 className="font-display text-xl font-bold mb-3 text-text-primary">{t('myFriends')}</h2>
+          <h2
+            ref={friendsHeadingRef}
+            tabIndex={-1}
+            className="font-display text-xl font-bold mb-3 focus:outline-none text-text-primary"
+          >
+            {t('myFriends')}
+          </h2>
           {friends.length === 0 ? (
             <div className="rounded-bento border p-8 text-center bg-surface-default border-surface-border">
               <IconFriends aria-hidden="true" className="mx-auto mb-3 h-8 w-8 text-text-tertiary" />
@@ -212,7 +282,7 @@ export function FriendsClient({
               <p className="text-xs mt-1 text-text-tertiary">{t('noFriendsHint')}</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div ref={friendsListRef} className="flex flex-col gap-3">
               {friends.map(friendship => (
                 <FriendCard
                   key={friendship.id}
