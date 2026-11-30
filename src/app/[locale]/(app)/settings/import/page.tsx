@@ -19,6 +19,8 @@ import { IconImport } from '@/components/icons'
 import { ImportClient } from './ImportClient'
 import { LetterboxdExport } from './LetterboxdExport'
 import { ImportMessages } from '@/lib/import/i18n'
+import { salaAjustesEnabled } from '@/lib/flags/sala'
+import { SalaImportLazy } from '@/components/settings/sala/import/SalaImportLazy'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params
@@ -36,6 +38,21 @@ export default async function ImportPage({ params }: { params: Promise<{ locale:
   const tSettings = await getTranslations({ locale, namespace: 'settings' })
   // Los textos del importador viajan solo a esta página (ver `lib/import/i18n.tsx`).
   const importMessages = ((await getMessages({ locale })) as Record<string, unknown>).import as AbstractIntlMessages
+
+  // Fase 8.5 A5: con `SALA_AJUSTES`, la página en «Sala» (por `next/dynamic`).
+  // Mismos textos (el namespace `import` viaja igual) y misma mecánica.
+  if (await salaAjustesEnabled()) {
+    return (
+      <ImportMessages locale={locale} messages={importMessages}>
+        <SalaImportLazy
+          locale={locale === 'en' ? 'en' : 'es'}
+          userId={user.id}
+          isDemo={isDemoUser(user)}
+          backLabel={tSettings('title')}
+        />
+      </ImportMessages>
+    )
+  }
 
   return (
     <main className="page-grid [&>*]:max-w-[720px] flex flex-col gap-7 py-8">

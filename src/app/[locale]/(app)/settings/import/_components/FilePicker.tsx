@@ -7,10 +7,10 @@ import { ImportHowTo } from './ImportHowTo'
 import { ACCEPT, MB } from './shared'
 import type { ImportFlow } from './useImportFlow'
 
-type Props = { locale: 'es' | 'en'; compact: boolean } & Pick<ImportFlow, 'phase' | 'parseError' | 'read'>
+type Props = { compact: boolean } & Pick<ImportFlow, 'phase' | 'parseError' | 'read'>
 
 /** Fase 1: elegir o soltar el archivo (también mientras se lee o si falla). */
-export function FilePicker({ locale, compact, phase, parseError, read }: Props) {
+export function FilePicker({ compact, phase, parseError, read }: Props) {
   const t = useImportT()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -58,7 +58,7 @@ export function FilePicker({ locale, compact, phase, parseError, read }: Props) 
         <p className="font-body text-sm text-text-tertiary">
           {phase === 'reading'
             ? t('reading')
-            : t('dropHint', { mb: MB, max: MAX_IMPORT_ITEMS.toLocaleString(locale) })}
+            : t('dropHint', { mb: MB, max: MAX_IMPORT_ITEMS })}
         </p>
         <p className="max-w-[52ch] font-body text-xs text-text-tertiary">{t('privacy')}</p>
       </section>
