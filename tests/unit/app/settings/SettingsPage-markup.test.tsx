@@ -74,6 +74,18 @@ vi.mock('@/lib/email/preferences', () => ({
 }))
 vi.mock('@/app/[locale]/(app)/settings/SettingsForm', () => ({ SettingsForm: stub('SettingsForm') }))
 vi.mock('@/app/[locale]/(app)/settings/PlatformsSection', () => ({ PlatformsSection: stub('PlatformsSection') }))
+// Con «Sala» las piezas llegan por next/dynamic: aquí, dobles que guardan lo que reciben.
+vi.mock('@/components/settings/sala/SalaSettingsLazy', () => ({
+  SalaSettingsLazy: (props: Record<string, unknown>) => {
+    state.sala = props
+    return <div data-sala-stub="settings" />
+  },
+}))
+vi.mock('@/components/settings/sala/SalaSettingsSkeletonLazy', () => ({
+  SalaSettingsSkeletonLazy: (props: Record<string, unknown>) => (
+    <div data-sala-stub="skeleton" data-props={JSON.stringify(props)} />
+  ),
+}))
 
 import SettingsPage from '@/app/[locale]/(app)/settings/page'
 import SettingsLoading from '@/app/[locale]/(app)/settings/loading'
@@ -173,5 +185,45 @@ describe('/settings sin «Sala» (SALA_AJUSTES apagada): marcado de hoy', () => 
   it('sin sesión, a /login con vuelta a Ajustes', async () => {
     state.s = scenario({ user: null })
     await expect(renderPage()).rejects.toThrow('NEXT_REDIRECT /es/login?next=%2Fes%2Fsettings')
+  })
+})
+
+describe('/settings con «Sala» (SALA_AJUSTES=1)', () => {
+  beforeEach(() => {
+    process.env.SALA_AJUSTES = '1'
+  })
+
+  it('Ajustes de «Sala» sustituye a los de hoy, con los mismos datos', async () => {
+    state.s = scenario({ deletionRequestedAt: '2026-11-20T10:00:00Z' })
+    const html = await renderPage({ email: 'confirmed' })
+    expect(html).toBe('<div data-sala-stub="settings"></div>')
+    const { platformsSlot, ...rest } = state.sala as Record<string, unknown>
+    expect(platformsSlot).toBeTruthy()
+    expect(rest).toEqual({
+      initialUsername: 'ana',
+      initialBio: 'Cine coreano',
+      initialAvatarColor: 'red',
+      initialAvatarIcon: 'fox',
+      initialLocale: 'en',
+      userEmail: 'ana@example.com',
+      isDemo: false,
+      emailConfirmed: true,
+      initialLibraryVisibility: 'friends',
+      deletionRequestedAt: '2026-11-20T10:00:00Z',
+      graceDays: 7,
+      hasPassword: true,
+      initialRatingScale: 'ten',
+      initialWeeklyEmail: null,
+    })
+  })
+
+  it('loading.tsx pinta el esqueleto de «Sala» con el aviso de carga', async () => {
+    const html = renderToStaticMarkup((await SettingsLoading()) as ReactElement)
+    expect(html).toBe('<div data-sala-stub="skeleton" data-props="{&quot;loadingLabel&quot;:&quot;common.loading&quot;}"></div>')
+  })
+
+  it('sin sesión, a /login también', async () => {
+    state.s = scenario({ user: null })
+    await expect(renderPage()).rejects.toThrow('NEXT_REDIRECT')
   })
 })

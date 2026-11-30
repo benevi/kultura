@@ -47,7 +47,7 @@
     },
     {
       "files": ["**/*.{js,jsx,ts,tsx,mjs,cjs}"],
-      "excludedFiles": ["src/app/[[]locale]/(app)/settings/**"],
+      "excludedFiles": ["src/app/[[]locale]/(app)/settings/**", "src/components/settings/sala/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

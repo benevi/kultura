@@ -206,6 +206,9 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
     // - `SalaAuthHeader` y `SalaChromeStyles` (fase 8.5, M2): la cabecera con
     //   sesión y la pública en «Sala», por `next/dynamic` y solo con la bandera
     //   `SALA_MARCA` encendida.
+    // - `SalaSettings` (fase 8.5, A1): Ajustes, por `next/dynamic` y solo con la
+    //   bandera `SALA_AJUSTES` encendida; `SalaSettingsSkeleton`, el esqueleto
+    //   de su `loading.tsx`, igual.
     expect(importers.sort()).toEqual([
       "src/components/discover/sala/SalaDiscoverView.tsx",
       "src/components/home/sala/SalaHome.tsx",
@@ -223,6 +226,8 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/profile/sala/SalaProfile.tsx",
       "src/components/profile/sala/SalaProfileSkeleton.tsx",
       "src/components/sala/SalaScriptFonts.tsx",
+      "src/components/settings/sala/SalaSettings.tsx",
+      "src/components/settings/sala/SalaSettingsSkeleton.tsx",
     ]);
   });
 });

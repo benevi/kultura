@@ -132,6 +132,16 @@ export function salaListasEnabled(): Promise<boolean> {
 }
 
 /**
+ * Ajustes en «Sala» (`SALA_AJUSTES`, fase 8.5 A1): `/settings` y, en A5,
+ * `/settings/import`. La misma cookie y la misma lógica que las otras: con
+ * `0` Ajustes sale como hoy. La página ya es dinámica (sesión), así que en
+ * `prueba` leer la cookie no cambia nada.
+ */
+export function salaAjustesEnabled(): Promise<boolean> {
+  return salaFlagEnabled(process.env.SALA_AJUSTES);
+}
+
+/**
  * Marca y armazón en «Sala» (`SALA_MARCA`, fase 8.5 M2): la cabecera con
  * sesión con el logo nuevo. Con sesión la página ya lee cookies, así que aquí
  * vale `prueba`. Con `0` la cabecera sale como hoy.

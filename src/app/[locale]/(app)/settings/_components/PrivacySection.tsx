@@ -3,18 +3,21 @@ import { cn } from '@/lib/utils/index'
 import { LIBRARY_VISIBILITIES, type LibraryVisibility } from '@/lib/account/identity'
 import { eyebrow, row, type AccountSettings } from './shared'
 
-type Props = { libraryVisibility: LibraryVisibility } & Pick<AccountSettings, 'setLibraryVisibility'>
+type Props = { libraryVisibility: LibraryVisibility } & Pick<AccountSettings, 'setLibraryVisibility'> & {
+  /** Fase 8.5 A1: dentro del armazón de «Sala», que ya pone el `h2`; sin rótulo propio. */
+  headless?: boolean
+}
 
 /**
  * Privacidad (D-04b): quién ve la biblioteca. Sin la migración o con la
  * bandera apagada no se monta y rige "cualquiera con cuenta".
  */
-export function PrivacySection({ libraryVisibility, setLibraryVisibility }: Props) {
+export function PrivacySection({ libraryVisibility, setLibraryVisibility, headless = false }: Props) {
   const t = useTranslations('settings')
 
   return (
     <section>
-      <p className={eyebrow}>{t('privacy')}</p>
+      {headless ? null : <p className={eyebrow}>{t('privacy')}</p>}
       <div className={cn(row, 'flex flex-col gap-4 rounded-bento bg-surface-default')}>
         <div className="flex flex-col gap-1">
           <span id="library-visibility-label" className="text-sm font-semibold text-text-primary">

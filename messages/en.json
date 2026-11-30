@@ -1196,7 +1196,37 @@
     "weeklyEmailUnconfirmed": "You need to confirm your email address first.",
     "weeklyEmailSendFailed": "We couldn't send the confirmation email. Try again later.",
     "weeklyEmailDailyLimit": "We've already sent you 3 confirmation emails today. Look for the latest one in your inbox (and spam) or try again tomorrow.",
-    "weeklyEmailBusy": "We can't send more confirmation emails right now. Try again in a few hours."
+    "weeklyEmailBusy": "We can't send more confirmation emails right now. Try again in a few hours.",
+    "sala": {
+      "sections": {
+        "account": "Account",
+        "notifications": "Notifications",
+        "data": "Your data"
+      },
+      "usernameHint": "3 to 20 letters without accents, numbers or underscores.",
+      "usernameLinks": "If you change it, links with your current name (your profile, your public lists) stop working.",
+      "avatarColor": "Avatar color",
+      "saveProfile": "Save profile",
+      "savingProfile": "Saving your profile…",
+      "profileSaved": "Profile saved.",
+      "noChanges": "There are no changes to save.",
+      "formErrors": "{count, plural, one {There is # field to fix.} other {There are # fields to fix.}}",
+      "renameTitle": "Change to @{username}?",
+      "renameMessage": "Links with @{current} will stop working: your profile, your public lists and anything you shared with that name.",
+      "renameConfirm": "Change to @{username}",
+      "renameCancel": "Keep @{current}",
+      "unsavedTitle": "You have unsaved changes to your profile",
+      "unsavedMessage": "If you leave now, they will be lost.",
+      "unsavedStay": "Keep editing",
+      "unsavedLeave": "Leave without saving",
+      "emailSending": "Sending the link…",
+      "languageSaving": "Changing the language…",
+      "languageError": "The language couldn’t be changed. Try again.",
+      "visibilitySaved": "Saved: {option}.",
+      "visibilityError": "It couldn’t be saved. It’s still as it was.",
+      "cancellingDeletion": "Cancelling the deletion…",
+      "password": "Password"
+    }
   },
   "platforms": {
     "title": "My streaming services",
