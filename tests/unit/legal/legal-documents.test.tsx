@@ -146,6 +146,10 @@ describe.each(['es', 'en'] as const)('documentos legales (%s)', (locale) => {
     // (user_media_logs y push_subscriptions caen en cascada con el usuario).
     expect(text).toMatch(locale === 'es' ? /tu biblioteca, tu diario,/ : /library, diary,/)
     expect(text).toMatch(locale === 'es' ? /y los dispositivos con notificaciones push\./ : /and your devices with push notifications are deleted/)
+    // Los mensajes no se borran: se vacían y quedan sin autor (Q6,
+    // messages_clear_orphaned). No se puede prometer que «se borran».
+    expect(text).toMatch(locale === 'es' ? /De tus mensajes se borra el texto: en la conversación queda un hueco sin autor/ : /The text of your messages is deleted too: the conversation keeps an empty gap with no author/)
+    expect(text).not.toMatch(locale === 'es' ? /los mensajes y publicaciones que enviaste/ : /the messages and posts you sent/)
     // Biblioteca de amigos por defecto (D-04).
     expect(text).toMatch(locale === 'es' ? /por defecto, solo tus amigos/ : /by default, only your friends/)
     expect(container.querySelector(`a[href="/${locale}/settings"]`)).not.toBeNull()

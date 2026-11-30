@@ -496,11 +496,11 @@ describe('/privacy describe lo que trae el export', () => {
     const en = (await import('../../../messages/en.json')).default.legal.privacy.sections
     expect(es.rights.p2).toContain('los que te han escrito en las conversaciones en las que sigues')
     expect(es.rights.p2).toContain('dispositivos con notificaciones push')
-    expect(es.rights.p2).toContain('No incluye los mensajes de las conversaciones que has dejado')
+    expect(es.rights.p2).toContain('No incluye lo que te escribieron en las conversaciones que has dejado')
     expect(es.rights.p2).toContain('claves de cifrado')
     expect(en.rights.p2).toContain("the ones other people wrote to you in the conversations you're still in")
     expect(en.rights.p2).toContain('devices with push notifications')
-    expect(en.rights.p2).toContain("doesn't include messages from conversations you've left")
+    expect(en.rights.p2).toContain("doesn't include what other people wrote to you in conversations you've left")
     expect(en.rights.p2).toContain('encryption keys')
     // Los servicios push del navegador figuran como proveedores y con su plazo, en los dos idiomas.
     expect(Object.keys(es.providers.list)).toEqual(Object.keys(en.providers.list))

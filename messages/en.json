@@ -1884,7 +1884,7 @@
           "title": "How long I keep data",
           "list": {
             "account": "Your account data, library and activity: for as long as you have the account.",
-            "deletion": "When you ask to delete your account, it is scheduled for 7 days; if you sign in again, you can cancel it. After that, your profile, library, diary, lists, friendships, the messages and posts you sent, your recommendations, notifications and reports, and your devices with push notifications are deleted.",
+            "deletion": "When you ask to delete your account, it is scheduled for 7 days; if you sign in again, you can cancel it. After that, your profile, library, diary, lists, friendships, the posts you sent, your recommendations, notifications and reports, and your devices with push notifications are deleted. The text of your messages is deleted too: the conversation keeps an empty gap with no author.",
             "transfer": "Groups you created and your shared lists pass to another member so the others don't lose their content; if nobody is left, they are deleted. Titles you added to other people's lists stay there, without your name.",
             "suggestions": "Suggestions you sent are kept without any link to your account. If you want them deleted, just ask.",
             "ai": "AI recommendations: until the next day's are generated.",
