@@ -1008,7 +1008,13 @@
       "addNamed": "Añadir amigo (@{username})",
       "sendErrorAgain": "No hemos podido enviar la solicitud. Reintenta con «Añadir amigo».",
       "acceptErrorAgain": "No hemos podido aceptar la solicitud. Reintenta con «Aceptar».",
-      "cancelErrorAgain": "No hemos podido cancelar la solicitud. Reintenta con «Cancelar solicitud»."
+      "cancelErrorAgain": "No hemos podido cancelar la solicitud. Reintenta con «Cancelar solicitud».",
+      "declineErrorAgain": "No hemos podido rechazar la solicitud. Reintenta con «Rechazar».",
+      "unblockErrorAgain": "No hemos podido desbloquear a esa persona. Reintenta con «Desbloquear».",
+      "blockedTitle": "Personas bloqueadas",
+      "blockedLoadError": "No hemos podido cargar las personas que has bloqueado.",
+      "blockedEmpty": "Ya no tienes a nadie bloqueado.",
+      "unblockNamed": "Desbloquear a @{username}"
     }
   },
   "invite": {

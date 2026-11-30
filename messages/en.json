@@ -1008,7 +1008,13 @@
       "addNamed": "Add friend (@{username})",
       "sendErrorAgain": "We couldn't send the request. Try again with “Add friend”.",
       "acceptErrorAgain": "We couldn't accept the request. Try again with “Accept”.",
-      "cancelErrorAgain": "We couldn't cancel the request. Try again with “Cancel request”."
+      "cancelErrorAgain": "We couldn't cancel the request. Try again with “Cancel request”.",
+      "declineErrorAgain": "We couldn't decline the request. Try again with “Decline”.",
+      "unblockErrorAgain": "We couldn't unblock that person. Try again with “Unblock”.",
+      "blockedTitle": "Blocked people",
+      "blockedLoadError": "We couldn't load the people you've blocked.",
+      "blockedEmpty": "You no longer have anyone blocked.",
+      "unblockNamed": "Unblock @{username}"
     }
   },
   "invite": {

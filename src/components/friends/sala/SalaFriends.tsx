@@ -29,7 +29,16 @@
 //   sacado de estas listas; lo que se hace en un resultado se ve en las
 //   listas (y al revés).
 //
-// Bloqueados llegan en AM4.
+// - **Personas bloqueadas** (AM4, B17): pedidas en el servidor con la página
+//   (antes llegaban tarde, desde el cliente, y su error se callaba). Solo sale
+//   si hay alguna o si no se pudieron leer (aviso con «Reintentar»).
+//   «Desbloquear a @x» sin confirmar (la amistad no vuelve sola). Tras
+//   desbloquear, el foco va a la fila que ocupa el hueco o, si ya no queda
+//   nadie, al `h2` de la sección, que dice que ya no hay nadie. Si falla, el
+//   aviso de la fila remite a «Desbloquear» (sin un «Reintentar» que lo repita)
+//   y el foco se queda en el botón.
+// - **Grupos** (P4): un `SalaLink` discreto en la cabecera hasta que la barra
+//   de «Sala» lleve a Grupos.
 //
 // Solo se carga con `next/dynamic` (`SalaFriendsLazy`): con la bandera
 // apagada Amigos no descarga su código ni sus hojas.
@@ -47,11 +56,13 @@ import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
 import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaPersonRow } from '@/components/sala/SalaPersonRow'
+import { SalaLink } from '@/components/sala/SalaLink'
 import { PushOffer } from '@/components/push/PushOffer'
 import { InviteLinkButton } from '@/components/collection/InviteLinkButton'
 import { SalaFriendSearch, type FoundUser } from './SalaFriendSearch'
 import type { FriendshipAction, FriendshipRelation } from '@/components/social/useFriendshipActions'
-import { removeFriend, respondToFriendRequest } from '@/lib/social/actions'
+import { removeFriend, respondToFriendRequest, unblockUser } from '@/lib/social/actions'
+import type { BlockedProfile } from '@/lib/social/friends'
 import { offerPushInContext } from '@/lib/push/offer'
 import { createLogger } from '@/lib/logger'
 import type { Friendship } from '@/types/user'
@@ -64,7 +75,7 @@ const SalaInviteQrDialog = dynamic(
   { ssr: false }
 )
 
-type Section = 'invite' | 'received' | 'sent' | 'friends'
+type Section = 'invite' | 'received' | 'sent' | 'friends' | 'blocked'
 type Action = 'accept' | 'decline' | 'cancel'
 
 export interface SalaFriendsProps {
@@ -75,7 +86,13 @@ export interface SalaFriendsProps {
   pendingError: boolean
   /** El enlace de invitación entero y firmado (AM2). Sin él no se pinta «Invitar». */
   inviteUrl?: string | null
+  /** AM4: a quién has bloqueado, leído en el servidor. */
+  blocked?: BlockedProfile[]
+  /** AM4: no se pudo leer a quién has bloqueado: se dice, con «Reintentar». */
+  blockedError?: boolean
 }
+
+const NO_BLOCKED: BlockedProfile[] = []
 
 function nameOf(f: Friendship): string {
   return f.otherUser?.username ?? ''
@@ -87,8 +104,11 @@ export function SalaFriends({
   sent: initialSent,
   pendingError,
   inviteUrl,
+  blocked: initialBlocked = NO_BLOCKED,
+  blockedError = false,
 }: SalaFriendsProps) {
   const t = useTranslations('friends')
+  const tm = useTranslations('moderation')
   const tc = useTranslations('common')
   const te = useTranslations('errors')
   const locale = useLocale()
@@ -110,7 +130,17 @@ export function SalaFriends({
   const [unfriendBusy, setUnfriendBusy] = useState(false)
   const [unfriendError, setUnfriendError] = useState<string | null>(null)
 
-  const ids = { invite: useId(), received: useId(), sent: useId(), friends: useId() }
+  /** AM4: la sección sale si al cargar había alguien (o un error) y se queda. */
+  const [blocked, setBlocked] = useState(initialBlocked)
+  const showBlocked = initialBlocked.length > 0 || blockedError
+  const [unblockBusy, setUnblockBusy] = useState<string | null>(null)
+  const [unblockFailed, setUnblockFailed] = useState<string | null>(null)
+  const blockedHeadingRef = useRef<HTMLHeadingElement>(null)
+  /** A qué fila de bloqueados va el foco tras desbloquear (`null`: al `h2`). */
+  const blockedFocusNext = useRef<string | null | undefined>(undefined)
+  const unblockButtons = useRef(new Map<string, HTMLButtonElement>())
+
+  const ids = { invite: useId(), received: useId(), sent: useId(), friends: useId(), blocked: useId() }
   /** `null` hasta la primera vez: el diálogo (y `uqr`) no se descarga antes. */
   const [qrOpen, setQrOpen] = useState<boolean | null>(null)
   const friendsHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -128,6 +158,32 @@ export function SalaFriends({
     const target = id ? firstButtons.current.get(id) : null
     ;(target ?? friendsHeadingRef.current)?.focus()
   })
+
+  useEffect(() => {
+    if (blockedFocusNext.current === undefined) return
+    const id = blockedFocusNext.current
+    blockedFocusNext.current = undefined
+    const target = id ? unblockButtons.current.get(id) : null
+    ;(target ?? blockedHeadingRef.current)?.focus()
+  })
+
+  async function unblock(person: BlockedProfile) {
+    if (unblockBusy) return
+    setUnblockBusy(person.id)
+    try {
+      await unblockUser(person.id)
+      setUnblockFailed(null)
+      const i = blocked.findIndex((b) => b.id === person.id)
+      blockedFocusNext.current = (blocked[i + 1] ?? blocked[i - 1])?.id ?? null
+      setBlocked((prev) => prev.filter((b) => b.id !== person.id))
+      setAnnounce(tm('unblockedUser', { username: `@${person.username}` }))
+    } catch (err) {
+      log.error('Unblock failed', { err })
+      setUnblockFailed(person.id)
+    } finally {
+      setUnblockBusy(null)
+    }
+  }
 
   const ERROR: Record<Action, string> = {
     accept: t('acceptError'),
@@ -232,8 +288,8 @@ export function SalaFriends({
       <div className="mb-4 flex items-baseline gap-3">
         <h2
           id={ids[section]}
-          ref={section === 'friends' ? friendsHeadingRef : undefined}
-          tabIndex={section === 'friends' ? -1 : undefined}
+          ref={section === 'friends' ? friendsHeadingRef : section === 'blocked' ? blockedHeadingRef : undefined}
+          tabIndex={section === 'friends' || section === 'blocked' ? -1 : undefined}
           className="sala-type-data outline-none [overflow-wrap:anywhere] sala-focused:sala-focus"
         >
           {title}
@@ -301,13 +357,17 @@ export function SalaFriends({
 
   return (
     <main data-sala-friends="" className="page-grid [&>*]:max-w-2xl py-6 md:py-8 font-sala-text text-sala-ink">
-      <header className="mb-8">
+      <header className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h1 className="sala-type-heading [overflow-wrap:anywhere]">{t('title')}</h1>
+        {/* P4: Grupos vivía aquí; hasta que la barra de «Sala» lleve a Grupos, un enlace discreto. */}
+        <SalaLink href="/groups" variant="standalone" data-sala-friends-groups="">
+          {t('groups')}
+        </SalaLink>
       </header>
 
       {/* El resultado de cada acción y sus errores, en regiones que existen desde el principio. */}
       <p role="status" className="sr-only">{announce}</p>
-      <p role="alert" className="sr-only">{failed?.message ?? ''}</p>
+      <p role="alert" className="sr-only">{failed?.message ?? (unblockFailed ? t('sala.unblockErrorAgain') : '')}</p>
 
       <div className="flex flex-col gap-10">
         {inviteUrl ? (
@@ -434,6 +494,60 @@ export function SalaFriends({
             </ul>
           )}
         </section>
+
+        {showBlocked ? (
+          <section aria-labelledby={ids.blocked} data-sala-friends-blocked="">
+            {sectionHeading('blocked', t('sala.blockedTitle'), blocked.length > 0 ? blocked.length : undefined)}
+            {blockedError ? (
+              <SalaNotice
+                tone="error"
+                live="off"
+                action={
+                  <SalaButton variant="secondary" onClick={() => router.refresh()}>
+                    {te('tryAgain')}
+                  </SalaButton>
+                }
+              >
+                {t('sala.blockedLoadError')}
+              </SalaNotice>
+            ) : blocked.length === 0 ? (
+              <p className="sala-type-text text-sala-ink-secondary">{t('sala.blockedEmpty')}</p>
+            ) : (
+              <>
+                <p className="mb-4 max-w-prose sala-type-text text-sala-ink-secondary">{tm('blockedListHint')}</p>
+                <ul role="list" aria-labelledby={ids.blocked} className="flex list-none flex-col gap-1">
+                  {blocked.map((b) => (
+                    <SalaPersonRow
+                      key={b.id}
+                      person={b}
+                      actions={
+                        <SalaButton
+                          ref={(el: HTMLButtonElement | null) => {
+                            if (el) unblockButtons.current.set(b.id, el)
+                            else unblockButtons.current.delete(b.id)
+                          }}
+                          variant="secondary"
+                          aria-label={t('sala.unblockNamed', { username: b.username })}
+                          onClick={() => void unblock(b)}
+                          loading={unblockBusy === b.id}
+                          loadingLabel={tc('loading')}
+                        >
+                          {tm('unblock')}
+                        </SalaButton>
+                      }
+                    >
+                      {unblockFailed === b.id ? (
+                        <SalaNotice tone="error" live="off" className="w-full">
+                          {t('sala.unblockErrorAgain')}
+                        </SalaNotice>
+                      ) : null}
+                    </SalaPersonRow>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        ) : null}
       </div>
 
       <SalaConfirmDialog

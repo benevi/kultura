@@ -9,8 +9,10 @@
 //   (`SalaConfirmDialog`, con «Cancelar» primero y el foco en él).
 // - **«Bloquear»** también en `SalaConfirmDialog`, y en segundo plano
 //   (`quiet`): no compite con la acción principal.
-// - **Los errores se ven y se anuncian** (`SalaNotice` con «Reintentar»); hoy
-//   solo iban al registro y quien pulsaba no se enteraba.
+// - **Los errores se ven y se anuncian** (`SalaNotice`); hoy solo iban al
+//   registro y quien pulsaba no se enteraba. Sin «Reintentar» (AM4, como en
+//   la búsqueda de Amigos): el botón de la acción sigue ahí, con el foco, y
+//   el aviso remite a él.
 // - **«Solicitud enviada» ya no es un botón muerto**: es texto, con «Cancelar
 //   solicitud» al lado. Una solicitud recibida se puede aceptar o rechazar.
 // - Botones de 48 px (`SalaButton`) en vez de las pastillas de 32 px.
@@ -50,7 +52,6 @@ export function SalaProfileSocial({ username, targetUserId, initialStatus, frien
   const t = useTranslations('friends')
   const tm = useTranslations('moderation')
   const tc = useTranslations('common')
-  const te = useTranslations('errors')
 
   const [relation, setRelation] = useState<FriendshipRelation>({ status: initialStatus, friendshipId })
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -153,16 +154,7 @@ export function SalaProfileSocial({ username, targetUserId, initialStatus, frien
       </div>
 
       {failed ? (
-        <SalaNotice
-          tone="error"
-          live="off"
-          className="w-full max-w-md"
-          action={
-            <SalaButton variant="secondary" onClick={() => run(failed.action)} {...loading(failed.action)}>
-              {te('tryAgain')}
-            </SalaButton>
-          }
-        >
+        <SalaNotice tone="error" live="off" className="w-full max-w-md">
           {failed.message}
         </SalaNotice>
       ) : null}

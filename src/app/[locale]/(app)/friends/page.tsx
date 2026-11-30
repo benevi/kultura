@@ -13,7 +13,7 @@ import { createClient } from '@/lib/supabase/server'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { IconFriends } from '@/components/icons'
 import { redirect } from 'next/navigation'
-import { getFriends, getPendingFriendships, getPendingRequests } from '@/lib/social/friends'
+import { getBlockedUsers, getFriends, getPendingFriendships, getPendingRequests } from '@/lib/social/friends'
 import { inviteUrl } from '@/lib/analytics/invite'
 import { siteUrl } from '@/lib/site-url'
 import { FriendsClient } from './FriendsClient'
@@ -43,9 +43,11 @@ export default async function FriendsPage({ params }: Props) {
 
   // Fase 8.5 AM1: con `SALA_AMIGOS` encendida, Amigos en «Sala»: las
   // solicitudes en los dos sentidos (también las enviadas, P6) y el enlace de
-  // invitación (AM2). Buscar y bloqueados llegan en AM3–AM4.
+  // invitación (AM2). AM4 (B17): las personas bloqueadas se piden aquí, en el
+  // servidor, y no después de hidratar; si fallan, la página sale igual con un
+  // aviso que lo dice.
   if (await salaAmigosEnabled()) {
-    const [profileRes, friends, pending] = await Promise.all([
+    const [profileRes, friends, pending, blocked] = await Promise.all([
       supabase.from('users').select('username').eq('id', user.id).maybeSingle(),
       getFriends(user.id),
       getPendingFriendships(user.id).then(
@@ -53,6 +55,13 @@ export default async function FriendsPage({ params }: Props) {
         (err: unknown) => {
           log.error('pending requests failed', { err })
           return { received: [], sent: [], error: true }
+        },
+      ),
+      getBlockedUsers(user.id).then(
+        (users) => ({ users, error: false }),
+        (err: unknown) => {
+          log.error('blocked users failed', { err })
+          return { users: [], error: true }
         },
       ),
     ])
@@ -65,6 +74,8 @@ export default async function FriendsPage({ params }: Props) {
         received={pending.received}
         sent={pending.sent}
         pendingError={pending.error}
+        blocked={blocked.users}
+        blockedError={blocked.error}
         inviteUrl={username ? inviteUrl(locale, { id: user.id, username }) : null}
       />
     )

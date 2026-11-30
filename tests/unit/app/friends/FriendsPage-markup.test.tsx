@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactElement } from 'react'
 import type { Friendship } from '@/types/user'
+import type { BlockedProfile } from '@/lib/social/friends'
 
 type Scenario = {
   user: { id: string } | null
@@ -20,6 +21,7 @@ type Scenario = {
   friends: Friendship[]
   received: Friendship[] | Error
   sent: Friendship[]
+  blocked: BlockedProfile[] | Error
 }
 
 const { state, stub } = vi.hoisted(() => ({
@@ -61,6 +63,10 @@ vi.mock('@/lib/social/friends', () => ({
     if (state.s.received instanceof Error) throw state.s.received
     return { received: state.s.received, sent: state.s.sent }
   }),
+  getBlockedUsers: vi.fn(async () => {
+    if (state.s.blocked instanceof Error) throw state.s.blocked
+    return state.s.blocked
+  }),
 }))
 vi.mock('@/lib/analytics/invite', () => ({
   inviteUrl: (locale: string, u: { username: string }) => `https://kultura.test/${locale}/u/${u.username}?inv=firma`,
@@ -101,8 +107,10 @@ const RECEIVED: Friendship[] = [
   { id: 'r1', requesterId: 'u4', receiverId: 'u1', status: 'pending', createdAt: '2026-01-03T00:00:00Z', otherUser: person('u4', 'pau') },
 ] as Friendship[]
 
+const BLOCKED: BlockedProfile[] = [{ id: 'b1', username: 'bruno', avatarColor: '#123456', avatarInitials: 'BR' }]
+
 function scenario(over: Partial<Scenario> = {}): Scenario {
-  return { user: { id: 'u1' }, username: 'ana', friends: FRIENDS, received: RECEIVED, sent: SENT, ...over }
+  return { user: { id: 'u1' }, username: 'ana', friends: FRIENDS, received: RECEIVED, sent: SENT, blocked: BLOCKED, ...over }
 }
 
 async function renderPage(locale = 'es'): Promise<string> {
@@ -167,8 +175,16 @@ describe('/friends con «Sala» (SALA_AMIGOS=1)', () => {
       received: RECEIVED,
       sent: SENT,
       pendingError: false,
+      blocked: BLOCKED,
+      blockedError: false,
       inviteUrl: 'https://kultura.test/es/u/ana?inv=firma',
     })
+  })
+
+  it('AM4 (B17): si fallan los bloqueados, sale igual con blockedError', async () => {
+    state.s = scenario({ blocked: new Error('boom') })
+    await renderPage()
+    expect(state.sala).toMatchObject({ friends: FRIENDS, pendingError: false, blocked: [], blockedError: true })
   })
 
   it('si fallan las solicitudes, sale con los amigos y pendingError', async () => {
@@ -179,6 +195,8 @@ describe('/friends con «Sala» (SALA_AMIGOS=1)', () => {
       received: [],
       sent: [],
       pendingError: true,
+      blocked: BLOCKED,
+      blockedError: false,
       inviteUrl: 'https://kultura.test/es/u/ana?inv=firma',
     })
   })

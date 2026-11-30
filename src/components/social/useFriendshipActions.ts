@@ -10,8 +10,9 @@
 //   `onChange` (el estado lo guarda quien usa el hook: el perfil, en su
 //   `useState`; Amigos, en sus listas) y anuncia el resultado.
 // - `busy`: la acción en curso. `failed`: el error de una acción sin diálogo,
-//   que se pinta con «Reintentar» y se queda hasta que algo sale bien (su
-//   botón puede tener el foco). `dialogError`: el de «Dejar de ser amigos» y
+//   que se pinta sin «Reintentar» (AM3/AM4: el botón de la acción sigue ahí y
+//   el texto remite a él, «Reintenta con «Añadir amigo».») y se queda hasta
+//   que algo sale bien. `dialogError`: el de «Dejar de ser amigos» y
 //   «Bloquear», que se pintan dentro de su diálogo.
 // - `onSuccess(action)`: para mover el foco tras la acción.
 // ============================================================
@@ -65,13 +66,13 @@ export function useFriendshipActions({
   const [announce, setAnnounce] = useState('')
 
   const ERROR: Record<FriendshipAction, string> = {
-    send: t('sendError'),
-    accept: t('acceptError'),
-    decline: t('declineError'),
-    cancel: t('cancelError'),
+    send: t('sala.sendErrorAgain'),
+    accept: t('sala.acceptErrorAgain'),
+    decline: t('sala.declineErrorAgain'),
+    cancel: t('sala.cancelErrorAgain'),
     unfriend: t('unfriendError'),
     block: tm('blockError'),
-    unblock: tm('unblockError'),
+    unblock: t('sala.unblockErrorAgain'),
   }
 
   async function run(action: FriendshipAction) {

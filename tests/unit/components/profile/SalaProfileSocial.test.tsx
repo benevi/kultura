@@ -126,14 +126,19 @@ describe('SalaProfileSocial: amistad', () => {
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 
-  it('un error sin diálogo se ve, se anuncia (alert) y se puede reintentar', async () => {
+  it('un error sin diálogo se ve y se anuncia (alert); sin «Reintentar»: el mismo botón, con el foco, vuelve a intentarlo (AM4)', async () => {
     actions.sendFriendRequest.mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce('f2')
     const { container } = renderSocial('none')
-    fireEvent.click(screen.getByRole('button', { name: 'addFriend' }))
-    await waitFor(() => expect(container.querySelector('p[role="alert"]')?.textContent).toBe('sendError'))
+    const add = screen.getByRole('button', { name: 'addFriend' })
+    add.focus()
+    fireEvent.click(add)
+    await waitFor(() => expect(container.querySelector('p[role="alert"]')?.textContent).toBe('sala.sendErrorAgain'))
     const notice = container.querySelector('[data-sala-notice="error"]') as HTMLElement
-    expect(notice).toHaveTextContent('sendError')
-    fireEvent.click(within(notice).getByRole('button', { name: 'tryAgain' }))
+    expect(notice).toHaveTextContent('sala.sendErrorAgain')
+    expect(within(notice).queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'tryAgain' })).toBeNull()
+    expect(document.activeElement).toBe(add)
+    fireEvent.click(add)
     await screen.findByRole('button', { name: 'cancelRequest' })
     expect(actions.sendFriendRequest).toHaveBeenCalledTimes(2)
     expect(container.querySelector('[data-sala-notice]')).toBeNull()
