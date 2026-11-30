@@ -1793,7 +1793,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "metaDescription": "What data KULTURA processes, why, with which providers, for how long and how to exercise your rights, in plain words.",
-      "updated": "Last updated: 24 November 2026",
+      "updated": "Last updated: 30 November 2026",
       "version": "Version 2026-10",
       "summary": {
         "s1": "KULTURA is made by me, Víctor Franco, as a free personal project with no ads. For anything about your data, write to <mail>{email}</mail>.",
@@ -1890,7 +1890,7 @@
           "title": "How long I keep data",
           "list": {
             "account": "Your account data, library and activity: for as long as you have the account.",
-            "deletion": "When you ask to delete your account, it is scheduled for 7 days; if you sign in again, you can cancel it. After that, your profile, library, lists, friendships, the messages and posts you sent, your recommendations, notifications and reports are deleted.",
+            "deletion": "When you ask to delete your account, it is scheduled for 7 days; if you sign in again, you can cancel it. After that, your profile, library, diary, lists, friendships, the posts you sent, your recommendations, notifications and reports, and your devices with push notifications are deleted. The text of your messages is deleted too: the conversation keeps an empty gap with no author.",
             "transfer": "Groups you created and your shared lists pass to another member so the others don't lose their content; if nobody is left, they are deleted. Titles you added to other people's lists stay there, without your name.",
             "suggestions": "Suggestions you sent are kept without any link to your account. If you want them deleted, just ask.",
             "ai": "AI recommendations: until the next day's are generated.",
@@ -1904,7 +1904,7 @@
         "rights": {
           "title": "Your rights",
           "p1": "You can ask for access, rectification, erasure, objection, restriction of processing and portability of your data. You can do many things yourself in <settings>Settings</settings>: edit your profile, change who sees your library, export your data and delete your account. For anything else, write to <mail>{email}</mail>; I reply within one month at most.",
-          "p2": "The export is a JSON file with your profile, library, lists, friendships, the messages you sent and the ones other people wrote to you in the conversations you're still in (with who wrote them), your conversations (dates and participants), posts, groups, invitations, recommendations sent and received, suggestions, notifications, reports, your diary and your devices with push notifications. It doesn't include messages from conversations you've left (if you want a copy, ask me by email and I'll send it) or the encryption keys of push notifications: for each device you only get the dates and the start of its notification address.",
+          "p2": "The export is a JSON file with your profile, library, lists, friendships, the messages you sent and the ones other people wrote to you in the conversations you're still in (with who wrote them), your conversations (dates and participants), posts, groups, invitations, recommendations sent and received, suggestions, notifications, reports, your diary and your devices with push notifications. It doesn't include what other people wrote to you in conversations you've left (if you want a copy, ask me by email and I'll send it) or the encryption keys of push notifications: for each device you only get the dates and the start of its notification address.",
           "p3": "If you think I haven't handled your request properly, you can complain to the Spanish Data Protection Agency (<aepd>aepd.es</aepd>) or to the authority in your country."
         },
         "minors": {
