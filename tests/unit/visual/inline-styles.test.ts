@@ -53,6 +53,7 @@ const ALLOWED: Record<string, [number, string]> = {
   "src/components/ui/Avatar.tsx": [1, "color del avatar del usuario"],
   "src/app/[locale]/(app)/settings/_components/AvatarRows.tsx": [1, "muestra de cada color de avatar"],
   "src/components/settings/sala/SalaProfileSection.tsx": [1, "muestra de cada color de avatar en «Sala» (A1)"],
+  "src/components/settings/sala/import/SalaImportPhases.tsx": [1, "ancho de la barra de avance de la importación en «Sala» (A5)"],
   "src/components/collection/PublicCollection.tsx": [1, "formatColor(tipo) del contador"],
   "src/components/media/MediaCard.tsx": [1, "acento radial con accentHue de la rejilla"],
 

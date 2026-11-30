@@ -51,7 +51,6 @@ export function ImportClient({ locale, userId, isDemo = false, compact = false, 
     <div className="flex flex-col gap-5">
       {(phase === 'idle' || phase === 'reading' || phase === 'error') && (
         <FilePicker
-          locale={locale}
           compact={compact}
           phase={phase}
           parseError={flow.parseError}

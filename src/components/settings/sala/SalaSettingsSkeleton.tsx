@@ -19,7 +19,11 @@ const LINEA = 'block forced-colors:border forced-colors:border-[GrayText]'
 /** Filas de cada sección: Perfil, Cuenta, Preferencias, Privacidad. */
 const FILAS = [4, 2, 2, 1]
 
-export function SalaSettingsSkeleton({ loadingLabel }: { loadingLabel: string }) {
+/**
+ * `rows`: filas de cada sección. Por defecto, las de Ajustes; Importar (A5)
+ * pasa las suyas.
+ */
+export function SalaSettingsSkeleton({ loadingLabel, rows = FILAS }: { loadingLabel: string; rows?: number[] }) {
   return (
     <main
       data-sala-settings-skeleton=""
@@ -31,10 +35,10 @@ export function SalaSettingsSkeleton({ loadingLabel }: { loadingLabel: string })
       </p>
       <div aria-hidden="true" className={`flex flex-col gap-10 ${ESPERA}`}>
         <span className={`${LINEA} h-9 w-48 max-w-full bg-sala-panel md:h-12`} />
-        {FILAS.map((rows, i) => (
+        {rows.map((count, i) => (
           <div key={i} className="flex flex-col gap-6 border-t-2 border-sala-border pt-6">
             <span className={`${LINEA} h-6 w-32 bg-sala-panel`} />
-            {Array.from({ length: rows }, (_, j) => (
+            {Array.from({ length: count }, (_, j) => (
               <span key={j} className={`${LINEA} h-12 w-full max-w-[24rem] bg-sala-panel`} />
             ))}
           </div>
