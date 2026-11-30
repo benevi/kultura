@@ -13,6 +13,14 @@
  */
 const http = require("node:http");
 const { tables, user, USER_ID } = require("./fixtures.cjs");
+
+/**
+ * Fase 8.5 G0c: salir de un grupo borra la fila de `group_members` (es la
+ * única escritura con efecto). Así se ve que /groups pinta la lista nueva
+ * tras salir. `POST /__test/reset` deja las membresías como al arrancar: el
+ * spec que sale de verdad lo llama antes y después.
+ */
+const initialGroupMembers = tables.group_members.map((r) => ({ ...r }));
 const { ACCESS_TOKEN, session } = require("./session.cjs");
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT || 54329);
@@ -197,6 +205,12 @@ function rest(req, res, url, reqBody) {
     return send(res, 200, fn in rpc ? rpc[fn]() : null);
   }
 
+  if (req.method === "DELETE" && name === "group_members") {
+    const filters = [...url.searchParams].filter(([key]) => !RESERVED.has(key));
+    tables.group_members = tables.group_members.filter((r) => !filters.every(([key, raw]) => matches(r, key, raw)));
+    return send(res, 204, null);
+  }
+
   if (req.method !== "GET" && req.method !== "HEAD") {
     // Escrituras: éxito sin efecto. Con `return=representation`, filas vacías.
     if (prefer.includes("return=representation")) return send(res, 201, wantsObject ? {} : []);
@@ -291,6 +305,10 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   if (req.method === "OPTIONS") return send(res, 204, null);
   if (url.pathname === "/health") return send(res, 200, { ok: true });
+  if (url.pathname === "/__test/reset" && req.method === "POST") {
+    tables.group_members = initialGroupMembers.map((r) => ({ ...r }));
+    return send(res, 204, null);
+  }
   // El cuerpo solo lo usan los argumentos de las RPC (`has_block_with`); el
   // de las escrituras no se usa, pero hay que consumirlo.
   let body = "";

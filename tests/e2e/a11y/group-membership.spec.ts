@@ -17,6 +17,14 @@ import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, o
 import es from "../../../messages/es.json";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { MEMBER_GROUP_ID, OPEN_GROUP_ID, SECRET_GROUP_ID } = require("./fixtures.cjs");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { SUPABASE_URL } = require("./env.cjs");
+
+/** Membresías del simulado como al arrancar (el borrado de salir sí tiene efecto). */
+async function resetMemberships() {
+  const res = await fetch(`${SUPABASE_URL}/__test/reset`, { method: "POST" });
+  expect(res.status).toBe(204);
+}
 
 const t = es.groups;
 const named = (template: string, name: string) => template.replace("{name}", name);
@@ -101,6 +109,31 @@ test("salir de un privado avisa de la invitación y vuelve a /groups", async ({ 
   await page.waitForURL(/\/es\/groups$/);
   await expect(page.getByText(named(t.leftNamed, "Club secreto"))).toBeVisible();
   expect(sent).toEqual([{ action: "leave" }]);
+});
+
+test("salir de un privado de verdad: /groups ya no lo lista (sin caché vieja del router)", async ({ page }) => {
+  // Sin simular la API: la ruta borra la fila en el simulado. Se entra en el
+  // grupo desde /groups con navegación de cliente, para que el router tenga
+  // /groups en memoria al volver.
+  await resetMemberships();
+  try {
+    await open(page, "/es/groups");
+    const tab = page.getByRole("button", { name: /Mis grupos/ });
+    await expect(tab).toContainText("3");
+    await page.getByRole("link", { name: /Club secreto/ }).click();
+    await page.waitForURL(new RegExp(`/groups/${SECRET_GROUP_ID}`));
+    await page.getByRole("button", { name: t.leaveGroup, exact: true }).click();
+    const confirm = page.getByRole("group", { name: named(t.leaveConfirmTitle, "Club secreto") });
+    await confirm.getByRole("button", { name: t.leaveGroup }).click();
+
+    await page.waitForURL(/\/es\/groups$/);
+    await expect(page.getByText(named(t.leftNamed, "Club secreto"))).toBeVisible();
+    await expect(page.getByRole("link", { name: /Club secreto/ })).toHaveCount(0);
+    await expect(tab).toContainText("2");
+    await expect(page.getByRole("link", { name: /Club de lectura/ })).toBeVisible();
+  } finally {
+    await resetMemberships();
+  }
 });
 
 test("si salir falla, el error sale en la confirmación y se puede reintentar", async ({ page }) => {
