@@ -13,6 +13,7 @@ const actions = vi.hoisted(() => ({
   sendFriendRequest: vi.fn(),
   respondToFriendRequest: vi.fn(),
   removeFriend: vi.fn(),
+  unblockUser: vi.fn(),
 }))
 const refresh = vi.hoisted(() => vi.fn())
 const apiFetch = vi.hoisted(() => vi.fn())
@@ -328,6 +329,81 @@ describe('SalaFriends (AM1)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'errors.tryAgain' }))
       })
       expect(within(results()).getByRole('link', { name: '@zz_nueva' })).toBeTruthy()
+    })
+  })
+
+  describe('AM4 · bloqueados y Grupos', () => {
+    const BLOCKED = [
+      { id: 'b1', username: 'bruno', avatarColor: 'red', avatarInitials: 'BR' },
+      { id: 'b2', username: 'olga', avatarColor: 'green', avatarInitials: 'OL' },
+    ]
+    const blockedList = () => screen.getByRole('list', { name: 'friends.sala.blockedTitle' })
+
+    it('«Grupos» es un enlace en la cabecera', () => {
+      renderFriends()
+      const link = screen.getByRole('link', { name: 'friends.groups' })
+      expect(link.getAttribute('href')).toBe('/groups')
+      expect(link.closest('header')).toBeTruthy()
+    })
+
+    it('sin nadie bloqueado ni error, no sale la sección', () => {
+      renderFriends()
+      expect(screen.queryByRole('heading', { name: 'friends.sala.blockedTitle' })).toBeNull()
+    })
+
+    it('«Personas bloqueadas»: `h2`, lista con nombre y «Desbloquear a @x»', () => {
+      renderFriends({ blocked: BLOCKED })
+      expect(screen.getByRole('heading', { level: 2, name: 'friends.sala.blockedTitle' })).toBeTruthy()
+      const rows = within(blockedList()).getAllByRole('listitem')
+      expect(rows).toHaveLength(2)
+      expect(within(rows[0]).getByRole('button', { name: 'friends.sala.unblockNamed(bruno)' }).textContent).toBe('moderation.unblock')
+    })
+
+    it('desbloquear: la fila sale, se anuncia y el foco va a la siguiente; con la última, al `h2`, que dice que ya no hay nadie', async () => {
+      actions.unblockUser.mockResolvedValue(undefined)
+      renderFriends({ blocked: BLOCKED })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'friends.sala.unblockNamed(bruno)' }))
+      })
+      expect(actions.unblockUser).toHaveBeenCalledWith('b1')
+      expect(announced('status', 'moderation.unblockedUser(@bruno)')).toBe(true)
+      const olga = screen.getByRole('button', { name: 'friends.sala.unblockNamed(olga)' })
+      await waitFor(() => expect(document.activeElement).toBe(olga))
+      await act(async () => {
+        fireEvent.click(olga)
+      })
+      const heading = screen.getByRole('heading', { level: 2, name: 'friends.sala.blockedTitle' })
+      await waitFor(() => expect(document.activeElement).toBe(heading))
+      expect(screen.getByText('friends.sala.blockedEmpty')).toBeTruthy()
+    })
+
+    it('si falla, la fila se queda, el aviso remite a «Desbloquear» sin «Reintentar», se anuncia y el foco sigue en el botón', async () => {
+      actions.unblockUser.mockRejectedValueOnce(new Error('500')).mockResolvedValueOnce(undefined)
+      renderFriends({ blocked: BLOCKED })
+      const boton = screen.getByRole('button', { name: 'friends.sala.unblockNamed(bruno)' })
+      boton.focus()
+      await act(async () => {
+        fireEvent.click(boton)
+      })
+      const fila = within(blockedList()).getAllByRole('listitem')[0]
+      expect(within(fila).getByText('friends.sala.unblockErrorAgain', { selector: ':not(.sr-only)' })).toBeTruthy()
+      expect(within(fila).getAllByRole('button')).toHaveLength(1)
+      expect(screen.queryByRole('button', { name: 'errors.tryAgain' })).toBeNull()
+      expect(announced('alert', 'friends.sala.unblockErrorAgain')).toBe(true)
+      expect(document.activeElement).toBe(boton)
+      await act(async () => {
+        fireEvent.click(boton)
+      })
+      expect(within(blockedList()).getAllByRole('listitem')).toHaveLength(1)
+      expect(announced('alert', 'friends.sala.unblockErrorAgain')).toBe(false)
+    })
+
+    it('si no se pudieron leer, la sección lo dice con «Reintentar»', () => {
+      renderFriends({ blockedError: true })
+      expect(screen.getByRole('heading', { level: 2, name: 'friends.sala.blockedTitle' })).toBeTruthy()
+      expect(screen.getByText('friends.sala.blockedLoadError')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'errors.tryAgain' }))
+      expect(refresh).toHaveBeenCalled()
     })
   })
 })

@@ -171,7 +171,7 @@ test.describe("con «Sala»", () => {
     await expect(page.getByRole("button", { name: es.friends.unfriend })).toHaveCount(0);
   });
 
-  test("sin relación: «Añadir amigo»; si falla, el aviso con «Reintentar»; al reintentar, «Solicitud enviada» en texto", async ({ page }) => {
+  test("sin relación: «Añadir amigo»; si falla, el aviso remite a «Añadir amigo» (sin «Reintentar») y el foco sigue en él; al reintentar, «Solicitud enviada» en texto", async ({ page }) => {
     let fail = true;
     await page.route("**/api/friends", async (route) => {
       if (route.request().method() === "POST" && fail) {
@@ -181,13 +181,16 @@ test.describe("con «Sala»", () => {
       return route.fallback();
     });
     await openProfile(page, "benevi");
-    await page.getByRole("button", { name: es.friends.addFriend }).click();
+    const add = page.getByRole("button", { name: es.friends.addFriend });
+    await add.click();
     const notice = page.locator('[data-sala-notice="error"]');
-    await expect(notice).toContainText(es.friends.sendError);
-    await expect(page.getByRole("alert").filter({ hasText: es.friends.sendError })).toHaveCount(1);
+    await expect(notice).toContainText(es.friends.sala.sendErrorAgain);
+    await expect(page.getByRole("alert").filter({ hasText: es.friends.sala.sendErrorAgain })).toHaveCount(1);
+    await expect(notice.getByRole("button")).toHaveCount(0);
+    await expect(add).toBeFocused();
     await expectNoBlockingViolations(page, "Error al pedir amistad");
 
-    await notice.getByRole("button", { name: es.errors.tryAgain }).click();
+    await add.click();
     const sent = page.locator(STATE);
     await expect(sent).toHaveText(es.friends.requestSentNotice);
     await expect(sent).toBeFocused();

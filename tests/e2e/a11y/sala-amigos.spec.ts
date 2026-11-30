@@ -17,6 +17,11 @@
  *
  * AM3: «Buscar personas» con etiqueta a la vista; con una letra no se busca;
  * cada resultado con su estado real (sacado de las listas) y su acción.
+ *
+ * AM4: «Personas bloqueadas» llega con la página (servidor), con
+ * «Desbloquear a @x»; `DELETE /api/friends/blocks` se contesta aquí. «Grupos»
+ * es un enlace en la cabecera. El simulado tiene a `bruno_bloqueado`,
+ * bloqueado por quien mira (y a `olga_bloquea`, que le bloquea a él: no sale).
  */
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
@@ -85,13 +90,21 @@ test.describe("con la cookie de prueba", () => {
     await openFriends(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
     const h2 = (await page.locator(`${FRIENDS} h2`).allTextContents()).map((s) => s.trim());
-    expect(h2).toEqual([t.shareProfile, t.sala.searchTitle, t.sala.receivedTitle, t.sala.sentTitle, t.myFriends]);
+    expect(h2).toEqual([
+      t.shareProfile,
+      t.sala.searchTitle,
+      t.sala.receivedTitle,
+      t.sala.sentTitle,
+      t.myFriends,
+      t.sala.blockedTitle,
+    ]);
     expect(await linksIn(page, t.sala.receivedTitle)).toEqual(["@pau_pide"]);
     expect(await linksIn(page, t.sala.sentTitle)).toEqual(["@nora_pide"]);
     // Por orden alfabético (la base las da por fecha).
     expect(await linksIn(page, t.myFriends)).toEqual(["@lucia_lee", "@marta_amiga"]);
+    expect(await linksIn(page, t.sala.blockedTitle)).toEqual(["@bruno_bloqueado"]);
     // El avatar no es enlace: uno por fila.
-    await expect(page.locator(`${FRIENDS} li a`)).toHaveCount(4);
+    await expect(page.locator(`${FRIENDS} li a`)).toHaveCount(5);
     await expectNoBlockingViolations(page, "Amigos con «Sala»");
   });
 
@@ -111,6 +124,8 @@ test.describe("con la cookie de prueba", () => {
       named(t.sala.declineNamed, "pau_pide"),
       named(t.sala.cancelNamed, "nora_pide"),
       named(t.sala.unfriendNamed, "lucia_lee"),
+      named(t.sala.unblockNamed, "bruno_bloqueado"),
+      t.groups,
       es.invite.share,
       t.sala.showQr,
     ]) {
@@ -287,6 +302,69 @@ test.describe("con la cookie de prueba", () => {
       await search(page, "pide");
       await expect(page.getByRole("alert").filter({ hasText: t.searchError })).toHaveCount(1);
       await expect(page.getByRole("button", { name: es.errors.tryAgain })).toBeVisible();
+    });
+  });
+
+  test.describe("AM4 · bloqueados y Grupos", () => {
+    const UNBLOCK = named(t.sala.unblockNamed, "bruno_bloqueado");
+
+    /** Contesta `DELETE /api/friends/blocks` (con `status`) y guarda lo que se envió. */
+    async function fakeBlocksApi(page: Page, status = 200) {
+      const sent: unknown[] = [];
+      await page.route("**/api/friends/blocks", async (route) => {
+        if (route.request().method() !== "DELETE") return route.fallback();
+        sent.push(route.request().postDataJSON());
+        await route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(status === 200 ? { data: null } : { error: "boom" }),
+        });
+      });
+      return sent;
+    }
+
+    test("los bloqueados llegan con la página, sin pedirlos desde el navegador", async ({ page }) => {
+      const pedidos: string[] = [];
+      page.on("request", (r) => {
+        if (r.url().includes("/api/friends/blocks")) pedidos.push(r.url());
+      });
+      const response = await page.goto("/es/friends");
+      expect(await response!.text()).toContain("bruno_bloqueado");
+      await expect(page.getByRole("button", { name: UNBLOCK })).toBeVisible();
+      expect(pedidos).toEqual([]);
+    });
+
+    test("«Grupos» en la cabecera lleva a /groups", async ({ page }) => {
+      await openFriends(page);
+      const link = page.locator(`${FRIENDS} header`).getByRole("link", { name: t.groups });
+      await expect(link).toHaveAttribute("href", "/es/groups");
+    });
+
+    test("desbloquear: sin confirmar, la sección dice que ya no hay nadie, se anuncia y el foco va a su h2", async ({ page }) => {
+      const sent = await fakeBlocksApi(page);
+      await openFriends(page);
+      await page.getByRole("button", { name: UNBLOCK }).click();
+      const heading = page.getByRole("heading", { level: 2, name: t.sala.blockedTitle });
+      await expect(heading).toBeFocused();
+      await expect(page.getByText(t.sala.blockedEmpty)).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "@bruno_bloqueado" })).toHaveCount(1);
+      expect(sent).toHaveLength(1);
+      // axe en la sección: el foco en su h2 desplaza la página y, a 390 px, la barra
+      // fija tapa a medias una fila de más arriba (falso positivo de target-size).
+      await expectNoBlockingViolations(page, "Amigos con «Sala», tras desbloquear", "[data-sala-friends-blocked]");
+    });
+
+    test("si falla desbloquear, la fila se queda, el aviso remite a «Desbloquear» sin «Reintentar» y el foco sigue en el botón", async ({ page }) => {
+      await fakeBlocksApi(page, 500);
+      await openFriends(page);
+      const boton = page.getByRole("button", { name: UNBLOCK });
+      await boton.click();
+      await expect(page.getByRole("alert").filter({ hasText: t.sala.unblockErrorAgain })).toHaveCount(1);
+      const lista = page.getByRole("list", { name: t.sala.blockedTitle });
+      await expect(lista.getByText(t.sala.unblockErrorAgain)).toBeVisible();
+      await expect(lista.getByRole("button")).toHaveCount(1);
+      await expect(boton).toBeFocused();
+      await expectNoBlockingViolations(page, "Amigos con «Sala», error al desbloquear", "[data-sala-friends-blocked]");
     });
   });
 });
