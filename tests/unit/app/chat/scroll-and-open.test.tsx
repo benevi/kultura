@@ -66,6 +66,15 @@ describe('useScrollToBottom (C0c)', () => {
     expect(list.scrollTo).toHaveBeenCalledWith({ top: 2000, behavior: 'auto' })
   })
 
+  it('sin scrollTo (jsdom, navegadores viejos): salta al final sin romper', () => {
+    const { result } = renderHook(() => useScrollToBottom())
+    const { list, bottom } = mountList({ scrollHeight: 2000, scrollTop: 0, clientHeight: 500 })
+    ;(list as unknown as { scrollTo: unknown }).scrollTo = undefined
+    ;(result.current.bottomRef as { current: HTMLDivElement | null }).current = bottom
+    expect(() => result.current.scrollToBottom()).not.toThrow()
+    expect(list.scrollTop).toBe(2000)
+  })
+
   it('isNearBottom: al final sí; leyendo arriba no', () => {
     const { result } = renderHook(() => useScrollToBottom())
     const atEnd = mountList({ scrollHeight: 2000, scrollTop: 1450, clientHeight: 500 })

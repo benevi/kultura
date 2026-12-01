@@ -19,6 +19,11 @@ export function useScrollToBottom() {
     const reduce =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // Sin `scrollTo` (navegadores viejos, jsdom): salto directo al final.
+    if (typeof list.scrollTo !== 'function') {
+      list.scrollTop = list.scrollHeight
+      return
+    }
     list.scrollTo({ top: list.scrollHeight, behavior: reduce ? 'auto' : 'smooth' })
   }, [])
 
