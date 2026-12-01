@@ -185,6 +185,37 @@ function hasBlockWith(other) {
   );
 }
 
+/**
+ * `discover_groups` (fase 8.5 G2): como la función de la base, sobre las
+ * fixtures. Grupos públicos, con su número de miembros y si quien mira (el
+ * usuario de prueba) es miembro; filtra por nombre, pertenencia y tamaño;
+ * ordena por miembros y pagina.
+ */
+function discoverGroups(args) {
+  const q = String(args.p_q ?? "").toLowerCase();
+  const scope = args.p_scope ?? "all";
+  const size = args.p_size ?? "all";
+  const limit = Math.min(Math.max(Number(args.p_limit ?? 50), 1), 50);
+  const offset = Math.max(Number(args.p_offset ?? 0), 0);
+  return (tables.groups ?? [])
+    .filter((g) => g.is_public && (!q || g.name.toLowerCase().includes(q)))
+    .map((g) => {
+      const members = tables.group_members.filter((m) => m.group_id === g.id);
+      const { is_public: _p, ...row } = g;
+      return { ...row, member_count: members.length, is_member: members.some((m) => m.user_id === USER_ID) };
+    })
+    .filter((g) => scope === "all" || (scope === "joined" ? g.is_member : !g.is_member))
+    .filter(
+      (g) =>
+        size === "all" ||
+        (size === "small" && g.member_count >= 1 && g.member_count <= 10) ||
+        (size === "medium" && g.member_count >= 11 && g.member_count <= 50) ||
+        (size === "large" && g.member_count > 50)
+    )
+    .sort((a, b) => b.member_count - a.member_count || a.id.localeCompare(b.id))
+    .slice(offset, offset + limit);
+}
+
 function rest(req, res, url, reqBody) {
   const [, , , name, fn] = url.pathname.split("/"); // /rest/v1/<tabla> | /rest/v1/rpc/<fn>
   const prefer = req.headers.prefer || "";
@@ -202,6 +233,7 @@ function rest(req, res, url, reqBody) {
       can_send_message: () => true,
       deletion_preview: () => ({ groups: [{ name: "Club de cine", successor: null }], lists: [] }),
       has_block_with: () => hasBlockWith(args.p_other),
+      discover_groups: () => discoverGroups(args),
     };
     return send(res, 200, fn in rpc ? rpc[fn]() : null);
   }
