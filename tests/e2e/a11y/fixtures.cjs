@@ -479,6 +479,12 @@ const tables = {
     { ...group, id: OPEN_GROUP_ID, name: "Club de series", description: "Una serie al mes", owner_id: FRIEND_ID },
     { ...group, id: SECRET_GROUP_ID, name: "Club secreto", description: null, owner_id: FRIEND_ID, is_public: false },
   ],
+  // Fase 8.5 G6: en «Club de cine» (del usuario) están vetadas `nora` y `pau`
+  // (expulsadas): las ve en «Vetados» y puede dejarlas volver.
+  group_bans: [
+    { group_id: GROUP_ID, user_id: pau.id, banned_by: USER_ID, created_at: "2026-09-20T10:00:00.000Z" },
+    { group_id: GROUP_ID, user_id: nora.id, banned_by: USER_ID, created_at: "2026-09-10T10:00:00.000Z" },
+  ],
   group_invitations: [
     {
       id: GROUP_INVITATION_ID,

@@ -15,12 +15,15 @@ const http = require("node:http");
 const { tables, user, USER_ID } = require("./fixtures.cjs");
 
 /**
- * Fase 8.5 G0c: salir de un grupo borra la fila de `group_members` (es la
- * única escritura con efecto). Así se ve que /groups pinta la lista nueva
- * tras salir. `POST /__test/reset` deja las membresías como al arrancar: el
- * spec que sale de verdad lo llama antes y después.
+ * Fase 8.5 G0c: salir de un grupo borra la fila de `group_members`. Así se ve
+ * que /groups pinta la lista nueva tras salir. G6: también tienen efecto
+ * editar (`PATCH groups`), borrar el grupo (`DELETE groups`) y quitar un veto
+ * (`DELETE group_bans`). Son las únicas escrituras con efecto. `POST
+ * /__test/reset` deja esas tablas como al arrancar: los specs que escriben de
+ * verdad lo llaman antes y después.
  */
-const initialGroupMembers = tables.group_members.map((r) => ({ ...r }));
+const WRITABLE = ["group_members", "group_bans", "groups"];
+const initial = Object.fromEntries(WRITABLE.map((t) => [t, (tables[t] ?? []).map((r) => ({ ...r }))]));
 const { ACCESS_TOKEN, session } = require("./session.cjs");
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT || 54329);
@@ -243,10 +246,28 @@ function rest(req, res, url, reqBody) {
     return send(res, 200, fn in rpc ? rpc[fn]() : null);
   }
 
-  if (req.method === "DELETE" && name === "group_members") {
+  if ((req.method === "DELETE" || req.method === "PATCH") && WRITABLE.includes(name)) {
     const filters = [...url.searchParams].filter(([key]) => !RESERVED.has(key));
-    tables.group_members = tables.group_members.filter((r) => !filters.every(([key, raw]) => matches(r, key, raw)));
-    return send(res, 204, null);
+    const hit = (r) => filters.every(([key, raw]) => matches(r, key, raw));
+    let changed;
+    if (req.method === "DELETE") {
+      changed = tables[name].filter(hit);
+      tables[name] = tables[name].filter((r) => !hit(r));
+    } else {
+      let patch = {};
+      try {
+        patch = reqBody ? JSON.parse(reqBody) : {};
+      } catch {
+        patch = {};
+      }
+      tables[name] = tables[name].map((r) => (hit(r) ? { ...r, ...patch } : r));
+      changed = tables[name].filter(hit);
+    }
+    if (!prefer.includes("return=representation")) return send(res, 204, null);
+    const select = url.searchParams.get("select") || "*";
+    const out = changed.map((r) => project(r, name, select));
+    if (wantsObject) return out.length === 1 ? send(res, 200, out[0]) : send(res, 406, { code: "PGRST116", message: "not one row" });
+    return send(res, 200, out);
   }
 
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -344,7 +365,7 @@ const server = http.createServer((req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, null);
   if (url.pathname === "/health") return send(res, 200, { ok: true });
   if (url.pathname === "/__test/reset" && req.method === "POST") {
-    tables.group_members = initialGroupMembers.map((r) => ({ ...r }));
+    for (const t of WRITABLE) tables[t] = initial[t].map((r) => ({ ...r }));
     return send(res, 204, null);
   }
   // El cuerpo solo lo usan los argumentos de las RPC (`has_block_with`); el

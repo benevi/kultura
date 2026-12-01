@@ -14,6 +14,8 @@
 // - Acciones: «Invitar amigos» (el dueño, `SalaInviteFriends`), «Unirse» /
 //   «Salir del grupo» (`SalaGroupMembership`) y «Denunciar» (`ReportButton`
 //   de «Sala»), que no ve el dueño.
+// - El dueño, además: «Editar grupo» y «Eliminar grupo» (`SalaGroupManage`,
+//   G6). Lo editado se pinta al momento, sin esperar al servidor.
 //
 // Solo se carga con `next/dynamic` (`SalaGroupDetailLazy`).
 // ============================================================
@@ -21,12 +23,13 @@
 import '@/styles/sala/tokens.css'
 import '@/styles/sala/fonts.css'
 
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils/index'
 import { readableTextOn } from '@/lib/design/color'
 import { ReportButton } from '@/components/social/ReportButton'
 import { SalaGroupIcon } from './SalaGroupIcon'
+import { SalaGroupManage } from './SalaGroupManage'
 import { SalaGroupMembership } from './SalaGroupMembership'
 import { SalaInviteFriends } from './SalaInviteFriends'
 
@@ -60,9 +63,13 @@ export interface SalaGroupDetailProps {
   children?: ReactNode
 }
 
-export function SalaGroupDetail({ group, memberCount, isMember, isOwner, canJoin, children }: SalaGroupDetailProps) {
+export function SalaGroupDetail({ group: fromServer, memberCount, isMember, isOwner, canJoin, children }: SalaGroupDetailProps) {
   const t = useTranslations('groups')
   const tc = useTranslations('common')
+  // Lo que se acaba de guardar en «Editar grupo» (G6), hasta que el servidor
+  // vuelva a pintar la página con ello.
+  const [group, setGroup] = useState(fromServer)
+  useEffect(() => setGroup(fromServer), [fromServer])
   const band = groupBand(group.coverColor)
 
   return (
@@ -101,6 +108,20 @@ export function SalaGroupDetail({ group, memberCount, isMember, isOwner, canJoin
           </div>
           <div data-sala-group-actions="" className="flex shrink-0 flex-wrap items-start gap-3 md:justify-end">
             {isOwner ? <SalaInviteFriends groupId={group.id} /> : null}
+            {isOwner ? (
+              <SalaGroupManage
+                group={group}
+                onSaved={(saved) =>
+                  setGroup((prev) => ({
+                    ...prev,
+                    name: saved.name,
+                    description: saved.description,
+                    icon: saved.icon,
+                    isPublic: saved.isPublic,
+                  }))
+                }
+              />
+            ) : null}
             {canJoin && !isOwner ? (
               <SalaGroupMembership groupId={group.id} groupName={group.name} isMember={isMember} isPublic={group.isPublic} />
             ) : null}

@@ -21,6 +21,7 @@ import {
   getInvitableFriends,
   getMemberRole,
   getUserGroups,
+  GROUP_COLUMNS,
   GROUP_FEED_PAGE,
   groupFeedCursor,
   mapGroup,
@@ -90,6 +91,95 @@ export async function createGroup(userId: string, input: GroupCreateInput): Prom
     return failure('internal', { message: 'Failed to create group' })
   }
   return success(mapGroup({ ...group, memberRole: 'owner' }))
+}
+
+/** El grupo, si existe y quien pide es su dueño. */
+async function ownedGroup(groupId: string, userId: string): Promise<ServiceResult<Group>> {
+  const found = await guarded('load group', () => getGroupById(groupId))
+  if (!found.ok) return found
+  if (!found.value) return failure('not_found', { message: 'Group not found' })
+  if (found.value.ownerId !== userId) return failure('forbidden', { message: 'Owner only' })
+  return success(found.value)
+}
+
+export interface GroupUpdateInput {
+  name: string
+  description: string
+  is_public: boolean
+  icon: string | null
+}
+
+/**
+ * Edita el grupo (fase 8.5 G6): nombre, descripción (vacía = sin
+ * descripción), visibilidad e icono (null = la inicial). Solo el dueño
+ * (también lo exige la política «Owners can update groups»).
+ */
+export async function updateGroup(
+  supabase: SupabaseClient,
+  userId: string,
+  groupId: string,
+  input: GroupUpdateInput
+): Promise<ServiceResult<Group>> {
+  const owned = await ownedGroup(groupId, userId)
+  if (!owned.ok) return owned
+
+  const { data, error } = await supabase
+    .from('groups')
+    .update({ name: input.name, description: input.description || null, is_public: input.is_public, icon: input.icon })
+    .eq('id', groupId)
+    .select(GROUP_COLUMNS)
+    .maybeSingle()
+  if (error) {
+    log.error('group update failed', { code: error.code, message: error.message })
+    return failure('internal', { message: 'Failed to update group' })
+  }
+  if (!data) return failure('forbidden', { message: 'Owner only' })
+  return success(mapGroup({ ...(data as unknown as Parameters<typeof mapGroup>[0]), memberRole: 'owner' }))
+}
+
+/**
+ * Borra el grupo (fase 8.5 G6). Solo el dueño (política «Owners can delete
+ * groups»); miembros, publicaciones, invitaciones y vetos se van en cascada.
+ */
+export async function deleteGroup(supabase: SupabaseClient, userId: string, groupId: string): Promise<ServiceResult<null>> {
+  const owned = await ownedGroup(groupId, userId)
+  if (!owned.ok) return owned
+
+  const { data, error } = await supabase.from('groups').delete().eq('id', groupId).select('id')
+  if (error) {
+    log.error('group delete failed', { code: error.code, message: error.message })
+    return failure('internal', { message: 'Failed to delete group' })
+  }
+  if ((data ?? []).length === 0) return failure('forbidden', { message: 'Owner only' })
+  return success(null)
+}
+
+/**
+ * Quita el veto de alguien (fase 8.5 G6, «Permitir volver»): podrá volver a
+ * entrar solo en un grupo público o aceptar una invitación. Solo el dueño
+ * (política `group_bans_delete_owner`). Sin veto, 404.
+ */
+export async function liftBan(
+  supabase: SupabaseClient,
+  userId: string,
+  groupId: string,
+  targetId: string
+): Promise<ServiceResult<null>> {
+  const owned = await ownedGroup(groupId, userId)
+  if (!owned.ok) return owned
+
+  const { data, error } = await supabase
+    .from('group_bans')
+    .delete()
+    .eq('group_id', groupId)
+    .eq('user_id', targetId)
+    .select('user_id')
+  if (error) {
+    log.error('group unban failed', { code: error.code, message: error.message })
+    return failure('internal', { message: 'Failed to lift ban' })
+  }
+  if ((data ?? []).length === 0) return failure('not_found', { message: GROUP_ERRORS.notBanned })
+  return success(null)
 }
 
 /** Pestaña «Descubrir». */

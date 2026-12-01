@@ -18,4 +18,6 @@ export const GROUP_ERRORS = {
   cannotRemoveSelf: 'cannot_remove_self',
   cannotRemoveOwner: 'cannot_remove_owner',
   notAMember: 'not_a_member',
+  /** Quitar un veto que no existe (G6). */
+  notBanned: 'not_banned',
 } as const

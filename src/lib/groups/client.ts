@@ -66,6 +66,28 @@ export function createGroup(body: GroupCreateBody): Promise<GroupSummary> {
   return apiFetch('/api/groups', { method: 'POST', json: body })
 }
 
+export interface GroupUpdateBody {
+  name: string
+  description: string
+  is_public: boolean
+  icon: string | null
+}
+
+/** Edita el grupo (G6, el dueño): vuelve el grupo editado. */
+export function updateGroup(groupId: string, body: GroupUpdateBody): Promise<GroupSummary> {
+  return apiFetch(group(groupId), { method: 'PATCH', json: body })
+}
+
+/** Borra el grupo (G6, el dueño). */
+export async function deleteGroup(groupId: string): Promise<void> {
+  await apiFetch(group(groupId), { method: 'DELETE' })
+}
+
+/** Quita el veto de alguien (G6, el dueño): podrá volver a entrar. */
+export async function liftGroupBan(groupId: string, userId: string): Promise<void> {
+  await apiFetch(`${group(groupId)}/bans/${encodeURIComponent(userId)}`, { method: 'DELETE' })
+}
+
 /** `signal`: para cancelar una búsqueda vieja cuando llega otra (fase 8.5 G2, B9). */
 export function discoverGroups(query: DiscoverQuery, opts: { signal?: AbortSignal } = {}): Promise<DiscoverGroupCard[]> {
   const params = new URLSearchParams()

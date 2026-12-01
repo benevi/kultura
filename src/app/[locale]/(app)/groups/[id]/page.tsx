@@ -14,7 +14,7 @@ import { JoinGroupButton } from './JoinGroupButton'
 import { InviteButton } from './InviteButton'
 import { MemberRemoveButton } from './MemberRemoveButton'
 import { ReportButton } from '@/components/social/ReportButton'
-import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts, getGroupMemberCount, groupFeedCursor, GROUP_MEMBERS_PAGE } from '@/lib/social/groups'
+import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts, getGroupMemberCount, groupFeedCursor, GROUP_MEMBERS_PAGE, getGroupBans } from '@/lib/social/groups'
 import { uuidSchema } from '@/lib/api/contracts/common'
 import { groupViewFor } from '@/lib/groups/blocks'
 import type { Metadata } from 'next'
@@ -23,6 +23,7 @@ import { salaGruposEnabled } from '@/lib/flags/sala'
 import { SalaGroupDetailLazy } from '@/components/groups/sala/SalaGroupDetailLazy'
 import { SalaGroupFeedLazy } from '@/components/groups/sala/SalaGroupFeedLazy'
 import { SalaGroupMembersLazy } from '@/components/groups/sala/SalaGroupMembersLazy'
+import { SalaGroupBansLazy } from '@/components/groups/sala/SalaGroupBansLazy'
 
 interface Props {
   params: Promise<{ locale: string; id: string }>
@@ -69,6 +70,9 @@ export default async function GroupPage({ params }: Props) {
 
   const isMember = memberRole !== null
   const isOwner = group.ownerId === user.id
+
+  // «Vetados» (G6): solo el dueño, con «Sala». Si la lectura falla, null (aviso).
+  const bans = sala && isOwner ? await getGroupBans(id).catch(() => null) : null
 
   // G0d: con bloqueo en cualquier sentido, ni sus publicaciones ni su nombre
   // (el dueño sí ve a todos en «Miembros»). El número cuenta a todos.
@@ -117,8 +121,10 @@ export default async function GroupPage({ params }: Props) {
         )}
       </div>
 
-      {/* Members sidebar. Con «Sala», el de G5: a quien no es miembro, solo el número (Q5). */}
+      {/* Members sidebar. Con «Sala», el de G5: a quien no es miembro, solo el número (Q5);
+          el dueño, debajo, «Vetados» (G6). */}
       {sala ? (
+        <div className="flex flex-col gap-10">
         <SalaGroupMembersLazy
           key={id}
           groupId={id}
@@ -144,6 +150,19 @@ export default async function GroupPage({ params }: Props) {
           isMember={isMember}
           isOwner={isOwner}
         />
+        {isOwner ? (
+          <SalaGroupBansLazy
+            key={`${id}-bans`}
+            groupId={id}
+            initialBans={bans?.map((b) => ({
+              userId: b.userId,
+              username: b.username,
+              avatarColor: b.avatarColor,
+              avatarInitials: b.avatarInitials,
+            })) ?? null}
+          />
+        ) : null}
+        </div>
       ) : (
       <div className="flex flex-col gap-3">
         <h2 className="font-display text-lg font-bold text-text-primary">{tG('members')}</h2>
