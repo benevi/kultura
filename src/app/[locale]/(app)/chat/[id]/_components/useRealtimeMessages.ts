@@ -7,6 +7,8 @@ interface Options {
   currentUserId: string
   setMessages: Dispatch<SetStateAction<Message[]>>
   scrollToBottom: () => void
+  /** C0c: si quien lee está arriba, un mensaje nuevo no le baja al final. */
+  isNearBottom: () => boolean
   markConversationRead: (conversationId: string) => void
 }
 
@@ -16,6 +18,7 @@ export function useRealtimeMessages({
   currentUserId,
   setMessages,
   scrollToBottom,
+  isNearBottom,
   markConversationRead,
 }: Options) {
   useEffect(() => {
@@ -45,8 +48,11 @@ export function useRealtimeMessages({
           }
           // Sin duplicar el añadido al enviar; el eco propio reemplaza al
           // temporal si llega antes que la respuesta del POST.
+          // Se mira antes de añadirlo: con el mensaje ya pintado, la lista
+          // estaría «lejos» del final aunque estuvieras abajo del todo.
+          const follow = isNearBottom()
           setMessages(prev => mergeIncoming(prev, fullMsg, currentUserId))
-          setTimeout(scrollToBottom, 50)
+          if (follow) setTimeout(scrollToBottom, 50)
           // E96: mensaje ajeno recibido con el chat abierto → marcar leído
           // para que no cuente en el badge global de no-leídos.
           if (fullMsg.sender_id !== currentUserId) {
@@ -57,5 +63,5 @@ export function useRealtimeMessages({
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }
-  }, [conversationId, scrollToBottom, currentUserId, markConversationRead, setMessages])
+  }, [conversationId, scrollToBottom, isNearBottom, currentUserId, markConversationRead, setMessages])
 }

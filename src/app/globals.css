@@ -8,6 +8,16 @@
   --bottom-nav-clear: 4rem;
 }
 
+/* Alto de la cabecera con sesión (56 px + 1 de borde; la de «Sala», 64 px):
+   la conversación del chat ocupa la pantalla menos la cabecera (fase 8.5
+   C0c). Solo CSS, como la de arriba. */
+:root {
+  --app-header-h: 57px;
+}
+:root:has([data-sala-header]) {
+  --app-header-h: 64px;
+}
+
 :root {
   /* ─── KULTURA Design System — modo oscuro (canónico) ───
      Tokens OKLCH tomados literalmente del canvas de diseño F0 v2

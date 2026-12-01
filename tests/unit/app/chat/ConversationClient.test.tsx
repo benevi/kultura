@@ -89,6 +89,8 @@ describe('ConversationClient — marcado de leído (E96)', () => {
     vi.clearAllMocks()
     capturedHandler = null
     Element.prototype.scrollIntoView = vi.fn()
+    // C0c: se desplaza la lista (scrollTo), nunca la ventana (scrollIntoView).
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
     mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: { messages: [], hasMore: false, currentUserId: 'me' } }) })
     vi.stubGlobal('fetch', mockFetch)
   })
@@ -129,11 +131,47 @@ describe('ConversationClient — marcado de leído (E96)', () => {
   })
 })
 
+describe('ConversationClient — mensajes nuevos y lectura (C0c)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    capturedHandler = null
+    Element.prototype.scrollIntoView = vi.fn()
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: { messages: [], hasMore: false, currentUserId: 'me' } }) })
+    vi.stubGlobal('fetch', mockFetch)
+  })
+
+  it('un mensaje recibido no baja al final a quien está leyendo arriba', async () => {
+    renderConversation()
+    await waitFor(() => expect(mockMarkConversationRead).toHaveBeenCalledTimes(1))
+    // La carga baja al final una vez (a los 50 ms); después se lee arriba.
+    await waitFor(() => expect(Element.prototype.scrollTo).toHaveBeenCalled())
+    const log = screen.getByRole('log')
+    Object.defineProperty(log, 'scrollHeight', { value: 3000, configurable: true })
+    Object.defineProperty(log, 'clientHeight', { value: 500, configurable: true })
+    log.scrollTop = 200
+    ;(Element.prototype.scrollTo as unknown as ReturnType<typeof vi.fn>).mockClear()
+
+    await act(async () => {
+      await capturedHandler!({
+        new: { id: 'msg-9', content: 'nuevo', sender_id: 'other-user', created_at: '2026-07-16T10:00:00Z' },
+      })
+      await new Promise((r) => setTimeout(r, 80))
+    })
+
+    expect(screen.getByText('nuevo')).toBeInTheDocument()
+    expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+  })
+})
+
 describe('ConversationClient — accesibilidad (ACC-11, ACC-19)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     capturedHandler = null
     Element.prototype.scrollIntoView = vi.fn()
+    // C0c: se desplaza la lista (scrollTo), nunca la ventana (scrollIntoView).
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
     mockFetch.mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -178,8 +216,8 @@ describe('ConversationClient — accesibilidad (ACC-11, ACC-19)', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia
     try {
       renderConversation()
-      await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled())
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto' })
+      await waitFor(() => expect(Element.prototype.scrollTo).toHaveBeenCalled())
+      expect(Element.prototype.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }))
     } finally {
       window.matchMedia = original
     }

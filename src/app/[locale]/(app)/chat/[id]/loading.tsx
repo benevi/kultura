@@ -16,7 +16,7 @@ export default async function ConversationLoading() {
       <p role="status" className="sr-only">{t('openingConversation')}</p>
       <div
         aria-hidden="true"
-        className="flex flex-col h-[calc(100dvh-56px-4rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-56px)] motion-safe:animate-pulse"
+        className="flex flex-col h-[calc(100dvh-var(--app-header-h)-4rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-var(--app-header-h))] motion-safe:animate-pulse"
       >
         <div className="flex items-center gap-3 border-b border-surface-border bg-surface-default px-4 py-3">
           <div className="-ml-2 h-11 w-11 flex-shrink-0 rounded-full" />

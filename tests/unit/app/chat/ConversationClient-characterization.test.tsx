@@ -138,6 +138,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', mockFetch)
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { cb(0); return 0 })
   Element.prototype.scrollIntoView = vi.fn()
+  // C0c: se desplaza la lista (scrollTo), nunca la ventana (scrollIntoView).
+  Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -267,9 +269,9 @@ describe('ConversationClient: realtime (caracterización)', () => {
       routeFetch({ 'GET /api/chat/conv-1': () => page(MSGS) })
       renderConv()
       await screen.findByText('hola')
-      await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto' }))
+      await waitFor(() => expect(Element.prototype.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' })))
       expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
-      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalledWith({ behavior: 'smooth' })
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }))
     } finally {
       window.matchMedia = original
     }
@@ -279,13 +281,13 @@ describe('ConversationClient: realtime (caracterización)', () => {
     routeFetch({ 'GET /api/chat/conv-1': () => page([]) })
     renderConv()
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledTimes(1))
-    ;(Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>).mockClear()
+    ;(Element.prototype.scrollTo as unknown as ReturnType<typeof vi.fn>).mockClear()
     const msg = { id: 'r-1', content: 'nuevo', sender_id: 'other-user', created_at: '2026-11-01T11:00:00Z' }
     await act(async () => { await rt.handler!({ new: msg }) })
     expect(rt.lookups).toEqual(['users|username, avatar_color, avatar_initials|id=other-user'])
     expect(screen.getByText('nuevo')).toBeInTheDocument()
     expect(screen.getByText('troll', { selector: 'span' })).toBeInTheDocument()
-    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' }))
+    await waitFor(() => expect(Element.prototype.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' })))
     await act(async () => { await rt.handler!({ new: msg }) })
     expect(screen.getAllByText('nuevo')).toHaveLength(1)
   })
