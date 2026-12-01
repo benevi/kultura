@@ -15,7 +15,7 @@ const refresh = vi.hoisted(() => vi.fn())
 vi.mock('@/i18n/navigation', async () => {
   const React = await import('react')
   return {
-    Link: React.forwardRef<HTMLAnchorElement, { href: string; children: React.ReactNode } & Record<string, unknown>>(
+    Link: React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }>(
       function Link({ href, children, ...rest }, ref) {
         return (
           <a ref={ref} href={href} {...rest}>
