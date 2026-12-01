@@ -34,8 +34,8 @@ vi.mock('next-intl', () => ({
 }))
 vi.mock('@/lib/groups/client', () => client)
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) }))
-vi.mock('@/app/[locale]/(app)/groups/DiscoverGroupsClient', () => ({
-  DiscoverGroupsClient: () => <div data-testid="discover-today" />,
+vi.mock('@/components/groups/sala/SalaDiscoverGroups', () => ({
+  SalaDiscoverGroups: ({ headingId }: { headingId: string }) => <div data-testid="discover-sala" data-heading={headingId} />,
 }))
 
 import { ApiError } from '@/lib/api/client'
@@ -81,11 +81,12 @@ describe('SalaGroups (G1): armazón', () => {
     ])
   })
 
-  it('vista Descubrir: la búsqueda de hoy, sin «Mis grupos» ni invitaciones', async () => {
+  it('vista Descubrir: la búsqueda en «Sala» con el `h2` como nombre, sin «Mis grupos» ni invitaciones', async () => {
     renderGroups({ view: 'discover' })
     const nav = screen.getByRole('navigation', { name: 'groups.sala.viewsNav' })
     expect(within(nav).getByRole('link', { name: 'groups.discoverTab' }).getAttribute('aria-current')).toBe('page')
-    expect(await screen.findByTestId('discover-today')).toBeTruthy()
+    const discover = await screen.findByTestId('discover-sala')
+    expect(document.getElementById(discover.dataset.heading!)?.textContent).toBe('groups.sala.discoverTitle')
     expect(screen.queryByRole('list', { name: 'groups.myGroupsTab' })).toBeNull()
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('groups.sala.discoverTitle')
   })

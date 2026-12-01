@@ -6,7 +6,9 @@ Revisado el 15-11-2026 con los fallos del CI desde el 7-11 (`gh run list --workf
 
 ## En cuarentena
 
-Ninguno.
+| Test | Fallo | Motivo | Plan |
+| --- | --- | --- | --- |
+| `tests/e2e/cuj/grupos.spec.ts:9` · crear, invitar, aceptar y publicar | En Avisos de B no sale «te invitó al grupo» (1-12, CI de #354, una vez). La campana marca 1 sin leer y la lista dice «Sin notificaciones». No se salta | #354 no toca invitar ni Avisos (solo cliente de Descubrir con la bandera). El rastro del CI: el `POST` de la invitación acabó (201) antes del `GET /es/notifications`, y la cuenta de no leídos de la misma respuesta ya la veía. La lista la quitó el filtro de G0d (`blockedAmong`): ante un error de `has_block_with`, cuenta como bloqueo y no lo registra. En local con la rama de #354: 5 de 5 solo el archivo y 3 de 3 con toda la red CUJ (15 pasadas del test, 0 fallos) | Antes del 15-12-2026, en su propio PR: `hasBlockWith` registra el error (código, sin datos) y reintenta una vez antes de dar el bloqueo por bueno; test unitario del reintento. |
 
 ## Arreglados
 

@@ -66,14 +66,15 @@ export function createGroup(body: GroupCreateBody): Promise<GroupSummary> {
   return apiFetch('/api/groups', { method: 'POST', json: body })
 }
 
-export function discoverGroups(query: DiscoverQuery): Promise<DiscoverGroupCard[]> {
+/** `signal`: para cancelar una búsqueda vieja cuando llega otra (fase 8.5 G2, B9). */
+export function discoverGroups(query: DiscoverQuery, opts: { signal?: AbortSignal } = {}): Promise<DiscoverGroupCard[]> {
   const params = new URLSearchParams()
   if (query.q) params.set('q', query.q)
   params.set('scope', query.scope)
   params.set('size', query.size)
   params.set('limit', String(query.limit))
   params.set('offset', String(query.offset))
-  return apiFetch(`/api/groups/discover?${params.toString()}`)
+  return apiFetch(`/api/groups/discover?${params.toString()}`, { signal: opts.signal })
 }
 
 /** Entra en el grupo o sale de él. Explícito: repetirlo no deshace nada. */

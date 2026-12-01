@@ -218,7 +218,7 @@ test.describe("con la cookie de prueba", () => {
     await expect(page.getByRole("list", { name: t.myGroupsTab }).getByRole("link", { name: "Club nuevo" })).toBeFocused();
   });
 
-  test("Descubrir: la vista en la URL, marcada, con la búsqueda de hoy", async ({ page }) => {
+  test("Descubrir: la vista en la URL, marcada, con su búsqueda (G2: sala-grupos-descubrir)", async ({ page }) => {
     await openGroups(page, "/es/groups?ver=descubrir");
     const nav = page.getByRole("navigation", { name: t.sala.viewsNav });
     await expect(nav.getByRole("link", { name: t.discoverTab })).toHaveAttribute("aria-current", "page");

@@ -21,8 +21,8 @@
 //   `SalaBlockState` con «Crear grupo» dentro.
 // - **Crear grupo** abre `SalaCreateGroupDialog` (se descarga al pulsar). Al
 //   crear, el grupo entra en su sitio, se anuncia y el foco va a su enlace.
-// - **Descubrir**: en G1, la búsqueda de hoy (`DiscoverGroupsClient`) bajo
-//   este armazón; G2 la pasa a «Sala».
+// - **Descubrir** (G2): `SalaDiscoverGroups`, la búsqueda en «Sala» (se
+//   descarga al abrir la vista).
 //
 // Solo se carga con `next/dynamic` (`SalaGroupsLazy`): con la bandera apagada
 // Grupos no descarga su código ni sus hojas.
@@ -56,9 +56,7 @@ const SalaCreateGroupDialog = dynamic(
   () => import('./SalaCreateGroupDialog').then((m) => m.SalaCreateGroupDialog),
   { ssr: false }
 )
-const DiscoverGroupsClient = dynamic(() =>
-  import('@/app/[locale]/(app)/groups/DiscoverGroupsClient').then((m) => m.DiscoverGroupsClient)
-)
+const SalaDiscoverGroups = dynamic(() => import('./SalaDiscoverGroups').then((m) => m.SalaDiscoverGroups))
 
 export type SalaGroupsView = 'mine' | 'discover'
 
@@ -261,7 +259,7 @@ export function SalaGroups({ view, groups: initialGroups, invitations: initialIn
           <h2 id={ids.discover} className="sr-only">
             {t('sala.discoverTitle')}
           </h2>
-          <DiscoverGroupsClient />
+          <SalaDiscoverGroups headingId={ids.discover} />
         </section>
       ) : (
         <div className="flex flex-col gap-10">

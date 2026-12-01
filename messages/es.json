@@ -1109,7 +1109,16 @@
       "nameTooShort": "Al menos 2 letras.",
       "publicHint": "Sale en Descubrir y cualquiera puede unirse.",
       "creating": "Creando grupo…",
-      "created": "Grupo creado: {name}."
+      "created": "Grupo creado: {name}.",
+      "searchLabel": "Buscar grupos",
+      "searching": "Buscando…",
+      "resultsCount": "{count, plural, one {# grupo} other {# grupos}}",
+      "resultsMore": "{count, plural, one {# grupo} other {# grupos}} (hay más)",
+      "noResultsQuery": "Ningún grupo con ese nombre.",
+      "noResults": "Ningún grupo con estos filtros.",
+      "discoverError": "No hemos podido buscar grupos.",
+      "loadingMore": "Cargando más grupos…",
+      "memberNote": "ya eres miembro"
     }
   },
   "chat": {

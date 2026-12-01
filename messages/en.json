@@ -1109,7 +1109,16 @@
       "nameTooShort": "At least 2 letters.",
       "publicHint": "It shows up in Discover and anyone can join.",
       "creating": "Creating group…",
-      "created": "Group created: {name}."
+      "created": "Group created: {name}.",
+      "searchLabel": "Search groups",
+      "searching": "Searching…",
+      "resultsCount": "{count, plural, one {# group} other {# groups}}",
+      "resultsMore": "{count, plural, one {# group} other {# groups}} (more available)",
+      "noResultsQuery": "No group with that name.",
+      "noResults": "No group with these filters.",
+      "discoverError": "We couldn't search for groups.",
+      "loadingMore": "Loading more groups…",
+      "memberNote": "you're a member"
     }
   },
   "chat": {
