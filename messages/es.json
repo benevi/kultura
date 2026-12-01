@@ -1118,7 +1118,16 @@
       "noResults": "Ningún grupo con estos filtros.",
       "discoverError": "No hemos podido buscar grupos.",
       "loadingMore": "Cargando más grupos…",
-      "memberNote": "ya eres miembro"
+      "memberNote": "ya eres miembro",
+      "privateGroup": "Grupo privado",
+      "inviteNamed": "Invitar a @{username}",
+      "invitedNamed": "Invitación enviada a @{username}.",
+      "inviteAlreadyMember": "@{username} ya es miembro del grupo.",
+      "inviteAlreadyPending": "@{username} ya tiene una invitación pendiente.",
+      "inviteNotFriends": "Solo puedes invitar a amigos, y @{username} ya no lo es.",
+      "inviteRowError": "No hemos podido invitar a @{username}. Reintenta.",
+      "inviteNoneLeft": "No quedan amigos por invitar.",
+      "inviteLoadError": "No hemos podido cargar tus amigos."
     }
   },
   "chat": {

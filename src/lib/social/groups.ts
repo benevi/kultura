@@ -311,6 +311,22 @@ export async function getGroupById(groupId: string): Promise<Group | null> {
 }
 
 /**
+ * Cuántos miembros tiene el grupo (fase 8.5 G3, B6): un `count` en la base,
+ * no la longitud de la lista (que llega cortada a 20). Cuenta a todos, también
+ * a quien quien mira tiene bloqueado (`lib/groups/blocks.ts`). `null` si falla:
+ * la página cae al número de la lista cargada.
+ */
+export async function getGroupMemberCount(groupId: string): Promise<number | null> {
+  const supabase = await createClient()
+  const { count, error } = await supabase
+    .from('group_members')
+    .select('user_id', { count: 'exact', head: true })
+    .eq('group_id', groupId)
+  if (error || count === null) return null
+  return count
+}
+
+/**
  * Miembros de un grupo con info de perfil. Máximo 20, ordenados por join date.
  */
 export async function getGroupMembers(groupId: string, limit = 20): Promise<GroupMember[]> {

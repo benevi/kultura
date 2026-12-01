@@ -29,6 +29,10 @@ async function resetMemberships() {
 const t = es.groups;
 const named = (template: string, name: string) => template.replace("{name}", name);
 
+/** La confirmación de salir: en línea hoy; con `SALA_GRUPOS=1`, la de «Sala» (`SalaConfirmDialog`). */
+const leaveConfirm = (page: Page, name: string) =>
+  page.getByRole(process.env.SALA_GRUPOS === "1" ? "alertdialog" : "group", { name: named(t.leaveConfirmTitle, name) });
+
 /** Contesta `POST /join` y guarda los cuerpos enviados. */
 async function fakeJoinApi(page: Page, groupId: string, status = 200, payload: unknown = { data: { joined: false } }) {
   const sent: unknown[] = [];
@@ -72,7 +76,7 @@ test("«Salir del grupo» pide confirmación; Cancelar devuelve el foco sin llam
   await leave.focus();
   await page.keyboard.press("Enter");
 
-  const confirm = page.getByRole("group", { name: named(t.leaveConfirmTitle, "Club de lectura") });
+  const confirm = leaveConfirm(page, "Club de lectura");
   await expect(confirm).toContainText(t.leaveConfirmBodyPublic);
   await expect(confirm.getByRole("button", { name: t.leaveCancel })).toBeFocused();
   await expectNoBlockingViolations(page, "Confirmar salir de un grupo público");
@@ -88,7 +92,7 @@ test("salir de un público: action=leave, lo anuncia y se queda en la página", 
   const sent = await fakeJoinApi(page, MEMBER_GROUP_ID);
   await open(page, `/es/groups/${MEMBER_GROUP_ID}`);
   await page.getByRole("button", { name: t.leaveGroup, exact: true }).click();
-  const confirm = page.getByRole("group", { name: named(t.leaveConfirmTitle, "Club de lectura") });
+  const confirm = leaveConfirm(page, "Club de lectura");
   await confirm.getByRole("button", { name: t.leaveGroup }).click();
 
   await expect(page.getByRole("status").filter({ hasText: named(t.leftNamed, "Club de lectura") })).toBeAttached();
@@ -101,7 +105,7 @@ test("salir de un privado avisa de la invitación y vuelve a /groups", async ({ 
   const sent = await fakeJoinApi(page, SECRET_GROUP_ID);
   await open(page, `/es/groups/${SECRET_GROUP_ID}`);
   await page.getByRole("button", { name: t.leaveGroup, exact: true }).click();
-  const confirm = page.getByRole("group", { name: named(t.leaveConfirmTitle, "Club secreto") });
+  const confirm = leaveConfirm(page, "Club secreto");
   await expect(confirm).toContainText(t.leaveConfirmBodyPrivate);
   await expectNoHorizontalScroll(page, info.project.use.viewport!.width);
   await confirm.getByRole("button", { name: t.leaveGroup }).click();
@@ -112,6 +116,7 @@ test("salir de un privado avisa de la invitación y vuelve a /groups", async ({ 
 });
 
 test("salir de un privado de verdad: /groups ya no lo lista (sin caché vieja del router)", async ({ page }) => {
+  test.skip(process.env.SALA_GRUPOS === "1", "mira la lista de /groups de hoy; con «Sala» lo cubre sala-grupo-detalle.spec.ts");
   // Sin simular la API: la ruta borra la fila en el simulado. Se entra en el
   // grupo desde /groups con navegación de cliente, para que el router tenga
   // /groups en memoria al volver.
@@ -123,7 +128,7 @@ test("salir de un privado de verdad: /groups ya no lo lista (sin caché vieja de
     await page.getByRole("link", { name: /Club secreto/ }).click();
     await page.waitForURL(new RegExp(`/groups/${SECRET_GROUP_ID}`));
     await page.getByRole("button", { name: t.leaveGroup, exact: true }).click();
-    const confirm = page.getByRole("group", { name: named(t.leaveConfirmTitle, "Club secreto") });
+    const confirm = leaveConfirm(page, "Club secreto");
     await confirm.getByRole("button", { name: t.leaveGroup }).click();
 
     await page.waitForURL(/\/es\/groups$/);
@@ -140,7 +145,7 @@ test("si salir falla, el error sale en la confirmación y se puede reintentar", 
   await fakeJoinApi(page, MEMBER_GROUP_ID, 500, { error: { code: "internal" } });
   await open(page, `/es/groups/${MEMBER_GROUP_ID}`);
   await page.getByRole("button", { name: t.leaveGroup, exact: true }).click();
-  const confirm = page.getByRole("group", { name: named(t.leaveConfirmTitle, "Club de lectura") });
+  const confirm = leaveConfirm(page, "Club de lectura");
   const confirmLeave = confirm.getByRole("button", { name: t.leaveGroup });
   await confirmLeave.click();
   await expect(confirm.getByRole("alert")).toHaveText(t.leaveGroupError);
