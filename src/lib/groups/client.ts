@@ -119,6 +119,23 @@ export async function deleteGroupPost(groupId: string, postId: string): Promise<
   await apiFetch(`${group(groupId)}/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' })
 }
 
+export interface GroupMemberSummary {
+  userId: string
+  username: string
+  avatarColor: string | null
+  avatarInitials: string | null
+  role: 'owner' | 'member'
+}
+
+/** «Ver todos» (G5): una página de miembros y el `offset` siguiente (null si no hay más). */
+export function fetchGroupMembers(
+  groupId: string,
+  offset: number,
+  limit: number
+): Promise<{ members: GroupMemberSummary[]; nextOffset: number | null }> {
+  return apiFetch(`${group(groupId)}/members?offset=${offset}&limit=${limit}`)
+}
+
 /** El dueño expulsa a un miembro (F-11). */
 export async function removeGroupMember(groupId: string, userId: string): Promise<void> {
   await apiFetch(`${group(groupId)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' })

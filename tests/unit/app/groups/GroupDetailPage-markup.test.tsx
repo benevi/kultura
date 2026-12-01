@@ -50,10 +50,11 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/social/groups', async (importOriginal) => ({
   GROUP_FEED_PAGE: 50,
+  GROUP_MEMBERS_PAGE: 20,
   groupFeedCursor: (await importOriginal<typeof import('@/lib/social/groups')>()).groupFeedCursor,
   getGroupById: vi.fn(async () => state.s.group),
   getMemberRole: vi.fn(async () => state.s.role),
-  getGroupMembers: vi.fn(async () => state.s.members),
+  getGroupMembers: vi.fn(async (_id: string, limit: number) => state.s.members.slice(0, limit)),
   getGroupPosts: vi.fn(async () => state.s.posts),
   getGroupMemberCount: vi.fn(async () => state.s.count),
 }))
@@ -80,6 +81,7 @@ vi.mock('@/components/groups/sala/SalaGroupDetailLazy', () => ({
   },
 }))
 vi.mock('@/components/groups/sala/SalaGroupFeedLazy', () => ({ SalaGroupFeedLazy: stub('SalaGroupFeed') }))
+vi.mock('@/components/groups/sala/SalaGroupMembersLazy', () => ({ SalaGroupMembersLazy: stub('SalaGroupMembers') }))
 vi.mock('@/components/groups/sala/SalaGroupDetailSkeletonLazy', () => ({
   SalaGroupDetailSkeletonLazy: (props: Record<string, unknown>) => (
     <div data-sala-stub="skeleton" data-props={JSON.stringify(props)} />
@@ -87,7 +89,7 @@ vi.mock('@/components/groups/sala/SalaGroupDetailSkeletonLazy', () => ({
 }))
 
 import GroupPage, { generateMetadata } from '@/app/[locale]/(app)/groups/[id]/page'
-import { GROUP_FEED_PAGE } from '@/lib/social/groups'
+import { GROUP_FEED_PAGE, getGroupMembers } from '@/lib/social/groups'
 import GroupDetailLoading from '@/app/[locale]/(app)/groups/[id]/loading'
 
 const ID = '00000000-0000-4000-8000-0000000000a1'
@@ -113,6 +115,10 @@ const GROUP: Group = {
   createdAt: '2026-01-01T00:00:00Z',
 }
 const MEMBERS = [member('u2', 'lucia', 'owner'), member('u1', 'ana', 'member')]
+
+function membersProps(html: string) {
+  return JSON.parse(html.match(/data-stub="SalaGroupMembers" data-props="([^"]*)"/)![1].replace(/&quot;/g, '"'))
+}
 
 async function renderPage(locale = 'es', id = ID): Promise<string> {
   const el = (await GroupPage({ params: Promise.resolve({ locale, id }) })) as ReactElement
@@ -172,7 +178,7 @@ describe('/groups/[id] con «Sala» (SALA_GRUPOS=1)', () => {
     process.env.SALA_GRUPOS = '1'
   })
 
-  it('la cabecera de «Sala» recibe el grupo, el número real de miembros y quién mira; debajo, el muro de «Sala» y «Miembros» de hoy', async () => {
+  it('la cabecera de «Sala» recibe el grupo, el número real de miembros y quién mira; debajo, el muro y «Miembros» de «Sala»', async () => {
     const html = await renderPage()
     expect(state.sala).toEqual({
       group: { id: ID, name: 'Club de lectura', description: 'Leemos juntos', coverColor: '#E82020', icon: null, isPublic: true },
@@ -187,6 +193,34 @@ describe('/groups/[id] con «Sala» (SALA_GRUPOS=1)', () => {
     expect(html).not.toContain('data-stub="JoinGroupButton"')
     const feed = html.match(/data-stub="SalaGroupFeed" data-props="([^"]*)"/)![1].replace(/&quot;/g, '"')
     expect(JSON.parse(feed)).toEqual({ groupId: ID, currentUserId: 'u1', initialPosts: [], initialCursor: null, isOwner: false })
+    expect(html).not.toContain('data-stub="MemberRemoveButton"')
+    expect(membersProps(html)).toEqual({
+      groupId: ID,
+      initialMembers: [
+        { userId: 'u2', username: 'lucia', avatarColor: '#123456', avatarInitials: 'LU', role: 'owner' },
+        { userId: 'u1', username: 'ana', avatarColor: '#123456', avatarInitials: 'AN', role: 'member' },
+      ],
+      memberCount: 35,
+      nextOffset: null,
+      isMember: true,
+      isOwner: false,
+    })
+  })
+
+  it('«Miembros» (G5): con más de 20, los 20 primeros y «Ver todos» desde el 20; se pide uno de más', async () => {
+    const many = [member('u2', 'lucia', 'owner'), ...Array.from({ length: 24 }, (_, i) => member(`m${i}`, `socio${i}`, 'member'))]
+    state.s = { ...state.s, members: many }
+    const html = await renderPage()
+    const props = membersProps(html)
+    expect(props.initialMembers).toHaveLength(20)
+    expect(props.nextOffset).toBe(20)
+    expect(vi.mocked(getGroupMembers)).toHaveBeenLastCalledWith(ID, 21)
+  })
+
+  it('«Miembros» (G5): a quien no es miembro, solo el número (Q5)', async () => {
+    state.s = { ...state.s, role: null }
+    const props = membersProps(await renderPage())
+    expect(props).toMatchObject({ initialMembers: [], isMember: false, nextOffset: null, memberCount: 35 })
   })
 
   it('el muro (G4): con una página llena, el cursor de «Ver anteriores» es la más antigua', async () => {
@@ -209,6 +243,12 @@ describe('/groups/[id] con «Sala» (SALA_GRUPOS=1)', () => {
     const html = await renderPage()
     expect(html).toContain('<p class="sala-type-text text-sala-ink-secondary">groups.joinHint</p>')
     expect(html).not.toContain('SalaGroupFeed')
+  })
+
+  it('sin «Sala», «Miembros» pide 20 como siempre', async () => {
+    delete process.env.SALA_GRUPOS
+    await renderPage()
+    expect(vi.mocked(getGroupMembers)).toHaveBeenLastCalledWith(ID, 20)
   })
 
   it('si falla la cuenta, el número de la lista cargada', async () => {

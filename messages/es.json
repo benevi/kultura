@@ -1138,7 +1138,11 @@
       "olderPosts": "Ver anteriores",
       "olderLoaded": "{count, plural, =0 {No hay más publicaciones que puedas ver.} one {# publicación más.} other {# publicaciones más.}}",
       "olderError": "No hemos podido cargar las anteriores.",
-      "wallError": "No hemos podido publicar. Reintenta."
+      "wallError": "No hemos podido publicar. Reintenta.",
+      "membersHidden": "Únete para ver quién está en el grupo.",
+      "membersAll": "Ver todos",
+      "membersLoaded": "{count, plural, =0 {No hay más miembros que puedas ver.} one {# miembro más.} other {# miembros más.}}",
+      "membersError": "No hemos podido cargar los miembros."
     }
   },
   "chat": {

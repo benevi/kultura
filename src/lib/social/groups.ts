@@ -326,10 +326,14 @@ export async function getGroupMemberCount(groupId: string): Promise<number | nul
   return count
 }
 
+/** Cuántos miembros se enseñan al abrir el grupo; el resto, con «Ver todos» (G5). */
+export const GROUP_MEMBERS_PAGE = 20
+
 /**
- * Miembros de un grupo con info de perfil. Máximo 20, ordenados por join date.
+ * Miembros de un grupo con info de perfil. Máximo 20, ordenados por join date
+ * (y por id a igual fecha, para que «Ver todos» siga el mismo orden, G5).
  */
-export async function getGroupMembers(groupId: string, limit = 20): Promise<GroupMember[]> {
+export async function getGroupMembers(groupId: string, limit = GROUP_MEMBERS_PAGE): Promise<GroupMember[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -337,11 +341,37 @@ export async function getGroupMembers(groupId: string, limit = 20): Promise<Grou
     .select('group_id, user_id, role, joined_at, users(id, username, avatar_color, avatar_initials)')
     .eq('group_id', groupId)
     .order('joined_at', { ascending: true })
+    .order('user_id', { ascending: true })
     .limit(limit)
 
   if (error) throw new Error(`Failed to fetch group members: ${error.message}`)
 
   return ((data ?? []) as unknown as GroupMemberRow[]).map(mapMember)
+}
+
+/**
+ * «Ver todos» (fase 8.5 G5, B6): `limit` miembros a partir de `offset`, en el
+ * orden de `getGroupMembers`, y si quedan más (se pide uno de más).
+ */
+export async function getGroupMembersPage(
+  groupId: string,
+  offset: number,
+  limit: number
+): Promise<{ members: GroupMember[]; hasMore: boolean }> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('group_members')
+    .select('group_id, user_id, role, joined_at, users(id, username, avatar_color, avatar_initials)')
+    .eq('group_id', groupId)
+    .order('joined_at', { ascending: true })
+    .order('user_id', { ascending: true })
+    .range(offset, offset + limit)
+
+  if (error) throw new Error(`Failed to fetch group members: ${error.message}`)
+
+  const rows = ((data ?? []) as unknown as GroupMemberRow[]).map(mapMember)
+  return { members: rows.slice(0, limit), hasMore: rows.length > limit }
 }
 
 /** Publicación del muro de un grupo, con el autor. */

@@ -10,7 +10,7 @@
  *
  * Datos del simulado: «Club de cine» (del usuario, 3 miembros), «Club de
  * lectura» (público, de `lucia_lee`, 4 miembros) y «Club secreto» (privado,
- * 2 miembros); una invitación pendiente de `lucia_lee` a «Club privado»,
+ * 27 miembros); una invitación pendiente de `lucia_lee` a «Club privado»,
  * que aún no se puede abrir (sin enlace). Aceptar y crear se contestan aquí:
  * se mira qué se envía.
  */

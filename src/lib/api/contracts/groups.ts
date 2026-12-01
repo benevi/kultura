@@ -6,6 +6,7 @@
 // /api/groups/[id]/join                       POST { action?: 'join' | 'leave' } (entrar 201 / salir 200)
 // /api/groups/[id]/invitations                GET (amigos invitables) · POST (invitar, 201)
 // /api/groups/invitations/[invitationId]      PATCH (aceptar) · DELETE (rechazar)
+// /api/groups/[id]/members                    GET (?offset, limit; «Ver todos», G5; solo miembros)
 // /api/groups/[id]/members/[userId]           DELETE (expulsar, F-11)
 // /api/groups/[id]/posts                      GET (?before, anteriores, G4) · POST (publicar, 201, { id })
 // /api/groups/[id]/posts/[postId]             GET (una, con autor; 404 con bloqueo) · DELETE (borrar)
@@ -49,6 +50,12 @@ export const groupPostsQuerySchema = z.object({
     .string()
     .max(64)
     .refine((v) => !Number.isNaN(Date.parse(v)), 'before must be a date'),
+})
+
+/** GET /api/groups/[id]/members (G5): una página de miembros. */
+export const groupMembersQuerySchema = z.object({
+  offset: z.coerce.number().int().min(0).max(100_000).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
 /** POST /api/groups/[id]/posts. Se guarda recortado; vacío no vale. */
@@ -119,6 +126,24 @@ export const groupPostsPageSchema = z.object({
 
 /** `data` de POST /api/groups/[id]/posts (201): el id, para pedirla con su autor. */
 export const groupPostCreatedSchema = z.object({ id: z.string() })
+
+/**
+ * `data` de GET /api/groups/[id]/members (G5): sin quien tenga un bloqueo con
+ * quien mira (salvo para el dueño, G0d) y el `offset` de la siguiente página
+ * (null si no hay más).
+ */
+export const groupMembersPageSchema = z.object({
+  members: z.array(
+    z.object({
+      userId: z.string(),
+      username: z.string(),
+      avatarColor: z.string().nullable(),
+      avatarInitials: z.string().nullable(),
+      role: z.enum(['owner', 'member']),
+    })
+  ),
+  nextOffset: z.number().int().nullable(),
+})
 
 /** `data` de GET /api/groups/[id]/invitations. */
 export const invitableFriendsSchema = z.array(

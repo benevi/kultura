@@ -17,6 +17,7 @@ import {
   createGroupRow,
   getDiscoverableGroups,
   getGroupById,
+  getGroupMembersPage,
   getInvitableFriends,
   getMemberRole,
   getUserGroups,
@@ -336,6 +337,61 @@ export async function rejectInvitation(
     .eq('type', 'group_invite')
     .eq('payload->>invitationId', invitationId)
   return success(null)
+}
+
+// ── Miembros ─────────────────────────────────────────────────────────────────
+
+/** Un miembro tal como lo pinta «Miembros» de «Sala» (G5). */
+export interface GroupMemberSummary {
+  userId: string
+  username: string
+  avatarColor: string | null
+  avatarInitials: string | null
+  role: 'owner' | 'member'
+}
+
+/**
+ * «Ver todos» (fase 8.5 G5, B6): una página de miembros. Solo para miembros
+ * (Q5: a quien no lo es, solo el número). Sin quien tenga un bloqueo con quien
+ * mira, salvo para el dueño, que ve a todos para poder expulsar (G0d). El
+ * `offset` siguiente cuenta las filas de la base, no las que se enseñan.
+ */
+export async function listMembers(
+  supabase: SupabaseClient,
+  userId: string,
+  groupId: string,
+  offset: number,
+  limit: number
+): Promise<ServiceResult<{ members: GroupMemberSummary[]; nextOffset: number | null }>> {
+  const role = await roleOf(groupId, userId)
+  if (!role.ok) return role
+  if (role.value === null) return failure('forbidden', { message: 'Members only' })
+
+  const page = await guarded('load members', () => getGroupMembersPage(groupId, offset, limit))
+  if (!page.ok) return page
+
+  const blocked =
+    role.value === 'owner'
+      ? new Set<string>()
+      : await blockedAmong(
+          supabase,
+          userId,
+          page.value.members.map((m) => m.userId)
+        )
+  const members = page.value.members.flatMap((m) =>
+    m.user && !blocked.has(m.userId)
+      ? [
+          {
+            userId: m.userId,
+            username: m.user.username,
+            avatarColor: m.user.avatarColor,
+            avatarInitials: m.user.avatarInitials,
+            role: m.role,
+          },
+        ]
+      : []
+  )
+  return success({ members, nextOffset: page.value.hasMore ? offset + limit : null })
 }
 
 // ── Moderación ───────────────────────────────────────────────────────────────

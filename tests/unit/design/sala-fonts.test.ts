@@ -218,6 +218,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
     // - `SalaGroupDetail` (fase 8.5, G3): el detalle de un grupo, igual, con
     //   su esqueleto `SalaGroupDetailSkeleton`.
     // - `SalaGroupFeed` (fase 8.5, G4): el muro del grupo, igual.
+    // - `SalaGroupMembers` (fase 8.5, G5): los miembros del grupo, igual.
     expect(importers.sort()).toEqual([
       "src/components/discover/sala/SalaDiscoverView.tsx",
       "src/components/friends/sala/SalaFriends.tsx",
@@ -225,6 +226,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/groups/sala/SalaGroupDetail.tsx",
       "src/components/groups/sala/SalaGroupDetailSkeleton.tsx",
       "src/components/groups/sala/SalaGroupFeed.tsx",
+      "src/components/groups/sala/SalaGroupMembers.tsx",
       "src/components/groups/sala/SalaGroups.tsx",
       "src/components/groups/sala/SalaGroupsSkeleton.tsx",
       "src/components/home/sala/SalaHome.tsx",

@@ -10,7 +10,7 @@
  * Datos del simulado: «Club de cine» (del usuario, 3 miembros), «Club de
  * lectura» (público, de `lucia_lee`, 4 miembros, el usuario es miembro),
  * «Club de series» (público, 1 miembro, no lo es) y «Club secreto» (privado,
- * 2 miembros, lo es). Unirse, salir e invitar se contestan aquí.
+ * 27 miembros, lo es). Unirse, salir e invitar se contestan aquí.
  */
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
@@ -113,7 +113,7 @@ test.describe("con la cookie de prueba", () => {
 
   test("privado: «Grupo privado» en texto con el número", async ({ page }) => {
     await openGroup(page, SECRET_GROUP_ID);
-    await expect(facts(page)).toHaveText(`${t.sala.privateGroup} · , 2 miembros`);
+    await expect(facts(page)).toHaveText(`${t.sala.privateGroup} · , 27 miembros`);
     await expect(facts(page)).toContainText(t.sala.privateGroup);
   });
 

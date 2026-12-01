@@ -14,7 +14,7 @@ import { JoinGroupButton } from './JoinGroupButton'
 import { InviteButton } from './InviteButton'
 import { MemberRemoveButton } from './MemberRemoveButton'
 import { ReportButton } from '@/components/social/ReportButton'
-import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts, getGroupMemberCount, groupFeedCursor } from '@/lib/social/groups'
+import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts, getGroupMemberCount, groupFeedCursor, GROUP_MEMBERS_PAGE } from '@/lib/social/groups'
 import { uuidSchema } from '@/lib/api/contracts/common'
 import { groupViewFor } from '@/lib/groups/blocks'
 import type { Metadata } from 'next'
@@ -22,6 +22,7 @@ import { IconCrown } from '@/components/icons'
 import { salaGruposEnabled } from '@/lib/flags/sala'
 import { SalaGroupDetailLazy } from '@/components/groups/sala/SalaGroupDetailLazy'
 import { SalaGroupFeedLazy } from '@/components/groups/sala/SalaGroupFeedLazy'
+import { SalaGroupMembersLazy } from '@/components/groups/sala/SalaGroupMembersLazy'
 
 interface Props {
   params: Promise<{ locale: string; id: string }>
@@ -51,16 +52,20 @@ export default async function GroupPage({ params }: Props) {
   const sala = await salaGruposEnabled()
 
   // Las publicaciones van en paralelo: a quien no es miembro la RLS le da [].
-  // Con «Sala», también el número real de miembros (G3, B6).
-  const [group, memberRole, members, posts, count] = await Promise.all([
+  // Con «Sala», también el número real de miembros (G3, B6) y un miembro de
+  // más, para saber si hace falta «Ver todos» (G5).
+  const [group, memberRole, loadedMembers, posts, count] = await Promise.all([
     getGroupById(id),
     getMemberRole(id, user.id),
-    getGroupMembers(id, 20),
+    getGroupMembers(id, sala ? GROUP_MEMBERS_PAGE + 1 : 20),
     getGroupPosts(id),
     sala ? getGroupMemberCount(id) : Promise.resolve(null),
   ])
 
   if (!group) notFound()
+
+  const moreMembers = sala && loadedMembers.length > GROUP_MEMBERS_PAGE
+  const members = moreMembers ? loadedMembers.slice(0, GROUP_MEMBERS_PAGE) : loadedMembers
 
   const isMember = memberRole !== null
   const isOwner = group.ownerId === user.id
@@ -112,7 +117,34 @@ export default async function GroupPage({ params }: Props) {
         )}
       </div>
 
-      {/* Members sidebar */}
+      {/* Members sidebar. Con «Sala», el de G5: a quien no es miembro, solo el número (Q5). */}
+      {sala ? (
+        <SalaGroupMembersLazy
+          key={id}
+          groupId={id}
+          initialMembers={
+            isMember
+              ? view.listedMembers.flatMap((m) =>
+                  m.user
+                    ? [
+                        {
+                          userId: m.userId,
+                          username: m.user.username,
+                          avatarColor: m.user.avatarColor,
+                          avatarInitials: m.user.avatarInitials,
+                          role: m.role,
+                        },
+                      ]
+                    : []
+                )
+              : []
+          }
+          memberCount={count ?? view.memberCount}
+          nextOffset={isMember && moreMembers ? GROUP_MEMBERS_PAGE : null}
+          isMember={isMember}
+          isOwner={isOwner}
+        />
+      ) : (
       <div className="flex flex-col gap-3">
         <h2 className="font-display text-lg font-bold text-text-primary">{tG('members')}</h2>
         <div className="rounded-bento border overflow-hidden bg-surface-default border-surface-border">
@@ -143,6 +175,7 @@ export default async function GroupPage({ params }: Props) {
           ))}
         </div>
       </div>
+      )}
     </div>
   )
 

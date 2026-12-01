@@ -37,9 +37,12 @@ test("como miembro: ni sus publicaciones ni su nombre; el número cuenta a todos
 test("como dueño: los ve en «Miembros» (puede expulsar), pero no sus publicaciones", async ({ page }) => {
   await open(page, `/es/groups/${GROUP_ID}`);
   const main = page.locator("main");
+  // Con «Sala» (G5) el nombre va con @.
+  const sala = process.env.SALA_GRUPOS === "1";
   for (const name of BLOCKED) {
-    await expect(main.getByText(name, { exact: true })).toBeVisible();
-    await expect(main.getByRole("button", { name: `Expulsar a ${name}` })).toBeVisible();
+    const shown = sala ? `@${name}` : name;
+    await expect(main.getByText(shown, { exact: true })).toBeVisible();
+    await expect(main.getByRole("button", { name: `Expulsar a ${shown}` })).toBeVisible();
   }
   await expect(main.getByText(/Publicación de (bruno|olga)/)).toHaveCount(0);
   await expectNoBlockingViolations(page, "Grupo propio con miembros bloqueados");
