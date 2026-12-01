@@ -6,7 +6,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listConversations } from "@/lib/chat/service";
+import { countUnread, listConversations, sendMessage } from "@/lib/chat/service";
 import { configured, createUser, deleteCreatedUsers, makeFriends, type TestUser } from "../rls/helpers";
 
 describe.skipIf(!configured)("chat: lista de conversaciones (proyecto de test)", () => {
@@ -68,5 +68,33 @@ describe.skipIf(!configured)("chat: lista de conversaciones (proyecto de test)",
     const conv = res.value.find((c) => c.id === withBea);
     expect(conv?.otherUser?.id).toBe(ana.id);
     expect(conv?.lastMessage).toEqual({ content: "último de bea", isMine: true });
+    // C0a: lo último es mío (y bea nunca la abrió): no está «sin leer».
+    expect(conv?.unread).toBe(false);
+  });
+
+  it("C0a: el globo no cuenta la conversación cuyo último mensaje es mío", async () => {
+    const forBea = await countUnread(bea.client as unknown as SupabaseClient, bea.id);
+    const forAna = await countUnread(ana.client as unknown as SupabaseClient, ana.id);
+    expect(forBea.ok && forBea.value.count).toBe(0);
+    // Ana: la de bea (sin abrir); la de carla está vacía.
+    expect(forAna.ok && forAna.value.count).toBe(1);
+  });
+
+  it("C0a: enviar por el servicio marca leído a quien escribe", async () => {
+    const sent = await sendMessage(ana.client as unknown as SupabaseClient, ana.id, withCarla, "hola carla");
+    expect(sent.ok).toBe(true);
+    if (!sent.ok) return;
+    const { data } = await ana.client
+      .from("conversation_members")
+      .select("last_read_at")
+      .eq("conversation_id", withCarla)
+      .eq("user_id", ana.id)
+      .single();
+    expect(new Date((data as { last_read_at: string }).last_read_at).getTime()).toBe(new Date(sent.value.created_at).getTime());
+
+    const list = await listConversations(ana.client as unknown as SupabaseClient, ana.id);
+    expect(list.ok && list.value.find((c) => c.id === withCarla)?.unread).toBe(false);
+    const forCarla = await countUnread(carla.client as unknown as SupabaseClient, carla.id);
+    expect(forCarla.ok && forCarla.value.count).toBe(1);
   });
 });

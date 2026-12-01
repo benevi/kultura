@@ -42,15 +42,32 @@ export interface ChatMessage {
 }
 
 /**
+ * ¿Hay algo sin leer? Solo si el último mensaje es de otro y llegó después de
+ * la última lectura (C0a: los tuyos nunca cuentan, aunque `last_message_at`
+ * suba con ellos). Sin mensajes, nada que leer.
+ */
+export function isUnread(
+  lastMessage: { sender_id: string | null; created_at: string | null } | null,
+  lastReadAt: string | null,
+  userId: string
+): boolean {
+  if (!lastMessage || lastMessage.sender_id === userId) return false
+  if (!lastReadAt) return true
+  return new Date(lastMessage.created_at ?? 0) > new Date(lastReadAt)
+}
+
+/**
  * E96: cuántas conversaciones tienen algo sin leer (el globo del menú). Una
- * consulta; el count anidado descarta las vacías, cuya last_message_at
- * (now() al crearse) contaría como no leída sin haber nada que leer.
+ * consulta con el último mensaje de cada una (C0a: antes contaba todos los
+ * mensajes de todas para descartar las vacías).
  */
 export async function countUnread(supabase: SupabaseClient, userId: string): Promise<ServiceResult<{ count: number }>> {
   const { data, error } = await supabase
     .from('conversation_members')
-    .select('last_read_at, conversations!inner(last_message_at, messages(count))')
+    .select('last_read_at, conversations!inner(messages(sender_id, created_at))')
     .eq('user_id', userId)
+    .order('created_at', { referencedTable: 'conversations.messages', ascending: false })
+    .limit(1, { referencedTable: 'conversations.messages' })
   if (error) {
     log.error('Failed to count unread', { code: error.code, message: error.message })
     return failure('internal', { message: 'Failed to count' })
@@ -58,14 +75,11 @@ export async function countUnread(supabase: SupabaseClient, userId: string): Pro
 
   type Row = {
     last_read_at: string | null
-    conversations: { last_message_at: string; messages: Array<{ count: number }> } | null
+    conversations: { messages: Array<{ sender_id: string | null; created_at: string | null }> | null } | null
   }
-  const count = ((data ?? []) as unknown as Row[]).filter((row) => {
-    const conv = row.conversations
-    if (!conv || (conv.messages?.[0]?.count ?? 0) === 0) return false
-    if (!row.last_read_at) return true
-    return new Date(conv.last_message_at) > new Date(row.last_read_at)
-  }).length
+  const count = ((data ?? []) as unknown as Row[]).filter((row) =>
+    isUnread(row.conversations?.messages?.[0] ?? null, row.last_read_at, userId)
+  ).length
   return success({ count })
 }
 
@@ -112,9 +126,7 @@ export async function listConversations(
   const conversations = rows.map((row): ConversationSummary => {
     const conv = row.conversations
     const lastMsg = conv?.messages?.[0] ?? null
-    const unread = lastMsg && row.last_read_at
-      ? new Date(lastMsg.created_at ?? 0) > new Date(row.last_read_at)
-      : !!lastMsg
+    const unread = isUnread(lastMsg, row.last_read_at, userId)
 
     return {
       id: row.conversation_id,
@@ -241,6 +253,17 @@ export async function sendMessage(
     log.error('Failed to send message', { code: error?.code, message: error?.message })
     return failure('internal', { message: 'Failed to send' })
   }
+
+  // C0a: lo que escribes ya lo has leído. Sin esto, `last_message_at` sube y
+  // tu propio mensaje contaba como «sin leer». Si falla, el mensaje ya está
+  // enviado: se registra y se sigue (la lista tampoco lo cuenta, ver isUnread).
+  const { error: readError } = await supabase
+    .from('conversation_members')
+    .update({ last_read_at: data.created_at })
+    .eq('conversation_id', conversationId)
+    .eq('user_id', userId)
+  if (readError) log.warn('Failed to mark own message read', { code: readError.code })
+
   return success(data as ChatMessage)
 }
 
