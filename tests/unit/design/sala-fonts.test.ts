@@ -212,10 +212,15 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
     // - `SalaFriends` (fase 8.5, AM1): Amigos, por `next/dynamic` y solo con la
     //   bandera `SALA_AMIGOS` encendida; `SalaFriendsSkeleton`, el esqueleto de
     //   su `loading.tsx`, igual.
+    // - `SalaGroups` (fase 8.5, G1): Grupos, por `next/dynamic` y solo con la
+    //   bandera `SALA_GRUPOS` encendida; `SalaGroupsSkeleton`, el esqueleto de
+    //   su `loading.tsx`, igual.
     expect(importers.sort()).toEqual([
       "src/components/discover/sala/SalaDiscoverView.tsx",
       "src/components/friends/sala/SalaFriends.tsx",
       "src/components/friends/sala/SalaFriendsSkeleton.tsx",
+      "src/components/groups/sala/SalaGroups.tsx",
+      "src/components/groups/sala/SalaGroupsSkeleton.tsx",
       "src/components/home/sala/SalaHome.tsx",
       "src/components/home/sala/SalaHomeSkeleton.tsx",
       "src/components/layout/ErrorState.tsx",

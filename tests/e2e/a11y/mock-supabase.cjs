@@ -5,7 +5,7 @@
  * `/auth/v1/token`) y de PostgREST (`/rest/v1/<tabla>`, `/rest/v1/rpc/<fn>`)
  * con los datos de `fixtures.cjs`. Entiende filtros `eq`/`in`/`is`, `limit`,
  * `order` (solo lo ignora), recursos embebidos (`users(...)`,
- * `alias:tabla!fk(...)`), `.single()`/`.maybeSingle()` y `count`. Las
+ * `alias:tabla!fk(...)`, `tabla(count)`), `.single()`/`.maybeSingle()` y `count`. Las
  * escrituras responden 201/204 sin cambiar nada: las pruebas son de lectura.
  *
  * Uso: `node tests/e2e/a11y/mock-supabase.cjs` (puerto MOCK_SUPABASE_PORT,
@@ -96,9 +96,10 @@ function embed(row, parentTable, spec) {
   const backCol = fromHint || `${singular(parentTable)}_id`;
   if (row.id !== undefined && related.some((r) => backCol in r)) {
     const filters = embedFilters.get(spec.alias) ?? [];
-    return related
-      .filter((r) => r[backCol] === row.id && filters.every(([col, raw]) => matches(r, col, raw)))
-      .map((r) => project(r, spec.table, spec.sub));
+    const children = related.filter((r) => r[backCol] === row.id && filters.every(([col, raw]) => matches(r, col, raw)));
+    // `tabla(count)`: PostgREST devuelve `[{ count: n }]` (fase 8.5 G1, «Mis grupos»).
+    if (spec.sub.trim() === "count") return [{ count: children.length }];
+    return children.map((r) => project(r, spec.table, spec.sub));
   }
   return null;
 }

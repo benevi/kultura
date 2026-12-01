@@ -3,9 +3,13 @@
 // rejilla de tarjetas (1/2/3 columnas, hueco 5). El pulso solo con
 // `motion-safe`; el texto oculto lo anuncia.
 import { getTranslations } from 'next-intl/server'
+import { salaGruposEnabled } from '@/lib/flags/sala'
+import { SalaGroupsSkeletonLazy } from '@/components/groups/sala/SalaGroupsSkeletonLazy'
 
 export default async function GroupsLoading() {
   const t = await getTranslations('common')
+  // Fase 8.5 G1: con `SALA_GRUPOS` encendida, el esqueleto de «Sala».
+  if (await salaGruposEnabled()) return <SalaGroupsSkeletonLazy loadingLabel={t('loading')} />
   return (
     <main aria-busy="true" className="page-grid py-8">
       <p role="status" className="sr-only">{t('loading')}</p>

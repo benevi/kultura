@@ -9,6 +9,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import type { DbGroup, DbGroupMember, DbUser } from '@/types/supabase'
+import { blockedAmong } from '@/lib/social/block-check'
 
 // ── Row types ─────────────────────────────────────────────────────────────────
 
@@ -118,6 +119,12 @@ function mapMember(row: GroupMemberRow): GroupMember {
   }
 }
 
+/**
+ * Columnas de `groups` que se leen (fase 8.5 G1, B22): antes se pedía todo
+ * (`*`), y una columna nueva se colaba sola en la respuesta de la API.
+ */
+export const GROUP_COLUMNS = 'id, owner_id, name, description, cover_color, icon, is_public, created_at'
+
 // ── Queries ───────────────────────────────────────────────────────────────────
 
 /**
@@ -129,7 +136,7 @@ export async function getUserGroups(userId: string): Promise<Group[]> {
 
   const { data, error } = await supabase
     .from('group_members')
-    .select('group_id, role, groups(*)')
+    .select(`group_id, role, groups(${GROUP_COLUMNS})`)
     .eq('user_id', userId)
     .order('joined_at', { ascending: false })
 
@@ -144,6 +151,147 @@ export async function getUserGroups(userId: string): Promise<Group[]> {
     .map((row) => mapGroup({ ...(row.groups as Omit<GroupRow, 'memberRole'>), memberRole: row.role }))
 }
 
+/** Un grupo de «Mis grupos» en «Sala» (fase 8.5 G1). */
+export interface MyGroup {
+  id: string
+  name: string
+  description: string | null
+  coverColor: string
+  icon: string | null
+  isPublic: boolean
+  role: 'owner' | 'member'
+  /** Cuántos miembros tiene (todos: la RLS deja a un miembro verlos). `null` si no se supo. */
+  memberCount: number | null
+}
+
+/**
+ * «Mis grupos» de `/groups` en «Sala» (fase 8.5 G1): los grupos del usuario,
+ * con su rol y cuántos miembros tienen, en una sola consulta
+ * (`group_members(count)` dentro del grupo). El orden lo pone la pantalla
+ * (alfabético, con el idioma de quien mira).
+ */
+export async function getMyGroups(userId: string): Promise<MyGroup[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('group_members')
+    .select(`role, groups(${GROUP_COLUMNS}, group_members(count))`)
+    .eq('user_id', userId)
+
+  if (error) throw new Error(`Failed to fetch my groups: ${error.message}`)
+
+  type Row = {
+    role: string
+    groups: (Omit<GroupRow, 'memberRole'> & { group_members?: { count: number }[] | null }) | null
+  }
+
+  return ((data ?? []) as unknown as Row[]).flatMap(({ role, groups: g }) => {
+    if (!g) return []
+    const count = g.group_members?.[0]?.count
+    return [
+      {
+        id: g.id,
+        name: g.name,
+        description: g.description,
+        coverColor: resolveCoverColor(g.cover_color),
+        icon: g.icon ?? null,
+        isPublic: g.is_public,
+        role: role === 'owner' ? ('owner' as const) : ('member' as const),
+        memberCount: typeof count === 'number' ? count : null,
+      },
+    ]
+  })
+}
+
+/** Una invitación a grupo aún sin responder, para `/groups` en «Sala» (fase 8.5 G1, Q9). */
+export interface PendingGroupInvitation {
+  id: string
+  groupId: string
+  /**
+   * El nombre del grupo: el de hoy si se puede leer (público); si no (un
+   * privado no se lee antes de entrar), el que guardó el aviso; `null` si no
+   * hay ninguno.
+   */
+  groupName: string | null
+  icon: string | null
+  coverColor: string | null
+  /** ¿Se puede abrir ya el grupo? Un privado, no: enlazarlo daba un 404. */
+  readable: boolean
+  /** Quién invitó (`null` si no se pudo leer). */
+  inviter: { username: string } | null
+}
+
+/** Cuántas invitaciones pendientes se enseñan como mucho. */
+const PENDING_INVITATIONS_MAX = 50
+
+/**
+ * Invitaciones a grupo pendientes del usuario (fase 8.5 G1). Lanza si no se
+ * pueden leer las invitaciones; lo demás (nombre, icono, quién invitó) se
+ * completa como se pueda. Las de alguien con quien hay un bloqueo, en
+ * cualquier sentido, no salen (bloquear ya las borra; por si acaso).
+ */
+export async function getPendingGroupInvitations(userId: string): Promise<PendingGroupInvitation[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('group_invitations')
+    .select('id, group_id, inviter_id')
+    .eq('invitee_id', userId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(PENDING_INVITATIONS_MAX)
+
+  if (error) throw new Error(`Failed to fetch pending invitations: ${error.message}`)
+
+  const invitations = (data ?? []) as { id: string; group_id: string; inviter_id: string }[]
+  if (invitations.length === 0) return []
+
+  const groupIds = [...new Set(invitations.map((i) => i.group_id))]
+  const inviterIds = [...new Set(invitations.map((i) => i.inviter_id))]
+
+  const [groupsRes, noticesRes, invitersRes, blocked] = await Promise.all([
+    supabase.from('groups').select(GROUP_COLUMNS).in('id', groupIds),
+    supabase
+      .from('notifications')
+      .select('payload')
+      .eq('user_id', userId)
+      .eq('type', 'group_invite')
+      .order('created_at', { ascending: false })
+      .limit(100),
+    supabase.from('users').select('id, username').in('id', inviterIds),
+    blockedAmong(supabase, userId, inviterIds),
+  ])
+
+  const groups = new Map(
+    ((groupsRes.error ? [] : groupsRes.data ?? []) as unknown as DbGroup[]).map((g) => [g.id, g])
+  )
+  const names = new Map<string, string>()
+  for (const row of (noticesRes.error ? [] : noticesRes.data ?? []) as { payload: Record<string, unknown> | null }[]) {
+    const id = row.payload?.invitationId
+    const name = row.payload?.groupName
+    if (typeof id === 'string' && typeof name === 'string' && name.trim() && !names.has(id)) names.set(id, name)
+  }
+  const inviters = new Map(
+    ((invitersRes.error ? [] : invitersRes.data ?? []) as { id: string; username: string }[]).map((u) => [u.id, u])
+  )
+
+  return invitations
+    .filter((i) => !blocked.has(i.inviter_id))
+    .map((i) => {
+      const group = groups.get(i.group_id)
+      const inviter = inviters.get(i.inviter_id)
+      return {
+        id: i.id,
+        groupId: i.group_id,
+        groupName: group?.name ?? names.get(i.id) ?? null,
+        icon: group?.icon ?? null,
+        coverColor: group ? resolveCoverColor(group.cover_color) : null,
+        readable: Boolean(group),
+        inviter: inviter ? { username: inviter.username } : null,
+      }
+    })
+}
+
 /**
  * Metadata de un grupo por su ID. Retorna null si no existe.
  */
@@ -152,7 +300,7 @@ export async function getGroupById(groupId: string): Promise<Group | null> {
 
   const { data, error } = await supabase
     .from('groups')
-    .select('*')
+    .select(GROUP_COLUMNS)
     .eq('id', groupId)
     .maybeSingle()
 
@@ -277,7 +425,7 @@ export async function createGroupRow(
   const { error } = await supabase.from('groups').insert({ id, ...input })
   if (error) return { group: null, error }
 
-  const { data } = await supabase.from('groups').select('*').eq('id', id).maybeSingle()
+  const { data } = await supabase.from('groups').select(GROUP_COLUMNS).eq('id', id).maybeSingle()
   if (data) return { group: data as DbGroup, error: null }
 
   // Insertado pero no legible (no debería pasar): se devuelve lo que se mandó.

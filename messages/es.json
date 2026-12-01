@@ -1091,7 +1091,26 @@
     "leaveCancel": "Cancelar",
     "joinedNamed": "Te has unido a {name}.",
     "leftNamed": "Has salido de {name}.",
-    "ownerBadge": "Creador del grupo"
+    "ownerBadge": "Creador del grupo",
+    "sala": {
+      "viewsNav": "Grupos: vistas",
+      "discoverTitle": "Descubrir grupos",
+      "invitationsTitle": "Invitaciones",
+      "invitedBy": "Te invita @{username}",
+      "unnamedGroup": "Un grupo privado",
+      "invitationsEmpty": "No te quedan invitaciones pendientes.",
+      "invitationsLoadError": "No hemos podido cargar tus invitaciones a grupos.",
+      "owner": "Propietario",
+      "privateNote": "privado",
+      "emptyHint": "Crea uno para hablar con tus amigos de lo que veis, leéis y jugáis, o busca uno en Descubrir.",
+      "createTitle": "Crear grupo",
+      "nameHint": "Entre 2 y 60 caracteres.",
+      "nameRequired": "Escribe el nombre del grupo.",
+      "nameTooShort": "Al menos 2 letras.",
+      "publicHint": "Sale en Descubrir y cualquiera puede unirse.",
+      "creating": "Creando grupo…",
+      "created": "Grupo creado: {name}."
+    }
   },
   "chat": {
     "title": "Mensajes",
