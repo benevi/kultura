@@ -126,22 +126,30 @@ describe('POST /api/chat', () => {
 
 const mockSelect = vi.fn()
 const mockEq = vi.fn()
+const mockOrder = vi.fn()
+const mockLimit = vi.fn()
 
+/** Cadena select().eq().order().limit() que resuelve al final. */
 function stubCountQuery(rows: unknown, error: unknown = null) {
-  mockEq.mockResolvedValue({ data: rows, error })
+  mockLimit.mockResolvedValue({ data: rows, error })
+  mockOrder.mockReturnValue({ limit: mockLimit })
+  mockEq.mockReturnValue({ order: mockOrder })
   mockSelect.mockReturnValue({ eq: mockEq })
   mockFrom.mockReturnValue({ select: mockSelect })
 }
 
-function convRow(opts: { lastReadAt: string | null; lastMessageAt: string; msgCount: number }) {
+/** Fila con el último mensaje (`last` null: conversación vacía). */
+function convRow(opts: { lastReadAt: string | null; last: { sender: string; at: string } | null }) {
   return {
     last_read_at: opts.lastReadAt,
     conversations: {
-      last_message_at: opts.lastMessageAt,
-      messages: [{ count: opts.msgCount }],
+      messages: opts.last ? [{ sender_id: opts.last.sender, created_at: opts.last.at }] : [],
     },
   }
 }
+
+const fromBea = (at: string) => ({ sender: 'user-b', at })
+const mine = (at: string) => ({ sender: 'user-a', at })
 
 describe('GET /api/chat/unread', () => {
   beforeEach(() => {
@@ -156,8 +164,8 @@ describe('GET /api/chat/unread', () => {
     expect(res.status).toBe(401)
   })
 
-  it('counts conversation never opened (last_read_at null) with messages', async () => {
-    stubCountQuery([convRow({ lastReadAt: null, lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 5 })])
+  it('counts conversation never opened (last_read_at null) with a message from the other', async () => {
+    stubCountQuery([convRow({ lastReadAt: null, last: fromBea('2026-07-16T10:00:00Z') })])
     const { GET } = await import('@/app/api/chat/unread/route')
     const res = await GET()
     expect(res.status).toBe(200)
@@ -165,28 +173,31 @@ describe('GET /api/chat/unread', () => {
   })
 
   it('counts conversation with message newer than last_read_at', async () => {
-    stubCountQuery([
-      convRow({ lastReadAt: '2026-07-16T09:00:00Z', lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 2 }),
-    ])
+    stubCountQuery([convRow({ lastReadAt: '2026-07-16T09:00:00Z', last: fromBea('2026-07-16T10:00:00Z') })])
     const { GET } = await import('@/app/api/chat/unread/route')
     const res = await GET()
     expect(unreadResultSchema.parse((await res.json()).data).count).toBe(1)
   })
 
-  it('does NOT count conversation already read (last_read_at >= last_message_at)', async () => {
-    stubCountQuery([
-      convRow({ lastReadAt: '2026-07-16T11:00:00Z', lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 2 }),
-    ])
+  it('does NOT count conversation already read', async () => {
+    stubCountQuery([convRow({ lastReadAt: '2026-07-16T11:00:00Z', last: fromBea('2026-07-16T10:00:00Z') })])
     const { GET } = await import('@/app/api/chat/unread/route')
     const res = await GET()
     expect(unreadResultSchema.parse((await res.json()).data).count).toBe(0)
   })
 
-  it('REGRESIÓN: conversación vacía (0 mensajes, nunca abierta) no cuenta', async () => {
-    // Al crearse una conversación last_message_at = now() por default y
-    // last_read_at es null → sin el filtro por count de mensajes el badge
-    // mostraría un no-leído fantasma sin nada que leer.
-    stubCountQuery([convRow({ lastReadAt: null, lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 0 })])
+  it('REGRESIÓN: conversación vacía (nunca abierta) no cuenta', async () => {
+    stubCountQuery([convRow({ lastReadAt: null, last: null })])
+    const { GET } = await import('@/app/api/chat/unread/route')
+    const res = await GET()
+    expect(unreadResultSchema.parse((await res.json()).data).count).toBe(0)
+  })
+
+  it('C0a: el último mensaje es mío → no cuenta aunque sea posterior a la lectura', async () => {
+    stubCountQuery([
+      convRow({ lastReadAt: '2026-07-16T09:00:00Z', last: mine('2026-07-16T10:00:00Z') }),
+      convRow({ lastReadAt: null, last: mine('2026-07-16T10:00:00Z') }),
+    ])
     const { GET } = await import('@/app/api/chat/unread/route')
     const res = await GET()
     expect(unreadResultSchema.parse((await res.json()).data).count).toBe(0)
@@ -194,25 +205,28 @@ describe('GET /api/chat/unread', () => {
 
   it('aggregates mixed rows correctly', async () => {
     stubCountQuery([
-      convRow({ lastReadAt: null, lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 3 }), // unread
-      convRow({ lastReadAt: '2026-07-16T09:00:00Z', lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 1 }), // unread
-      convRow({ lastReadAt: '2026-07-16T11:00:00Z', lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 4 }), // read
-      convRow({ lastReadAt: null, lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 0 }), // empty
+      convRow({ lastReadAt: null, last: fromBea('2026-07-16T10:00:00Z') }), // unread
+      convRow({ lastReadAt: '2026-07-16T09:00:00Z', last: fromBea('2026-07-16T10:00:00Z') }), // unread
+      convRow({ lastReadAt: '2026-07-16T11:00:00Z', last: fromBea('2026-07-16T10:00:00Z') }), // read
+      convRow({ lastReadAt: null, last: null }), // empty
+      convRow({ lastReadAt: '2026-07-16T09:00:00Z', last: mine('2026-07-16T10:00:00Z') }), // mine
     ])
     const { GET } = await import('@/app/api/chat/unread/route')
     const res = await GET()
     expect(unreadResultSchema.parse((await res.json()).data).count).toBe(2)
   })
 
-  it('runs ONE query: single from() call with joined select (no N+1)', async () => {
-    stubCountQuery([convRow({ lastReadAt: null, lastMessageAt: '2026-07-16T10:00:00Z', msgCount: 3 })])
+  it('runs ONE query with only the last message of each conversation (no count of all messages)', async () => {
+    stubCountQuery([convRow({ lastReadAt: null, last: fromBea('2026-07-16T10:00:00Z') })])
     const { GET } = await import('@/app/api/chat/unread/route')
     await GET()
     expect(mockFrom).toHaveBeenCalledTimes(1)
     expect(mockFrom).toHaveBeenCalledWith('conversation_members')
     expect(mockSelect.mock.calls[0][0]).toContain('conversations!inner')
-    expect(mockSelect.mock.calls[0][0]).toContain('messages(count)')
+    expect(mockSelect.mock.calls[0][0]).not.toContain('count')
     expect(mockEq).toHaveBeenCalledWith('user_id', 'user-a')
+    expect(mockOrder).toHaveBeenCalledWith('created_at', { referencedTable: 'conversations.messages', ascending: false })
+    expect(mockLimit).toHaveBeenCalledWith(1, { referencedTable: 'conversations.messages' })
   })
 
   it('returns 500 when the query fails', async () => {
@@ -302,6 +316,34 @@ describe('GET /api/chat', () => {
     const { GET } = await import('@/app/api/chat/route')
     const data = conversationsResultSchema.parse((await (await GET()).json()).data)
     expect(data[0]).toMatchObject({ lastMessage: { content: 'yo', isMine: true }, unread: false })
+  })
+
+  it('C0a: mensaje mío posterior a la lectura (o sin lectura) no es «sin leer»', async () => {
+    stubListQuery([
+      {
+        conversation_id: 'c1',
+        last_read_at: '2026-07-16T09:00:00Z',
+        conversations: {
+          id: 'c1',
+          last_message_at: '2026-07-16T10:00:00Z',
+          messages: [{ content: 'yo', sender_id: 'user-a', created_at: '2026-07-16T10:00:00Z' }],
+          others: [{ users: BEA }],
+        },
+      },
+      {
+        conversation_id: 'c2',
+        last_read_at: null,
+        conversations: {
+          id: 'c2',
+          last_message_at: '2026-07-16T10:00:00Z',
+          messages: [{ content: 'yo', sender_id: 'user-a', created_at: '2026-07-16T10:00:00Z' }],
+          others: [{ users: BEA }],
+        },
+      },
+    ])
+    const { GET } = await import('@/app/api/chat/route')
+    const data = conversationsResultSchema.parse((await (await GET()).json()).data)
+    expect(data.map((c) => c.unread)).toEqual([false, false])
   })
 
   it('500 si falla la consulta', async () => {
