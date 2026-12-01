@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { Link } from '@/i18n/navigation'
+import { Link, useRouter } from '@/i18n/navigation'
 import { Avatar } from '@/components/ui/Avatar'
 import { KButton } from '@/components/ui/KButton'
 import { IconChat } from '@/components/icons'
@@ -49,6 +49,7 @@ interface Props {
 export function ChatClient({ friends }: Props) {
   const t = useTranslations('chat')
   const locale = useLocale()
+  const router = useRouter()
 
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [loading, setLoading] = useState(true)
@@ -72,11 +73,11 @@ export function ChatClient({ friends }: Props) {
     setStartError(null)
     try {
       const { conversationId } = await openConversation(friendId)
-      window.location.href = `/chat/${conversationId}`
+      // C0c: con el idioma de la página y sin recargar la app entera.
+      router.push(`/chat/${conversationId}`)
     } catch (err) {
       const notFriends = err instanceof ApiError && err.code === 'forbidden' && err.message === CHAT_ERRORS.notFriends
       setStartError(notFriends ? 'notFriends' : 'generic')
-    } finally {
       setStartingChat(null)
     }
   }

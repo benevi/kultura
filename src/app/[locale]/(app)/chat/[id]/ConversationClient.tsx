@@ -32,7 +32,7 @@ export function ConversationClient({
 }: Props) {
   const [canSend, setCanSend] = useState(initialCanSend)
   const { markConversationRead } = useUnreadChat()
-  const { bottomRef, scrollToBottom } = useScrollToBottom()
+  const { bottomRef, scrollToBottom, isNearBottom } = useScrollToBottom()
 
   // Orden de los efectos: primero la carga, después la suscripción realtime.
   const {
@@ -48,7 +48,7 @@ export function ConversationClient({
     loadOlder,
   } = useConversationMessages({ conversationId, scrollToBottom, markConversationRead })
 
-  useRealtimeMessages({ conversationId, currentUserId, setMessages, scrollToBottom, markConversationRead })
+  useRealtimeMessages({ conversationId, currentUserId, setMessages, scrollToBottom, isNearBottom, markConversationRead })
 
   const { text, setText, sending, handleSend } = useSendMessage({
     conversationId,
@@ -64,9 +64,10 @@ export function ConversationClient({
   )
 
   return (
-    // Alto: pantalla menos la cabecera (56 px) y, en móvil, la BottomNav fija
-    // (4rem + zona segura): así el campo de escribir nunca queda debajo.
-    <div className="flex flex-col h-[calc(100dvh-56px-4rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-56px)]">
+    // Alto: pantalla menos la cabecera (`--app-header-h`: 57 px, o 64 con la
+    // de «Sala») y, en móvil, la BottomNav fija (4rem + zona segura): así el
+    // campo de escribir nunca queda debajo (C0c).
+    <div className="flex flex-col h-[calc(100dvh-var(--app-header-h)-4rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-var(--app-header-h))]">
       <ConversationHeader
         conversationId={conversationId}
         otherUser={otherUser}

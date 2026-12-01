@@ -8,6 +8,13 @@
   --bottom-nav-clear: 4rem;
 }
 
+/* Alto de la cabecera con sesión: 57 px por defecto (en el :root de abajo);
+   la de «Sala», 64 px. La conversación del chat ocupa la pantalla menos la
+   cabecera (fase 8.5 C0c). Solo CSS, como la de arriba. */
+:root:has([data-sala-header]) {
+  --app-header-h: 64px;
+}
+
 :root {
   /* ─── KULTURA Design System — modo oscuro (canónico) ───
      Tokens OKLCH tomados literalmente del canvas de diseño F0 v2
@@ -17,6 +24,10 @@
      que ya canaliza colores a través de estos custom properties); lo que
      cambia es el VALOR, ahora en la misma familia de matiz 280 (neutros)
      + acentos vivos que usa F0. */
+
+  /* Alto de la cabecera con sesión (56 px + 1 de borde). Con la cabecera de
+     «Sala» lo sube a 64 px la regla :root:has([data-sala-header]) de arriba. */
+  --app-header-h: 57px;
 
   /* Superficies — idénticas a --bg/--surface/--surface-2/--stroke de F0 */
   --surface-base: oklch(16% 0.015 280);
