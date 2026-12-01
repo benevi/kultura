@@ -3,9 +3,13 @@
 // nombre y miembros apilados; muro (2/3) y lista de miembros (1/3). El pulso
 // solo con `motion-safe`; el texto oculto lo anuncia.
 import { getTranslations } from 'next-intl/server'
+import { salaGruposEnabled } from '@/lib/flags/sala'
+import { SalaGroupDetailSkeletonLazy } from '@/components/groups/sala/SalaGroupDetailSkeletonLazy'
 
 export default async function GroupDetailLoading() {
   const t = await getTranslations('common')
+  // Fase 8.5 G3: con `SALA_GRUPOS` encendida, el esqueleto de «Sala».
+  if (await salaGruposEnabled()) return <SalaGroupDetailSkeletonLazy loadingLabel={t('loading')} />
   return (
     <main aria-busy="true" className="page-grid [&>*]:max-w-3xl py-8">
       <p role="status" className="sr-only">{t('loading')}</p>

@@ -162,3 +162,47 @@ describe('/groups/[id] sin «Sala» (SALA_GRUPOS apagada): marcado de hoy', () =
     await expect(renderPage()).rejects.toThrow('NEXT_NOT_FOUND')
   })
 })
+
+describe('/groups/[id] con «Sala» (SALA_GRUPOS=1)', () => {
+  beforeEach(() => {
+    process.env.SALA_GRUPOS = '1'
+  })
+
+  it('la cabecera de «Sala» recibe el grupo, el número real de miembros y quién mira; debajo, el muro y «Miembros» de hoy', async () => {
+    const html = await renderPage()
+    expect(state.sala).toEqual({
+      group: { id: ID, name: 'Club de lectura', description: 'Leemos juntos', coverColor: '#E82020', icon: null, isPublic: true },
+      memberCount: 35,
+      isMember: true,
+      isOwner: false,
+      canJoin: true,
+    })
+    expect(html.startsWith('<div data-sala-stub="detail"><div class="grid md:grid-cols-3 gap-6">')).toBe(true)
+    expect(html).toContain('data-stub="GroupFeed"')
+    expect(html).not.toContain('data-stub="JoinGroupButton"')
+  })
+
+  it('si falla la cuenta, el número de la lista cargada', async () => {
+    state.s = { ...state.s, count: null }
+    await renderPage()
+    expect(state.sala?.memberCount).toBe(2)
+  })
+
+  it('un privado no se ofrece a quien no es miembro', async () => {
+    state.s = { ...state.s, group: { ...GROUP, isPublic: false }, role: null }
+    await renderPage()
+    expect(state.sala).toMatchObject({ isMember: false, canJoin: false })
+  })
+
+  it('la pestaña dice el nombre del grupo (B16); si no se ve, «Grupo»', async () => {
+    expect(await generateMetadata({ params: Promise.resolve({ locale: 'es', id: ID }) })).toEqual({ title: 'Club de lectura' })
+    state.s = { ...state.s, group: null }
+    expect(await generateMetadata({ params: Promise.resolve({ locale: 'es', id: ID }) })).toEqual({ title: 'groups.title' })
+    expect(await generateMetadata({ params: Promise.resolve({ locale: 'es', id: 'nope' }) })).toEqual({ title: 'groups.title' })
+  })
+
+  it('loading.tsx pinta el esqueleto de «Sala»', async () => {
+    const html = renderToStaticMarkup((await GroupDetailLoading()) as ReactElement)
+    expect(html).toBe('<div data-sala-stub="skeleton" data-props="{&quot;loadingLabel&quot;:&quot;common.loading&quot;}"></div>')
+  })
+})

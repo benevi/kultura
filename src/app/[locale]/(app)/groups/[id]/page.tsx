@@ -14,18 +14,26 @@ import { JoinGroupButton } from './JoinGroupButton'
 import { InviteButton } from './InviteButton'
 import { MemberRemoveButton } from './MemberRemoveButton'
 import { ReportButton } from '@/components/social/ReportButton'
-import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts } from '@/lib/social/groups'
+import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts, getGroupMemberCount } from '@/lib/social/groups'
 import { uuidSchema } from '@/lib/api/contracts/common'
 import { groupViewFor } from '@/lib/groups/blocks'
 import type { Metadata } from 'next'
 import { IconCrown } from '@/components/icons'
+import { salaGruposEnabled } from '@/lib/flags/sala'
+import { SalaGroupDetailLazy } from '@/components/groups/sala/SalaGroupDetailLazy'
 
 interface Props {
   params: Promise<{ locale: string; id: string }>
 }
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations('groups')
+  // Fase 8.5 G3 (B16): con «Sala», la pestaña dice el nombre del grupo.
+  if (await salaGruposEnabled()) {
+    const { id } = await params
+    const group = uuidSchema.safeParse(id).success ? await getGroupById(id).catch(() => null) : null
+    if (group) return { title: group.name }
+  }
   return { title: t('title') }
 }
 
@@ -39,12 +47,16 @@ export default async function GroupPage({ params }: Props) {
   // de error: es un enlace roto, o sea un 404.
   if (!uuidSchema.safeParse(id).success) notFound()
 
+  const sala = await salaGruposEnabled()
+
   // Las publicaciones van en paralelo: a quien no es miembro la RLS le da [].
-  const [group, memberRole, members, posts] = await Promise.all([
+  // Con «Sala», también el número real de miembros (G3, B6).
+  const [group, memberRole, members, posts, count] = await Promise.all([
     getGroupById(id),
     getMemberRole(id, user.id),
     getGroupMembers(id, 20),
     getGroupPosts(id),
+    sala ? getGroupMemberCount(id) : Promise.resolve(null),
   ])
 
   if (!group) notFound()
@@ -67,6 +79,78 @@ export default async function GroupPage({ params }: Props) {
   // E-AVATAR-ICONS: sin icono elegido, el grupo sigue identificándose por la
   // inicial de su nombre, como hasta ahora.
   const GroupIcon = group.icon ? AVATAR_ICONS[group.icon] : undefined
+
+  // El muro y «Miembros»: los de hoy, también con «Sala» hasta G4 y G5.
+  const body = (
+    <div className="grid md:grid-cols-3 gap-6">
+      {/* Feed */}
+      <div className="md:col-span-2">
+        {isMember ? (
+          <GroupFeed key={id} groupId={id} currentUserId={user.id} initialPosts={view.posts} isOwner={isOwner} />
+        ) : (
+          <div
+            className="rounded-bento border p-8 text-center text-sm bg-surface-default border-surface-border text-text-secondary"
+          >
+            {tG('joinHint')}
+          </div>
+        )}
+      </div>
+
+      {/* Members sidebar */}
+      <div className="flex flex-col gap-3">
+        <h2 className="font-display text-lg font-bold text-text-primary">{tG('members')}</h2>
+        <div className="rounded-bento border overflow-hidden bg-surface-default border-surface-border">
+          {view.listedMembers.map((m) => (
+            m.user && (
+              <div
+                key={m.user.id}
+                className="flex flex-wrap items-center gap-3 px-3 py-2.5 border-t first:border-t-0 border-surface-border"
+              >
+                {m.role === 'owner' ? (
+                  <div
+                    className="rounded-full p-[2px] flex-shrink-0 bg-[conic-gradient(from_180deg,var(--accent-yellow),var(--accent-orange),var(--accent-yellow))]"
+                  >
+                    <Avatar initials={m.user.avatarInitials} color={m.user.avatarColor} size="sm" />
+                  </div>
+                ) : (
+                  <Avatar initials={m.user.avatarInitials} color={m.user.avatarColor} size="sm" />
+                )}
+                <span className="text-sm flex-1 truncate font-medium text-text-primary">{m.user.username}</span>
+                {m.role === 'owner' && (
+                  <IconCrown role="img" aria-hidden={false} aria-label={tG('ownerBadge')} className="h-4 w-4 flex-shrink-0 text-accent-yellow" />
+                )}
+                {isOwner && m.role !== 'owner' && (
+                  <MemberRemoveButton groupId={id} userId={m.user.id} username={m.user.username} />
+                )}
+              </div>
+            )
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+
+  if (sala) {
+    return (
+      <SalaGroupDetailLazy
+        key={id}
+        group={{
+          id: group.id,
+          name: group.name,
+          description: group.description,
+          coverColor: group.coverColor,
+          icon: group.icon,
+          isPublic: group.isPublic,
+        }}
+        memberCount={count ?? view.memberCount}
+        isMember={isMember}
+        isOwner={isOwner}
+        canJoin={showJoin}
+      >
+        {body}
+      </SalaGroupDetailLazy>
+    )
+  }
 
   return (
     <main className="page-grid [&>*]:max-w-3xl py-8 flex flex-col gap-8">
@@ -164,52 +248,7 @@ export default async function GroupPage({ params }: Props) {
         </div>
       )}
 
-      <div className="grid md:grid-cols-3 gap-6">
-        {/* Feed */}
-        <div className="md:col-span-2">
-          {isMember ? (
-            <GroupFeed key={id} groupId={id} currentUserId={user.id} initialPosts={view.posts} isOwner={isOwner} />
-          ) : (
-            <div
-              className="rounded-bento border p-8 text-center text-sm bg-surface-default border-surface-border text-text-secondary"
-            >
-              {tG('joinHint')}
-            </div>
-          )}
-        </div>
-
-        {/* Members sidebar */}
-        <div className="flex flex-col gap-3">
-          <h2 className="font-display text-lg font-bold text-text-primary">{tG('members')}</h2>
-          <div className="rounded-bento border overflow-hidden bg-surface-default border-surface-border">
-            {view.listedMembers.map((m) => (
-              m.user && (
-                <div
-                  key={m.user.id}
-                  className="flex flex-wrap items-center gap-3 px-3 py-2.5 border-t first:border-t-0 border-surface-border"
-                >
-                  {m.role === 'owner' ? (
-                    <div
-                      className="rounded-full p-[2px] flex-shrink-0 bg-[conic-gradient(from_180deg,var(--accent-yellow),var(--accent-orange),var(--accent-yellow))]"
-                    >
-                      <Avatar initials={m.user.avatarInitials} color={m.user.avatarColor} size="sm" />
-                    </div>
-                  ) : (
-                    <Avatar initials={m.user.avatarInitials} color={m.user.avatarColor} size="sm" />
-                  )}
-                  <span className="text-sm flex-1 truncate font-medium text-text-primary">{m.user.username}</span>
-                  {m.role === 'owner' && (
-                    <IconCrown role="img" aria-hidden={false} aria-label={tG('ownerBadge')} className="h-4 w-4 flex-shrink-0 text-accent-yellow" />
-                  )}
-                  {isOwner && m.role !== 'owner' && (
-                    <MemberRemoveButton groupId={id} userId={m.user.id} username={m.user.username} />
-                  )}
-                </div>
-              )
-            ))}
-          </div>
-        </div>
-      </div>
+      {body}
     </main>
   )
 }
