@@ -99,7 +99,8 @@ jobs:
     # (offline-fetch.cjs); el navegador solo puede hablar con localhost.
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # 1-12: en master ya tardaba 19-24 min y con «Miembros» (G5) pasó de 25.
+    timeout-minutes: 35
 
     steps:
       - name: Checkout
