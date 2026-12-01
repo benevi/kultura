@@ -17,9 +17,7 @@
 
 import { useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { cn } from '@/lib/utils/index'
 import { AVATAR_COLORS } from '@/lib/constants/avatarColors'
-import { AVATAR_ICONS, AVATAR_ICON_KEYS } from '@/components/icons/avatars'
 import { BIO_MAX_LENGTH } from '@/lib/settings/errors'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaConfirmDialog } from '@/components/sala/SalaConfirmDialog'
@@ -27,40 +25,22 @@ import { SalaForm } from '@/components/sala/SalaForm'
 import { SalaInput } from '@/components/sala/SalaInput'
 import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaTextarea } from '@/components/sala/SalaTextarea'
+import { SalaChoiceCheck, SalaIconPicker, SALA_CHOICE_BOX, SALA_CHOICE_MARK } from '@/components/sala/SalaIconPicker'
 import type { useSalaProfileForm } from './useSalaProfileForm'
 
 type ProfileForm = ReturnType<typeof useSalaProfileForm>
 
-/** El valor de «sin personaje» en el grupo de radios. */
-const NONE = '__none__'
-
-/** El cuadro de cada opción: 48 px, borde de tinta, foco de «Sala». */
-const CUADRO = cn(
-  'peer relative m-0 h-12 w-12 shrink-0 cursor-pointer appearance-none border-2 border-sala-ink',
-  'focus-visible:sala-focus forced-colors:appearance-auto'
-)
-
-function Check() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="square" className="h-6 w-6" aria-hidden="true">
-      <path d="M4 10.5l4 4 8-9" />
-    </svg>
-  )
-}
-
-/** La marca del elegido, encima del cuadro: en un fondo de tinta para que se vea sobre cualquier color. */
-const MARCA = cn(
-  'pointer-events-none absolute inset-0 hidden items-center justify-center peer-checked:flex forced-colors:!hidden',
-  '[&>span]:flex [&>span]:h-8 [&>span]:w-8 [&>span]:items-center [&>span]:justify-center',
-  '[&>span]:bg-sala-ink [&>span]:text-sala-background'
-)
+// El cuadro y la marca de cada opción son los de `SalaIconPicker` (G1): el
+// color y el personaje se ven igual.
+const CUADRO = SALA_CHOICE_BOX
+const MARCA = SALA_CHOICE_MARK
+const Check = SalaChoiceCheck
 
 export function SalaProfileSection({ form }: { form: ProfileForm }) {
   const t = useTranslations('settings')
   const saveRef = useRef<HTMLButtonElement>(null)
 
   const counter = (count: number, max: number) => t('bioCount', { count, max })
-  const iconValue = form.values.avatarIcon ?? NONE
 
   return (
     <>
@@ -127,36 +107,14 @@ export function SalaProfileSection({ form }: { form: ProfileForm }) {
           </div>
         </fieldset>
 
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-3 p-0 sala-type-label">{t('avatarIcon')}</legend>
-          <div className="flex flex-wrap gap-2">
-            {[NONE, ...AVATAR_ICON_KEYS].map((key) => {
-              const Icon = key === NONE ? null : AVATAR_ICONS[key]
-              const name = key === NONE ? t('avatarIconNone') : t(`avatarIcons.${key}`)
-              return (
-                <label key={key} className="relative inline-flex" title={name}>
-                  <input
-                    type="radio"
-                    name="sala-avatar-icon"
-                    value={key}
-                    checked={iconValue === key}
-                    onChange={() => form.setAvatarIcon(key === NONE ? null : key)}
-                    className={cn(CUADRO, 'bg-sala-panel')}
-                  />
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center p-0.5">
-                    {Icon ? <Icon className="h-10 w-10" /> : <span className="sala-type-label">Aa</span>}
-                  </span>
-                  <span className={MARCA}>
-                    <span>
-                      <Check />
-                    </span>
-                  </span>
-                  <span className="sr-only">{name}</span>
-                </label>
-              )
-            })}
-          </div>
-        </fieldset>
+        <SalaIconPicker
+          legend={t('avatarIcon')}
+          name="sala-avatar-icon"
+          value={form.values.avatarIcon ?? null}
+          onChange={form.setAvatarIcon}
+          noneLabel={t('avatarIconNone')}
+          iconLabel={(key) => t(`avatarIcons.${key}`)}
+        />
 
         {/* Siempre montada: lo que llega después se anuncia (B9). */}
         <div role="status" data-sala-settings-notice="profile">

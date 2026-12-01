@@ -1091,7 +1091,26 @@
     "leaveCancel": "Cancel",
     "joinedNamed": "You've joined {name}.",
     "leftNamed": "You've left {name}.",
-    "ownerBadge": "Group owner"
+    "ownerBadge": "Group owner",
+    "sala": {
+      "viewsNav": "Groups: views",
+      "discoverTitle": "Discover groups",
+      "invitationsTitle": "Invitations",
+      "invitedBy": "Invited by @{username}",
+      "unnamedGroup": "A private group",
+      "invitationsEmpty": "You have no pending invitations left.",
+      "invitationsLoadError": "We couldn't load your group invitations.",
+      "owner": "Owner",
+      "privateNote": "private",
+      "emptyHint": "Create one to talk with your friends about what you watch, read and play, or find one in Discover.",
+      "createTitle": "Create group",
+      "nameHint": "Between 2 and 60 characters.",
+      "nameRequired": "Type the group's name.",
+      "nameTooShort": "At least 2 letters.",
+      "publicHint": "It shows up in Discover and anyone can join.",
+      "creating": "Creating group…",
+      "created": "Group created: {name}."
+    }
   },
   "chat": {
     "title": "Messages",

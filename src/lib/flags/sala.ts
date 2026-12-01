@@ -151,6 +151,16 @@ export function salaAmigosEnabled(): Promise<boolean> {
 }
 
 /**
+ * Grupos en «Sala» (`SALA_GRUPOS`, fase 8.5 G1): `/groups` y, desde G3,
+ * `/groups/[id]`. La misma cookie y la misma lógica que las otras: con `0`
+ * Grupos sale como hoy. Las dos páginas ya son dinámicas (sesión), así que en
+ * `prueba` leer la cookie no cambia nada.
+ */
+export function salaGruposEnabled(): Promise<boolean> {
+  return salaFlagEnabled(process.env.SALA_GRUPOS);
+}
+
+/**
  * Marca y armazón en «Sala» (`SALA_MARCA`, fase 8.5 M2): la cabecera con
  * sesión con el logo nuevo. Con sesión la página ya lee cookies, así que aquí
  * vale `prueba`. Con `0` la cabecera sale como hoy.

@@ -49,6 +49,7 @@ const ALLOWED: Record<string, [number, string]> = {
   "src/app/[locale]/(app)/groups/GroupsClient.tsx": [1, "coverColor del grupo"],
   "src/app/[locale]/(app)/groups/[id]/page.tsx": [3, "coverColor del grupo (cabecera e icono) y color/zIndex de la pila de avatares"],
   "src/components/social/GroupCard.tsx": [1, "coverColor del grupo"],
+  "src/components/groups/sala/SalaGroupIcon.tsx": [1, "coverColor del grupo en «Sala» (G1)"],
   "src/components/social/ListCard.tsx": [1, "matiz de la portada por hash del id de la lista (0-359)"],
   "src/components/ui/Avatar.tsx": [1, "color del avatar del usuario"],
   "src/app/[locale]/(app)/settings/_components/AvatarRows.tsx": [1, "muestra de cada color de avatar"],
