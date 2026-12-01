@@ -147,7 +147,10 @@ describe('SalaGroups (G1): invitaciones', () => {
       'Club privado',
       'zines',
     ])
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'notifications.acceptInvite(Club abierto)' }))
+    // El foco lo mueve un efecto pasivo, que puede llegar después del anuncio.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'notifications.acceptInvite(Club abierto)' }))
+    )
   })
 
   it('rechazar la última: la sección dice que no queda ninguna y el foco va a su `h2`', async () => {
@@ -157,7 +160,10 @@ describe('SalaGroups (G1): invitaciones', () => {
     await waitFor(() => expect(announced('status', 'notifications.inviteRejectedNamed(Club privado)')).toBe(true))
     expect(client.respondToGroupInvitation).toHaveBeenCalledWith('i1', 'reject')
     expect(screen.getByText('groups.sala.invitationsEmpty')).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'groups.sala.invitationsTitle' }))
+    // El foco lo mueve un efecto pasivo, que puede llegar después del anuncio.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'groups.sala.invitationsTitle' }))
+    )
     expect(within(list('groups.myGroupsTab')).queryByText('Club privado')).toBeNull()
   })
 

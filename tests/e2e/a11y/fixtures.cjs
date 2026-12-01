@@ -121,6 +121,22 @@ const olga = {
   avatar_initials: "OL",
 };
 
+/**
+ * Fase 8.5 G5: 25 miembros más de «Club secreto» (27 en total), para que
+ * «Miembros» enseñe los 20 primeros y «Ver todos» traiga el resto.
+ */
+const SOCIOS = Array.from({ length: 25 }, (_, i) => {
+  const n = String(i + 1).padStart(2, "0");
+  return {
+    ...user,
+    id: `00000000-0000-4000-8000-0000000005${n}`,
+    email: `socio${n}@example.com`,
+    username: `socio_${n}`,
+    avatar_color: "blue",
+    avatar_initials: `S${n[1]}`,
+  };
+});
+
 const MOVIES = [
   { id: 550, title: "El club de la lucha", year: 1999 },
   { id: 603, title: "Matrix", year: 1999 },
@@ -358,7 +374,7 @@ const SECRET_POSTS = Array.from({ length: 55 }, (_, i) => ({
 }));
 
 const tables = {
-  users: [user, friend, benevi, nora, pau, marta, bruno, olga],
+  users: [user, friend, benevi, nora, pau, marta, bruno, olga, ...SOCIOS],
   media: mediaRows,
   lists: [
     list,
@@ -520,6 +536,7 @@ const tables = {
     { group_id: MEMBER_GROUP_ID, user_id: olga.id, role: "member", joined_at: NOW },
     { group_id: GROUP_ID, user_id: bruno.id, role: "member", joined_at: NOW },
     { group_id: GROUP_ID, user_id: olga.id, role: "member", joined_at: NOW },
+    ...SOCIOS.map((s) => ({ group_id: SECRET_GROUP_ID, user_id: s.id, role: "member", joined_at: NOW })),
   ],
   group_posts: [
     { id: "00000000-0000-4000-8000-0000000000d1", group_id: MEMBER_GROUP_ID, user_id: FRIEND_ID, content: "Este mes, Rayuela.", created_at: NOW },

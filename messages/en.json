@@ -1138,7 +1138,11 @@
       "olderPosts": "Show older",
       "olderLoaded": "{count, plural, =0 {There are no more posts you can see.} one {# more post.} other {# more posts.}}",
       "olderError": "We couldn't load older posts.",
-      "wallError": "We couldn't post. Try again."
+      "wallError": "We couldn't post. Try again.",
+      "membersHidden": "Join to see who is in the group.",
+      "membersAll": "Show all",
+      "membersLoaded": "{count, plural, =0 {There are no more members you can see.} one {# more member.} other {# more members.}}",
+      "membersError": "We couldn't load the members."
     }
   },
   "chat": {
