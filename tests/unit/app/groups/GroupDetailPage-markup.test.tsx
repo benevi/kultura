@@ -1,0 +1,164 @@
+// ============================================================
+// KULTURA — /groups/[id]: HTML de la página (caracterización, fase 8.5 G3).
+//
+// Fija lo que pinta hoy el detalle de un grupo en el servidor (la cabecera,
+// lo que reciben sus piezas de cliente, «Miembros», el título de la pestaña
+// y el esqueleto de `loading.tsx`) para que la bandera `SALA_GRUPOS` apagada
+// lo deje EXACTAMENTE igual. La instantánea se sacó antes de tocar la
+// página. Las piezas de cliente son dobles que escriben sus props.
+// ============================================================
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { ReactElement } from 'react'
+import type { Group, GroupMember, GroupPost } from '@/lib/social/groups'
+
+type Scenario = {
+  user: { id: string } | null
+  group: Group | null
+  role: 'owner' | 'member' | null
+  members: GroupMember[]
+  posts: GroupPost[]
+  count: number | null
+}
+
+const { state, stub } = vi.hoisted(() => ({
+  stub: (name: string) => (props: Record<string, unknown>) => {
+    const { children: _c, ...rest } = props
+    return <div data-stub={name} data-props={JSON.stringify(rest)} />
+  },
+  state: {
+    s: null as unknown as Scenario,
+    sala: null as Record<string, unknown> | null,
+  },
+}))
+
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn((to: string) => { throw new Error(`NEXT_REDIRECT ${to}`) }),
+  notFound: vi.fn(() => { throw new Error('NEXT_NOT_FOUND') }),
+}))
+vi.mock('next-intl/server', () => ({
+  getTranslations: vi.fn(async (ns?: string | { namespace: string }) => {
+    const name = typeof ns === 'string' ? ns : ns?.namespace
+    return (k: string, v?: Record<string, unknown>) => `${name}.${k}${v ? `(${Object.values(v).join('|')})` : ''}`
+  }),
+}))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(async () => ({
+    auth: { getUser: async () => ({ data: { user: state.s.user }, error: null }) },
+  })),
+}))
+vi.mock('@/lib/social/groups', () => ({
+  getGroupById: vi.fn(async () => state.s.group),
+  getMemberRole: vi.fn(async () => state.s.role),
+  getGroupMembers: vi.fn(async () => state.s.members),
+  getGroupPosts: vi.fn(async () => state.s.posts),
+  getGroupMemberCount: vi.fn(async () => state.s.count),
+}))
+vi.mock('@/lib/groups/blocks', () => ({
+  groupViewFor: vi.fn(async (_c: unknown, _v: string, input: { members: GroupMember[]; posts: GroupPost[] }) => ({
+    listedMembers: input.members,
+    previewMembers: input.members,
+    posts: input.posts,
+    memberCount: input.members.length,
+  })),
+}))
+vi.mock('@/lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) }))
+vi.mock('@/app/[locale]/(app)/groups/[id]/GroupFeed', () => ({ GroupFeed: stub('GroupFeed') }))
+vi.mock('@/app/[locale]/(app)/groups/[id]/JoinGroupButton', () => ({ JoinGroupButton: stub('JoinGroupButton') }))
+vi.mock('@/app/[locale]/(app)/groups/[id]/InviteButton', () => ({ InviteButton: stub('InviteButton') }))
+vi.mock('@/app/[locale]/(app)/groups/[id]/MemberRemoveButton', () => ({ MemberRemoveButton: stub('MemberRemoveButton') }))
+vi.mock('@/components/social/ReportButton', () => ({ ReportButton: stub('ReportButton') }))
+// Con «Sala» la cabecera llega por next/dynamic: aquí, dobles que guardan lo que reciben.
+vi.mock('@/components/groups/sala/SalaGroupDetailLazy', () => ({
+  SalaGroupDetailLazy: (props: Record<string, unknown>) => {
+    const { children, ...rest } = props
+    state.sala = rest
+    return <div data-sala-stub="detail">{children as React.ReactNode}</div>
+  },
+}))
+vi.mock('@/components/groups/sala/SalaGroupDetailSkeletonLazy', () => ({
+  SalaGroupDetailSkeletonLazy: (props: Record<string, unknown>) => (
+    <div data-sala-stub="skeleton" data-props={JSON.stringify(props)} />
+  ),
+}))
+
+import GroupPage, { generateMetadata } from '@/app/[locale]/(app)/groups/[id]/page'
+import GroupDetailLoading from '@/app/[locale]/(app)/groups/[id]/loading'
+
+const ID = '00000000-0000-4000-8000-0000000000a1'
+
+function member(id: string, username: string, role: 'owner' | 'member'): GroupMember {
+  return {
+    groupId: ID,
+    userId: id,
+    role,
+    joinedAt: '2026-01-01T00:00:00Z',
+    user: { id, username, avatarColor: '#123456', avatarInitials: username.slice(0, 2).toUpperCase() },
+  } as GroupMember
+}
+
+const GROUP: Group = {
+  id: ID,
+  ownerId: 'u2',
+  name: 'Club de lectura',
+  description: 'Leemos juntos',
+  coverColor: '#E82020',
+  icon: null,
+  isPublic: true,
+  createdAt: '2026-01-01T00:00:00Z',
+}
+const MEMBERS = [member('u2', 'lucia', 'owner'), member('u1', 'ana', 'member')]
+
+async function renderPage(locale = 'es', id = ID): Promise<string> {
+  const el = (await GroupPage({ params: Promise.resolve({ locale, id }) })) as ReactElement
+  return renderToStaticMarkup(el)
+}
+
+beforeEach(() => {
+  state.s = { user: { id: 'u1' }, group: GROUP, role: 'member', members: MEMBERS, posts: [], count: 35 }
+  state.sala = null
+  delete process.env.SALA_GRUPOS
+})
+afterEach(() => {
+  delete process.env.SALA_GRUPOS
+})
+
+describe('/groups/[id] sin «Sala» (SALA_GRUPOS apagada): marcado de hoy', () => {
+  it('miembro de un público', async () => {
+    expect(await renderPage()).toMatchSnapshot()
+  })
+
+  it('dueño de un privado con icono, en inglés', async () => {
+    state.s = { ...state.s, group: { ...GROUP, ownerId: 'u1', isPublic: false, icon: 'fox', description: null }, role: 'owner' }
+    expect(await renderPage('en')).toMatchSnapshot()
+  })
+
+  it('no miembro de un público', async () => {
+    state.s = { ...state.s, role: null }
+    expect(await renderPage()).toMatchSnapshot()
+  })
+
+  it('título de la pestaña: «Grupo»', async () => {
+    expect(await generateMetadata({ params: Promise.resolve({ locale: 'es', id: ID }) })).toEqual({ title: 'groups.title' })
+  })
+
+  it('con SALA_GRUPOS=0 tampoco hay «Sala»', async () => {
+    const before = await renderPage()
+    process.env.SALA_GRUPOS = '0'
+    expect(await renderPage()).toBe(before)
+    expect(before).not.toContain('data-sala')
+  })
+
+  it('esqueleto de loading.tsx', async () => {
+    const html = renderToStaticMarkup((await GroupDetailLoading()) as ReactElement)
+    expect(html).toMatchSnapshot()
+    expect(html).not.toContain('data-sala')
+  })
+
+  it('id que no es uuid: 404; grupo que no se ve: 404', async () => {
+    await expect(renderPage('es', 'nope')).rejects.toThrow('NEXT_NOT_FOUND')
+    state.s = { ...state.s, group: null }
+    await expect(renderPage()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})
