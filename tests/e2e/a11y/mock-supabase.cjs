@@ -140,6 +140,11 @@ function matches(row, key, raw) {
       return String(value) === arg;
     case "neq":
       return String(value) !== arg;
+    // Fechas ISO y números: comparar como texto basta (G4, «Ver anteriores»).
+    case "lt":
+      return String(value) < arg;
+    case "gt":
+      return String(value) > arg;
     case "in":
       return arg.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(value));
     case "is":

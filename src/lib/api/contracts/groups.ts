@@ -7,7 +7,7 @@
 // /api/groups/[id]/invitations                GET (amigos invitables) · POST (invitar, 201)
 // /api/groups/invitations/[invitationId]      PATCH (aceptar) · DELETE (rechazar)
 // /api/groups/[id]/members/[userId]           DELETE (expulsar, F-11)
-// /api/groups/[id]/posts                      POST (publicar, 201)
+// /api/groups/[id]/posts                      GET (?before, anteriores, G4) · POST (publicar, 201, { id })
 // /api/groups/[id]/posts/[postId]             GET (una, con autor; 404 con bloqueo) · DELETE (borrar)
 // ============================================================
 
@@ -42,6 +42,14 @@ export const discoverQuerySchema = z.object({
 
 /** POST /api/groups/[id]/invitations. */
 export const groupInviteSchema = z.object({ inviteeId: uuidSchema })
+
+/** GET /api/groups/[id]/posts (G4, B14): las anteriores a `before` (fecha ISO). */
+export const groupPostsQuerySchema = z.object({
+  before: z
+    .string()
+    .max(64)
+    .refine((v) => !Number.isNaN(Date.parse(v)), 'before must be a date'),
+})
 
 /** POST /api/groups/[id]/posts. Se guarda recortado; vacío no vale. */
 export const groupPostSchema = z.object({
@@ -102,6 +110,15 @@ export const groupPostResultSchema = z.object({
     .object({ username: z.string(), avatar_color: z.string(), avatar_initials: z.string() })
     .nullable(),
 })
+
+/** `data` de GET /api/groups/[id]/posts: una página y el cursor de la siguiente (null si no hay más). */
+export const groupPostsPageSchema = z.object({
+  posts: z.array(groupPostResultSchema),
+  nextCursor: z.string().nullable(),
+})
+
+/** `data` de POST /api/groups/[id]/posts (201): el id, para pedirla con su autor. */
+export const groupPostCreatedSchema = z.object({ id: z.string() })
 
 /** `data` de GET /api/groups/[id]/invitations. */
 export const invitableFriendsSchema = z.array(

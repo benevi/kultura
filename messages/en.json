@@ -1127,7 +1127,18 @@
       "inviteNotFriends": "You can only invite friends, and @{username} no longer is one.",
       "inviteRowError": "We couldn't invite @{username}. Try again.",
       "inviteNoneLeft": "No friends left to invite.",
-      "inviteLoadError": "We couldn't load your friends."
+      "inviteLoadError": "We couldn't load your friends.",
+      "wallTitle": "Posts",
+      "postLabel": "Write in the group",
+      "postEmpty": "Write something before posting.",
+      "publishing": "Posting…",
+      "posted": "Posted.",
+      "postDeleted": "Post deleted.",
+      "newPosts": "{count, plural, one {Show # new post} other {Show # new posts}}",
+      "olderPosts": "Show older",
+      "olderLoaded": "{count, plural, =0 {There are no more posts you can see.} one {# more post.} other {# more posts.}}",
+      "olderError": "We couldn't load older posts.",
+      "wallError": "We couldn't post. Try again."
     }
   },
   "chat": {

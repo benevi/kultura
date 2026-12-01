@@ -1,6 +1,7 @@
 // ============================================================
 // KULTURA — POST /api/groups/[id]/posts (saneamiento 4.6)
 // Pertenencia con la sesión del usuario; el INSERT, con el cliente admin.
+// G4: el 201 devuelve el id de la publicación.
 // ============================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -10,6 +11,7 @@ const GROUP_ID = '11111111-1111-4111-8111-111111111111'
 const USER_ID = '22222222-2222-4222-8222-222222222222'
 const mockGetUser = vi.fn()
 const mockInsert = vi.fn()
+const mockInserted = vi.fn()
 const mockMember = vi.fn()
 const mockRateLimit = vi.fn()
 
@@ -27,7 +29,14 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from: vi.fn(() => ({ insert: mockInsert })) }),
+  createAdminClient: () => ({
+    from: vi.fn(() => ({
+      insert: (row: unknown) => {
+        mockInsert(row)
+        return { select: () => ({ single: () => mockInserted() }) }
+      },
+    })),
+  }),
 }))
 
 vi.mock('@/lib/rate-limit', () => ({
@@ -50,7 +59,7 @@ describe('POST /api/groups/[id]/posts', () => {
     vi.clearAllMocks()
     mockGetUser.mockResolvedValue({ data: { user: { id: USER_ID } } })
     mockRateLimit.mockReturnValue({ allowed: true, retryAfterSeconds: 0 })
-    mockInsert.mockResolvedValue({ error: null })
+    mockInserted.mockResolvedValue({ data: { id: 'p1' }, error: null })
     mockMember.mockResolvedValue({ data: { user_id: USER_ID }, error: null })
   })
 
@@ -89,10 +98,10 @@ describe('POST /api/groups/[id]/posts', () => {
     expect(mockInsert).not.toHaveBeenCalled()
   })
 
-  it('201: inserta con el usuario de la sesión y el texto recortado', async () => {
+  it('201: inserta con el usuario de la sesión y el texto recortado, y devuelve el id', async () => {
     const res = await POST(req({ content: '  hola  ', user_id: 'otro' }), ctx)
     expect(res.status).toBe(201)
-    expect(await res.json()).toEqual({ data: null })
+    expect(await res.json()).toEqual({ data: { id: 'p1' } })
     expect(mockInsert).toHaveBeenCalledWith({ group_id: GROUP_ID, user_id: USER_ID, content: 'hola' })
   })
 
@@ -112,7 +121,7 @@ describe('POST /api/groups/[id]/posts', () => {
   })
 
   it('500 con otro error', async () => {
-    mockInsert.mockResolvedValue({ error: { code: 'XX000' } })
+    mockInserted.mockResolvedValue({ data: null, error: { code: 'XX000' } })
     const res = await POST(req({ content: 'hola' }), ctx)
     expect(res.status).toBe(500)
     expect((await res.json()).error.code).toBe('internal')

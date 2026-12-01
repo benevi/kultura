@@ -14,13 +14,14 @@ import { JoinGroupButton } from './JoinGroupButton'
 import { InviteButton } from './InviteButton'
 import { MemberRemoveButton } from './MemberRemoveButton'
 import { ReportButton } from '@/components/social/ReportButton'
-import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts, getGroupMemberCount } from '@/lib/social/groups'
+import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts, getGroupMemberCount, groupFeedCursor } from '@/lib/social/groups'
 import { uuidSchema } from '@/lib/api/contracts/common'
 import { groupViewFor } from '@/lib/groups/blocks'
 import type { Metadata } from 'next'
 import { IconCrown } from '@/components/icons'
 import { salaGruposEnabled } from '@/lib/flags/sala'
 import { SalaGroupDetailLazy } from '@/components/groups/sala/SalaGroupDetailLazy'
+import { SalaGroupFeedLazy } from '@/components/groups/sala/SalaGroupFeedLazy'
 
 interface Props {
   params: Promise<{ locale: string; id: string }>
@@ -80,12 +81,27 @@ export default async function GroupPage({ params }: Props) {
   // inicial de su nombre, como hasta ahora.
   const GroupIcon = group.icon ? AVATAR_ICONS[group.icon] : undefined
 
-  // El muro y «Miembros»: los de hoy, también con «Sala» hasta G4 y G5.
+  // El muro: con «Sala», el de G4 (con «Ver anteriores» desde el cursor de
+  // la página tal como llega de la base, antes de quitar bloqueados).
+  // «Miembros»: el de hoy, también con «Sala» hasta G5.
   const body = (
     <div className="grid md:grid-cols-3 gap-6">
       {/* Feed */}
       <div className="md:col-span-2">
-        {isMember ? (
+        {sala ? (
+          isMember ? (
+            <SalaGroupFeedLazy
+              key={id}
+              groupId={id}
+              currentUserId={user.id}
+              initialPosts={view.posts}
+              initialCursor={groupFeedCursor(posts)}
+              isOwner={isOwner}
+            />
+          ) : (
+            <p className="sala-type-text text-sala-ink-secondary">{tG('joinHint')}</p>
+          )
+        ) : isMember ? (
           <GroupFeed key={id} groupId={id} currentUserId={user.id} initialPosts={view.posts} isOwner={isOwner} />
         ) : (
           <div
