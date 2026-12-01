@@ -7,7 +7,7 @@
 // privado la página deja de existir para ti, así que se vuelve a /groups.
 // ============================================================
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
 import { KButton } from '@/components/ui/KButton'
@@ -16,6 +16,9 @@ import { InlineConfirm } from '@/components/social/ReportButton'
 import { ApiError } from '@/lib/api/client'
 import { setGroupMembership } from '@/lib/groups/client'
 import { GROUP_ERRORS } from '@/lib/groups/errors'
+
+const REFRESH_RETRY_MS = 1500
+const REFRESH_RETRIES = 3
 
 interface Props {
   groupId: string
@@ -34,8 +37,40 @@ export function JoinGroupButton({ groupId, groupName, isMember, isOwner, isPubli
   const [error, setError] = useState<string | null>(null)
   const [announce, setAnnounce] = useState('')
   const buttonRef = useRef<HTMLButtonElement>(null)
+  // G0d: lo último que dijo el servidor (`isMember`) y el reintento pendiente.
+  const memberNow = useRef(isMember)
+  const retry = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  useEffect(() => {
+    memberNow.current = isMember
+  }, [isMember])
+
+  useEffect(() => () => {
+    if (retry.current) clearInterval(retry.current)
+  }, [])
 
   if (isOwner) return null
+
+  /**
+   * Refresca la página hasta que el servidor diga `expected`. A veces el
+   * `router.refresh()` de Next trae la respuesta buena y aun así no la pinta
+   * (la página se queda como antes hasta la siguiente actualización; visto en
+   * el CUJ de grupos, ~1 de cada 20). Se reintenta cada 1,5 s, como mucho 3 veces.
+   */
+  function refreshUntil(expected: boolean) {
+    if (retry.current) clearInterval(retry.current)
+    router.refresh()
+    let tries = 0
+    retry.current = setInterval(() => {
+      if (memberNow.current === expected || tries >= REFRESH_RETRIES) {
+        if (retry.current) clearInterval(retry.current)
+        retry.current = null
+        return
+      }
+      tries += 1
+      router.refresh()
+    }, REFRESH_RETRY_MS)
+  }
 
   /** Tras cerrar la confirmación, el foco vuelve al botón (que ya puede decir «Unirse»). */
   function focusButton() {
@@ -49,7 +84,7 @@ export function JoinGroupButton({ groupId, groupName, isMember, isOwner, isPubli
     try {
       await setGroupMembership(groupId, 'join')
       setAnnounce(t('joinedNamed', { name: groupName }))
-      router.refresh()
+      refreshUntil(true)
     } catch (err) {
       // F-11: vetado por el dueño (o grupo privado): mensaje propio.
       const notAllowed = err instanceof ApiError && err.message === GROUP_ERRORS.joinNotAllowed
@@ -85,7 +120,7 @@ export function JoinGroupButton({ groupId, groupName, isMember, isOwner, isPubli
     setBusy(false)
     setConfirming(false)
     setAnnounce(t('leftNamed', { name: groupName }))
-    router.refresh()
+    refreshUntil(false)
     focusButton()
   }
 

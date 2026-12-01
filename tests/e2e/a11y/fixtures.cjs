@@ -474,6 +474,22 @@ const tables = {
       read_at: NOW,
       created_at: NOW,
     },
+    // G0d: invitación de `olga_bloquea`, que luego bloqueó al usuario
+    // (bloquear borra la invitación, no el aviso): no debe salir.
+    {
+      id: "00000000-0000-4000-8000-0000000000b9",
+      user_id: USER_ID,
+      type: "group_invite",
+      payload: {
+        groupId: "00000000-0000-4000-8000-0000000000ba",
+        groupName: "Club de olga",
+        invitationId: "00000000-0000-4000-8000-0000000000bb",
+        fromUserId: olga.id,
+        fromUsername: "olga_bloquea",
+      },
+      read_at: NOW,
+      created_at: NOW,
+    },
   ],
   group_members: [
     { group_id: GROUP_ID, user_id: USER_ID, role: "owner", joined_at: NOW },
@@ -482,6 +498,21 @@ const tables = {
     { group_id: OPEN_GROUP_ID, user_id: FRIEND_ID, role: "owner", joined_at: NOW },
     { group_id: SECRET_GROUP_ID, user_id: FRIEND_ID, role: "owner", joined_at: NOW },
     { group_id: SECRET_GROUP_ID, user_id: USER_ID, role: "member", joined_at: NOW },
+    // G0d: `bruno_bloqueado` (el usuario le bloqueó) y `olga_bloquea` (ella
+    // bloqueó al usuario) están en «Club de lectura» (el usuario es miembro:
+    // no los ve) y en «Club de cine» (el usuario es el dueño: los ve en
+    // «Miembros», pero no sus publicaciones).
+    { group_id: MEMBER_GROUP_ID, user_id: bruno.id, role: "member", joined_at: NOW },
+    { group_id: MEMBER_GROUP_ID, user_id: olga.id, role: "member", joined_at: NOW },
+    { group_id: GROUP_ID, user_id: bruno.id, role: "member", joined_at: NOW },
+    { group_id: GROUP_ID, user_id: olga.id, role: "member", joined_at: NOW },
+  ],
+  group_posts: [
+    { id: "00000000-0000-4000-8000-0000000000d1", group_id: MEMBER_GROUP_ID, user_id: FRIEND_ID, content: "Este mes, Rayuela.", created_at: NOW },
+    { id: "00000000-0000-4000-8000-0000000000d2", group_id: MEMBER_GROUP_ID, user_id: bruno.id, content: "Publicación de bruno en lectura", created_at: NOW },
+    { id: "00000000-0000-4000-8000-0000000000d3", group_id: MEMBER_GROUP_ID, user_id: olga.id, content: "Publicación de olga en lectura", created_at: NOW },
+    { id: "00000000-0000-4000-8000-0000000000d4", group_id: GROUP_ID, user_id: bruno.id, content: "Publicación de bruno en cine", created_at: NOW },
+    { id: "00000000-0000-4000-8000-0000000000d5", group_id: GROUP_ID, user_id: olga.id, content: "Publicación de olga en cine", created_at: NOW },
   ],
   friendships: [
     {

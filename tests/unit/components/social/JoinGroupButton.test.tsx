@@ -5,7 +5,10 @@
 // ============================================================
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactNode } from 'react'
+import es from '../../../../messages/es.json'
 import { renderEs } from '../../moderation/intl'
 
 const G1 = '11111111-1111-4111-8111-111111111111'
@@ -172,6 +175,103 @@ describe('JoinGroupButton', () => {
     expect(within('¿Salir de Club?').getByRole('button', { name: 'Salir del grupo' })).toBeEnabled()
     expect(mockRefresh).not.toHaveBeenCalled()
     expect(mockPush).not.toHaveBeenCalled()
+  })
+})
+
+// G0d: el `router.refresh()` de Next a veces trae la respuesta buena y no la
+// pinta (CUJ de grupos). Se reintenta hasta que la página diga lo esperado.
+describe('JoinGroupButton · reintento del refresco', () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <NextIntlClientProvider locale="es" messages={es}>
+      {children}
+    </NextIntlClientProvider>
+  )
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('si la página no cambia tras unirse, refresca otra vez (como mucho 3)', async () => {
+    vi.stubGlobal('fetch', okFetch(true, 201))
+    render(<JoinGroupButton groupId={G1} groupName="Club" isMember={false} isOwner={false} isPublic />, { wrapper })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Unirse' }))
+    })
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      vi.advanceTimersByTime(1500)
+    })
+    expect(mockRefresh).toHaveBeenCalledTimes(2)
+
+    await act(async () => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(mockRefresh).toHaveBeenCalledTimes(4)
+  })
+
+  it('cuando la página ya dice «miembro», no vuelve a refrescar', async () => {
+    vi.stubGlobal('fetch', okFetch(true, 201))
+    const { rerender } = render(
+      <JoinGroupButton groupId={G1} groupName="Club" isMember={false} isOwner={false} isPublic />,
+      { wrapper }
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Unirse' }))
+    })
+    rerender(<JoinGroupButton groupId={G1} groupName="Club" isMember isOwner={false} isPublic />)
+
+    await act(async () => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Salir del grupo' })).toBeInTheDocument()
+  })
+
+  it('al salir de un público, reintenta hasta que la página diga «Unirse»', async () => {
+    vi.stubGlobal('fetch', okFetch(false))
+    const { rerender } = render(
+      <JoinGroupButton groupId={G1} groupName="Club" isMember isOwner={false} isPublic />,
+      { wrapper }
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salir del grupo' }))
+    await act(async () => {
+      fireEvent.click(within('¿Salir de Club?').getByRole('button', { name: 'Salir del grupo' }))
+    })
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      vi.advanceTimersByTime(1500)
+    })
+    expect(mockRefresh).toHaveBeenCalledTimes(2)
+
+    rerender(<JoinGroupButton groupId={G1} groupName="Club" isMember={false} isOwner={false} isPublic />)
+    await act(async () => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(mockRefresh).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: 'Unirse' })).toBeInTheDocument()
+  })
+
+  it('al desmontarse deja de reintentar', async () => {
+    vi.stubGlobal('fetch', okFetch(true, 201))
+    const { unmount } = render(
+      <JoinGroupButton groupId={G1} groupName="Club" isMember={false} isOwner={false} isPublic />,
+      { wrapper }
+    )
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Unirse' }))
+    })
+    unmount()
+    vi.advanceTimersByTime(10_000)
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
   })
 })
 

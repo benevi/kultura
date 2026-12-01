@@ -16,6 +16,7 @@ import { MemberRemoveButton } from './MemberRemoveButton'
 import { ReportButton } from '@/components/social/ReportButton'
 import { getGroupById, getMemberRole, getGroupMembers, getGroupPosts } from '@/lib/social/groups'
 import { uuidSchema } from '@/lib/api/contracts/common'
+import { groupViewFor } from '@/lib/groups/blocks'
 import type { Metadata } from 'next'
 import { IconCrown } from '@/components/icons'
 
@@ -50,6 +51,10 @@ export default async function GroupPage({ params }: Props) {
 
   const isMember = memberRole !== null
   const isOwner = group.ownerId === user.id
+
+  // G0d: con bloqueo en cualquier sentido, ni sus publicaciones ni su nombre
+  // (el dueño sí ve a todos en «Miembros»). El número cuenta a todos.
+  const view = await groupViewFor(supabase, user.id, { members, posts, isOwner })
   // Privado no auto-unible: ocultar el botón a quien no es miembro ni owner (evita 403/RLS confuso).
   const showJoin = isMember || isOwner || group.isPublic
 
@@ -57,7 +62,7 @@ export default async function GroupPage({ params }: Props) {
 
   // Preview "apilado" (avatares apilados): primeros miembros de
   // la lista ya cargada, mismo dato que el sidebar, solo tratamiento visual.
-  const stackPreview = members.slice(0, 5)
+  const stackPreview = view.previewMembers.slice(0, 5)
 
   // E-AVATAR-ICONS: sin icono elegido, el grupo sigue identificándose por la
   // inicial de su nombre, como hasta ahora.
@@ -131,7 +136,7 @@ export default async function GroupPage({ params }: Props) {
                   daba el "1 1 miembros" visto en producción. Se usa la del
                   namespace `groups`, que además tiene singular ("1 miembro"),
                   en vez de la de `friends`, que siempre decía "miembros". */}
-              {tG('membersCount', { count: members.length })}
+              {tG('membersCount', { count: view.memberCount })}
             </p>
           </div>
         </div>
@@ -163,7 +168,7 @@ export default async function GroupPage({ params }: Props) {
         {/* Feed */}
         <div className="md:col-span-2">
           {isMember ? (
-            <GroupFeed key={id} groupId={id} currentUserId={user.id} initialPosts={posts} isOwner={isOwner} />
+            <GroupFeed key={id} groupId={id} currentUserId={user.id} initialPosts={view.posts} isOwner={isOwner} />
           ) : (
             <div
               className="rounded-bento border p-8 text-center text-sm bg-surface-default border-surface-border text-text-secondary"
@@ -177,7 +182,7 @@ export default async function GroupPage({ params }: Props) {
         <div className="flex flex-col gap-3">
           <h2 className="font-display text-lg font-bold text-text-primary">{tG('members')}</h2>
           <div className="rounded-bento border overflow-hidden bg-surface-default border-surface-border">
-            {members.map((m) => (
+            {view.listedMembers.map((m) => (
               m.user && (
                 <div
                   key={m.user.id}

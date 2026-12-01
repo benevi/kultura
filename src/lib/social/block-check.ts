@@ -34,3 +34,19 @@ export async function viewerBlockedWith(
   if (!viewerId || viewerId === ownerId) return false
   return hasBlockWith(client, ownerId)
 }
+
+/**
+ * De `ids`, los que tienen un bloqueo (en cualquier sentido) con la sesión de
+ * `client`. Una consulta `has_block_with` por id distinto, en paralelo; quien
+ * mira nunca cuenta. Ante un error en alguna, esa persona cuenta como
+ * bloqueada (no se enseña), como en `hasBlockWith`.
+ */
+export async function blockedAmong(
+  client: SupabaseClient,
+  viewerId: string,
+  ids: Iterable<string>,
+): Promise<Set<string>> {
+  const others = [...new Set(ids)].filter((id) => id && id !== viewerId)
+  const flags = await Promise.all(others.map((id) => hasBlockWith(client, id)))
+  return new Set(others.filter((_, i) => flags[i]))
+}

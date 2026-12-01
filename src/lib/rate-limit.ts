@@ -334,6 +334,8 @@ export const LIMITS = {
   users_search: { windowMs: 60_000, max: 30 },
   /** POST /api/groups/[id]/posts — publicar en un grupo, 10/min por usuario */
   group_posts: { windowMs: 60_000, max: 10 },
+  /** GET /api/groups/[id]/posts/[postId] — una publicación nueva del muro (tiempo real), 60/min por usuario */
+  group_post_read: { windowMs: 60_000, max: 60 },
   /** POST /api/groups/[id]/join — join/leave, 20/min por usuario */
   groups_join: { windowMs: 60_000, max: 20 },
   /** PATCH/DELETE /api/groups/invitations/[id] — aceptar/rechazar, 20/min por usuario */

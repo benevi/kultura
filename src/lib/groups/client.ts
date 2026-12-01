@@ -29,6 +29,14 @@ export interface DiscoverGroupCard {
   isMember: boolean
 }
 
+export interface GroupPostWithAuthor {
+  id: string
+  content: string
+  created_at: string
+  user_id: string
+  users: { username: string; avatar_color: string; avatar_initials: string } | null
+}
+
 export interface InvitableFriend {
   id: string
   username: string
@@ -90,6 +98,11 @@ export async function respondToGroupInvitation(invitationId: string, action: 'ac
 
 export async function createGroupPost(groupId: string, content: string): Promise<void> {
   await apiFetch(`${group(groupId)}/posts`, { method: 'POST', json: { content } })
+}
+
+/** Publicación del muro con su autor (tiempo real). 404 si no se puede ver. */
+export function fetchGroupPost(groupId: string, postId: string): Promise<GroupPostWithAuthor> {
+  return apiFetch(`${group(groupId)}/posts/${encodeURIComponent(postId)}`)
 }
 
 export async function deleteGroupPost(groupId: string, postId: string): Promise<void> {
