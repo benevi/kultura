@@ -310,6 +310,56 @@ export async function getGroupById(groupId: string): Promise<Group | null> {
   return mapGroup(data as unknown as GroupRow)
 }
 
+/** Una persona vetada en el grupo (fase 8.5 G6): solo la ve el dueño (RLS). */
+export interface GroupBan {
+  userId: string
+  username: string
+  avatarColor: string | null
+  avatarInitials: string | null
+  bannedAt: string
+}
+
+/** Cuántos vetos se enseñan como mucho (de más reciente a más antiguo). */
+export const GROUP_BANS_MAX = 100
+
+/**
+ * Los vetados del grupo (fase 8.5 G6, «Vetados»), del más reciente al más
+ * antiguo. La RLS (`group_bans_select_owner`) solo se los da al dueño: a
+ * cualquier otro, `[]`. Lanza si la lectura falla.
+ */
+export async function getGroupBans(groupId: string): Promise<GroupBan[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('group_bans')
+    .select('user_id, created_at, users!group_bans_user_id_fkey(username, avatar_color, avatar_initials)')
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: false })
+    .order('user_id', { ascending: true })
+    .limit(GROUP_BANS_MAX)
+
+  if (error) throw new Error(`Failed to fetch group bans: ${error.message}`)
+
+  type Row = {
+    user_id: string
+    created_at: string
+    users: { username: string; avatar_color: string | null; avatar_initials: string | null } | null
+  }
+  return ((data ?? []) as unknown as Row[]).flatMap((r) =>
+    r.users
+      ? [
+          {
+            userId: r.user_id,
+            username: r.users.username,
+            avatarColor: r.users.avatar_color,
+            avatarInitials: r.users.avatar_initials,
+            bannedAt: r.created_at,
+          },
+        ]
+      : []
+  )
+}
+
 /**
  * Cuántos miembros tiene el grupo (fase 8.5 G3, B6): un `count` en la base,
  * no la longitud de la lista (que llega cortada a 20). Cuenta a todos, también

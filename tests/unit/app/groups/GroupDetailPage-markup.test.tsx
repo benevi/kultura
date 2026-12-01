@@ -11,7 +11,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactElement } from 'react'
-import type { Group, GroupMember, GroupPost } from '@/lib/social/groups'
+import type { Group, GroupBan, GroupMember, GroupPost } from '@/lib/social/groups'
 
 type Scenario = {
   user: { id: string } | null
@@ -20,6 +20,7 @@ type Scenario = {
   members: GroupMember[]
   posts: GroupPost[]
   count: number | null
+  bans?: GroupBan[] | 'error'
 }
 
 const { state, stub } = vi.hoisted(() => ({
@@ -57,6 +58,10 @@ vi.mock('@/lib/social/groups', async (importOriginal) => ({
   getGroupMembers: vi.fn(async (_id: string, limit: number) => state.s.members.slice(0, limit)),
   getGroupPosts: vi.fn(async () => state.s.posts),
   getGroupMemberCount: vi.fn(async () => state.s.count),
+  getGroupBans: vi.fn(async () => {
+    if (state.s.bans === 'error') throw new Error('bans')
+    return state.s.bans ?? []
+  }),
 }))
 vi.mock('@/lib/groups/blocks', () => ({
   groupViewFor: vi.fn(async (_c: unknown, _v: string, input: { members: GroupMember[]; posts: GroupPost[] }) => ({
@@ -82,6 +87,7 @@ vi.mock('@/components/groups/sala/SalaGroupDetailLazy', () => ({
 }))
 vi.mock('@/components/groups/sala/SalaGroupFeedLazy', () => ({ SalaGroupFeedLazy: stub('SalaGroupFeed') }))
 vi.mock('@/components/groups/sala/SalaGroupMembersLazy', () => ({ SalaGroupMembersLazy: stub('SalaGroupMembers') }))
+vi.mock('@/components/groups/sala/SalaGroupBansLazy', () => ({ SalaGroupBansLazy: stub('SalaGroupBans') }))
 vi.mock('@/components/groups/sala/SalaGroupDetailSkeletonLazy', () => ({
   SalaGroupDetailSkeletonLazy: (props: Record<string, unknown>) => (
     <div data-sala-stub="skeleton" data-props={JSON.stringify(props)} />
@@ -89,7 +95,7 @@ vi.mock('@/components/groups/sala/SalaGroupDetailSkeletonLazy', () => ({
 }))
 
 import GroupPage, { generateMetadata } from '@/app/[locale]/(app)/groups/[id]/page'
-import { GROUP_FEED_PAGE, getGroupMembers } from '@/lib/social/groups'
+import { GROUP_FEED_PAGE, getGroupBans, getGroupMembers } from '@/lib/social/groups'
 import GroupDetailLoading from '@/app/[locale]/(app)/groups/[id]/loading'
 
 const ID = '00000000-0000-4000-8000-0000000000a1'
@@ -115,6 +121,11 @@ const GROUP: Group = {
   createdAt: '2026-01-01T00:00:00Z',
 }
 const MEMBERS = [member('u2', 'lucia', 'owner'), member('u1', 'ana', 'member')]
+
+function bansProps(html: string) {
+  const m = html.match(/data-stub="SalaGroupBans" data-props="([^"]*)"/)
+  return m ? JSON.parse(m[1].replace(/&quot;/g, '"')) : null
+}
 
 function membersProps(html: string) {
   return JSON.parse(html.match(/data-stub="SalaGroupMembers" data-props="([^"]*)"/)![1].replace(/&quot;/g, '"'))
@@ -243,6 +254,43 @@ describe('/groups/[id] con «Sala» (SALA_GRUPOS=1)', () => {
     const html = await renderPage()
     expect(html).toContain('<p class="sala-type-text text-sala-ink-secondary">groups.joinHint</p>')
     expect(html).not.toContain('SalaGroupFeed')
+  })
+
+  it('«Vetados» (G6): el dueño los recibe debajo de «Miembros»', async () => {
+    state.s = {
+      ...state.s,
+      user: { id: 'u2' },
+      role: 'owner',
+      bans: [{ userId: 'b1', username: 'bruno', avatarColor: '#654321', avatarInitials: 'BR', bannedAt: '2026-11-01T00:00:00Z' }],
+    }
+    const html = await renderPage()
+    expect(bansProps(html)).toEqual({
+      groupId: ID,
+      initialBans: [{ userId: 'b1', username: 'bruno', avatarColor: '#654321', avatarInitials: 'BR' }],
+    })
+    expect(vi.mocked(getGroupBans)).toHaveBeenCalledWith(ID)
+    expect(html.indexOf('data-stub="SalaGroupMembers"')).toBeLessThan(html.indexOf('data-stub="SalaGroupBans"'))
+    expect(state.sala).toMatchObject({ isOwner: true })
+  })
+
+  it('«Vetados» (G6): si la lectura falla, null (la sección lo dice); quien no es dueño no los pide', async () => {
+    state.s = { ...state.s, user: { id: 'u2' }, role: 'owner', bans: 'error' }
+    expect(bansProps(await renderPage())).toEqual({ groupId: ID, initialBans: null })
+
+    vi.mocked(getGroupBans).mockClear()
+    state.s = { ...state.s, user: { id: 'u1' }, role: 'member', bans: [] }
+    const html = await renderPage()
+    expect(bansProps(html)).toBeNull()
+    expect(vi.mocked(getGroupBans)).not.toHaveBeenCalled()
+  })
+
+  it('sin «Sala», el dueño no pide los vetados', async () => {
+    delete process.env.SALA_GRUPOS
+    vi.mocked(getGroupBans).mockClear()
+    state.s = { ...state.s, user: { id: 'u2' }, role: 'owner' }
+    const html = await renderPage()
+    expect(bansProps(html)).toBeNull()
+    expect(vi.mocked(getGroupBans)).not.toHaveBeenCalled()
   })
 
   it('sin «Sala», «Miembros» pide 20 como siempre', async () => {

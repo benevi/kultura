@@ -3,6 +3,8 @@
 //
 // /api/groups                                 GET (mis grupos) · POST (crear, 201)
 // /api/groups/discover                        GET (?q, scope, size, limit, offset)
+// /api/groups/[id]                            PATCH (editar, G6; el dueño) · DELETE (borrar, G6; el dueño)
+// /api/groups/[id]/bans/[userId]              DELETE (quitar un veto, G6; el dueño)
 // /api/groups/[id]/join                       POST { action?: 'join' | 'leave' } (entrar 201 / salir 200)
 // /api/groups/[id]/invitations                GET (amigos invitables) · POST (invitar, 201)
 // /api/groups/invitations/[invitationId]      PATCH (aceptar) · DELETE (rechazar)
@@ -31,6 +33,19 @@ export const groupCreateSchema = z.object({
   // E-AVATAR-ICONS: mismo catálogo que los avatares; null/ausente → la inicial.
   icon: z.string().refine(isValidAvatarIcon, { message: 'invalid_icon' }).nullable().optional(),
 })
+
+/**
+ * PATCH /api/groups/[id] (G6): el formulario de «Editar grupo» manda todo.
+ * Descripción vacía = sin descripción; icono null = la inicial.
+ */
+export const groupUpdateSchema = z
+  .object({
+    name: z.string().trim().min(2).max(60),
+    description: z.string().trim().max(200),
+    is_public: z.boolean(),
+    icon: z.string().refine(isValidAvatarIcon, { message: 'invalid_icon' }).nullable(),
+  })
+  .strict()
 
 /** GET /api/groups/discover. */
 export const discoverQuerySchema = z.object({
@@ -82,6 +97,9 @@ export const groupsResultSchema = z.array(groupSchema)
 
 /** `data` de POST /api/groups (201): el grupo, con `memberRole: 'owner'`. */
 export const groupCreateResultSchema = groupSchema
+
+/** `data` de PATCH /api/groups/[id] (G6): el grupo editado. */
+export const groupUpdateResultSchema = groupSchema
 
 /** `data` de GET /api/groups/discover. */
 export const discoverResultSchema = z.array(
