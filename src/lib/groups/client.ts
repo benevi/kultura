@@ -97,8 +97,17 @@ export async function respondToGroupInvitation(invitationId: string, action: 'ac
   })
 }
 
-export async function createGroupPost(groupId: string, content: string): Promise<void> {
-  await apiFetch(`${group(groupId)}/posts`, { method: 'POST', json: { content } })
+/** Publica en el muro. Devuelve el id (G4), para pedirla con su autor. */
+export async function createGroupPost(groupId: string, content: string): Promise<{ id: string }> {
+  return apiFetch(`${group(groupId)}/posts`, { method: 'POST', json: { content } })
+}
+
+/** «Ver anteriores» (G4, B14): la página anterior a `before` y el cursor siguiente. */
+export function fetchOlderGroupPosts(
+  groupId: string,
+  before: string
+): Promise<{ posts: GroupPostWithAuthor[]; nextCursor: string | null }> {
+  return apiFetch(`${group(groupId)}/posts?before=${encodeURIComponent(before)}`)
 }
 
 /** Publicación del muro con su autor (tiempo real). 404 si no se puede ver. */

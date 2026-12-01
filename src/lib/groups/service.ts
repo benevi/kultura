@@ -12,7 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createLogger } from '@/lib/logger'
 import { isRlsDenied } from '@/lib/social/friends'
-import { hasBlockWith } from '@/lib/social/block-check'
+import { blockedAmong, hasBlockWith } from '@/lib/social/block-check'
 import {
   createGroupRow,
   getDiscoverableGroups,
@@ -20,6 +20,8 @@ import {
   getInvitableFriends,
   getMemberRole,
   getUserGroups,
+  GROUP_FEED_PAGE,
+  groupFeedCursor,
   mapGroup,
   type DiscoverGroup,
   type DiscoverGroupsParams,
@@ -416,6 +418,40 @@ export async function getVisiblePost(
 }
 
 /**
+ * «Ver anteriores» del muro (fase 8.5 G4, B14): las publicaciones anteriores a
+ * `before`, de más nueva a más antigua, sin las de autores con bloqueo (G0d).
+ * La RLS solo deja leerlas a miembros: a los demás, una página vacía.
+ */
+export async function listPostsBefore(
+  supabase: SupabaseClient,
+  userId: string,
+  groupId: string,
+  before: string
+): Promise<ServiceResult<{ posts: GroupPost[]; nextCursor: string | null }>> {
+  const { data, error } = await supabase
+    .from('group_posts')
+    .select('id, content, created_at, user_id, users(username, avatar_color, avatar_initials)')
+    .eq('group_id', groupId)
+    .lt('created_at', before)
+    .order('created_at', { ascending: false })
+    .limit(GROUP_FEED_PAGE)
+  if (error) {
+    log.error('Failed to load posts', { code: error.code, message: error.message })
+    return failure('internal', { message: 'Failed to load posts' })
+  }
+  const page = (data ?? []) as unknown as GroupPost[]
+  const blocked = await blockedAmong(
+    supabase,
+    userId,
+    page.map((p) => p.user_id)
+  )
+  return success({
+    posts: page.filter((p) => !blocked.has(p.user_id)),
+    nextCursor: groupFeedCursor(page),
+  })
+}
+
+/**
  * Publica en el grupo. Desde la migración `group_posts_insert_via_api` la
  * RLS no deja insertar a `authenticated` (así nadie se salta el límite de
  * la ruta): aquí se comprueba que es miembro (un vetado deja de serlo) con
@@ -427,7 +463,7 @@ export async function createPost(
   userId: string,
   groupId: string,
   content: string
-): Promise<ServiceResult<null>> {
+): Promise<ServiceResult<{ id: string }>> {
   const { data: member, error: memberErr } = await supabase
     .from('group_members')
     .select('user_id')
@@ -440,14 +476,17 @@ export async function createPost(
   }
   if (!member) return failure('forbidden', { message: 'Cannot post in this group' })
 
-  const { error } = await createAdminClient()
+  // G4: devuelve el id para que el muro la enseñe sin esperar al tiempo real.
+  const { data, error } = await createAdminClient()
     .from('group_posts')
     .insert({ group_id: groupId, user_id: userId, content })
+    .select('id')
+    .single()
   if (error) {
     log.error('Failed to post', { code: error.code, message: error.message })
     return failure('internal', { message: 'Failed to post' })
   }
-  return success(null)
+  return success({ id: (data as { id: string }).id })
 }
 
 /** El autor borra su post y el dueño borra cualquiera. */

@@ -343,6 +343,20 @@ const group = {
 };
 
 /** Tablas de PostgREST. Lo que no está aquí responde vacío. */
+/**
+ * Fase 8.5 G4: 55 publicaciones de `lucia_lee` en «Club secreto», de más nueva
+ * a más antigua (el simulado no ordena: las da en este orden). Al abrir el
+ * grupo llegan 50 y «Ver anteriores» trae las 5 restantes (`lt` en el
+ * simulado).
+ */
+const SECRET_POSTS = Array.from({ length: 55 }, (_, i) => ({
+  id: `00000000-0000-4000-8000-${(0xd100 + i).toString(16).padStart(12, "0")}`,
+  group_id: SECRET_GROUP_ID,
+  user_id: FRIEND_ID,
+  content: `Secreto número ${i + 1}`,
+  created_at: new Date(Date.parse("2026-09-30T10:00:00.000Z") - i * 3_600_000).toISOString(),
+}));
+
 const tables = {
   users: [user, friend, benevi, nora, pau, marta, bruno, olga],
   media: mediaRows,
@@ -513,6 +527,7 @@ const tables = {
     { id: "00000000-0000-4000-8000-0000000000d3", group_id: MEMBER_GROUP_ID, user_id: olga.id, content: "Publicación de olga en lectura", created_at: NOW },
     { id: "00000000-0000-4000-8000-0000000000d4", group_id: GROUP_ID, user_id: bruno.id, content: "Publicación de bruno en cine", created_at: NOW },
     { id: "00000000-0000-4000-8000-0000000000d5", group_id: GROUP_ID, user_id: olga.id, content: "Publicación de olga en cine", created_at: NOW },
+    ...SECRET_POSTS,
   ],
   friendships: [
     {

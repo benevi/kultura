@@ -48,7 +48,9 @@ vi.mock('@/lib/supabase/server', () => ({
     auth: { getUser: async () => ({ data: { user: state.s.user }, error: null }) },
   })),
 }))
-vi.mock('@/lib/social/groups', () => ({
+vi.mock('@/lib/social/groups', async (importOriginal) => ({
+  GROUP_FEED_PAGE: 50,
+  groupFeedCursor: (await importOriginal<typeof import('@/lib/social/groups')>()).groupFeedCursor,
   getGroupById: vi.fn(async () => state.s.group),
   getMemberRole: vi.fn(async () => state.s.role),
   getGroupMembers: vi.fn(async () => state.s.members),
@@ -77,6 +79,7 @@ vi.mock('@/components/groups/sala/SalaGroupDetailLazy', () => ({
     return <div data-sala-stub="detail">{children as React.ReactNode}</div>
   },
 }))
+vi.mock('@/components/groups/sala/SalaGroupFeedLazy', () => ({ SalaGroupFeedLazy: stub('SalaGroupFeed') }))
 vi.mock('@/components/groups/sala/SalaGroupDetailSkeletonLazy', () => ({
   SalaGroupDetailSkeletonLazy: (props: Record<string, unknown>) => (
     <div data-sala-stub="skeleton" data-props={JSON.stringify(props)} />
@@ -84,6 +87,7 @@ vi.mock('@/components/groups/sala/SalaGroupDetailSkeletonLazy', () => ({
 }))
 
 import GroupPage, { generateMetadata } from '@/app/[locale]/(app)/groups/[id]/page'
+import { GROUP_FEED_PAGE } from '@/lib/social/groups'
 import GroupDetailLoading from '@/app/[locale]/(app)/groups/[id]/loading'
 
 const ID = '00000000-0000-4000-8000-0000000000a1'
@@ -168,7 +172,7 @@ describe('/groups/[id] con «Sala» (SALA_GRUPOS=1)', () => {
     process.env.SALA_GRUPOS = '1'
   })
 
-  it('la cabecera de «Sala» recibe el grupo, el número real de miembros y quién mira; debajo, el muro y «Miembros» de hoy', async () => {
+  it('la cabecera de «Sala» recibe el grupo, el número real de miembros y quién mira; debajo, el muro de «Sala» y «Miembros» de hoy', async () => {
     const html = await renderPage()
     expect(state.sala).toEqual({
       group: { id: ID, name: 'Club de lectura', description: 'Leemos juntos', coverColor: '#E82020', icon: null, isPublic: true },
@@ -178,8 +182,33 @@ describe('/groups/[id] con «Sala» (SALA_GRUPOS=1)', () => {
       canJoin: true,
     })
     expect(html.startsWith('<div data-sala-stub="detail"><div class="grid md:grid-cols-3 gap-6">')).toBe(true)
-    expect(html).toContain('data-stub="GroupFeed"')
+    expect(html).toContain('data-stub="SalaGroupFeed"')
+    expect(html).not.toContain('data-stub="GroupFeed"')
     expect(html).not.toContain('data-stub="JoinGroupButton"')
+    const feed = html.match(/data-stub="SalaGroupFeed" data-props="([^"]*)"/)![1].replace(/&quot;/g, '"')
+    expect(JSON.parse(feed)).toEqual({ groupId: ID, currentUserId: 'u1', initialPosts: [], initialCursor: null, isOwner: false })
+  })
+
+  it('el muro (G4): con una página llena, el cursor de «Ver anteriores» es la más antigua', async () => {
+    const posts = Array.from({ length: GROUP_FEED_PAGE }, (_, i) => ({
+      id: `p${i}`,
+      content: 'x',
+      created_at: new Date(Date.UTC(2026, 10, 30) - i * 60_000).toISOString(),
+      user_id: 'u2',
+      users: null,
+    }))
+    state.s = { ...state.s, posts }
+    const html = await renderPage()
+    const feed = JSON.parse(html.match(/data-stub="SalaGroupFeed" data-props="([^"]*)"/)![1].replace(/&quot;/g, '"'))
+    expect(feed.initialCursor).toBe(posts[GROUP_FEED_PAGE - 1].created_at)
+    expect(feed.initialPosts).toHaveLength(GROUP_FEED_PAGE)
+  })
+
+  it('quien no es miembro ve el aviso de unirse, en «Sala» y sin muro', async () => {
+    state.s = { ...state.s, role: null }
+    const html = await renderPage()
+    expect(html).toContain('<p class="sala-type-text text-sala-ink-secondary">groups.joinHint</p>')
+    expect(html).not.toContain('SalaGroupFeed')
   })
 
   it('si falla la cuenta, el número de la lista cargada', async () => {

@@ -357,6 +357,16 @@ export interface GroupPost {
 export const GROUP_FEED_PAGE = 50
 
 /**
+ * Cursor de «Ver anteriores» (fase 8.5 G4, B14): la fecha de la más antigua
+ * de una página llena, o null si no hay más. Se calcula sobre la página tal
+ * como llega de la base, antes de quitar las de autores bloqueados (G0d): si
+ * no, una página con bloqueados parecería la última.
+ */
+export function groupFeedCursor(page: Pick<GroupPost, 'created_at'>[], limit = GROUP_FEED_PAGE): string | null {
+  return page.length >= limit ? page[page.length - 1].created_at : null
+}
+
+/**
  * Últimas publicaciones del grupo (saneamiento 9.2: antes las pedía el
  * navegador). La RLS solo deja leerlas a los miembros: a los demás, [].
  */

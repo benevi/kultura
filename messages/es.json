@@ -1127,7 +1127,18 @@
       "inviteNotFriends": "Solo puedes invitar a amigos, y @{username} ya no lo es.",
       "inviteRowError": "No hemos podido invitar a @{username}. Reintenta.",
       "inviteNoneLeft": "No quedan amigos por invitar.",
-      "inviteLoadError": "No hemos podido cargar tus amigos."
+      "inviteLoadError": "No hemos podido cargar tus amigos.",
+      "wallTitle": "Publicaciones",
+      "postLabel": "Escribe en el grupo",
+      "postEmpty": "Escribe algo antes de publicar.",
+      "publishing": "Publicando…",
+      "posted": "Publicado.",
+      "postDeleted": "Publicación borrada.",
+      "newPosts": "{count, plural, one {Ver # publicación nueva} other {Ver # publicaciones nuevas}}",
+      "olderPosts": "Ver anteriores",
+      "olderLoaded": "{count, plural, =0 {No hay más publicaciones que puedas ver.} one {# publicación más.} other {# publicaciones más.}}",
+      "olderError": "No hemos podido cargar las anteriores.",
+      "wallError": "No hemos podido publicar. Reintenta."
     }
   },
   "chat": {
