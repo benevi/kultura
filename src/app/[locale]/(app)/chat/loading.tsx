@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server'
+import { salaChatEnabled } from '@/lib/flags/sala'
+import { SalaChatSkeletonLazy } from '@/components/chat/sala/SalaChatSkeletonLazy'
 
 /**
  * MOV-14: esqueleto de la lista de conversaciones mientras llega la página
@@ -7,6 +9,8 @@ import { getTranslations } from 'next-intl/server'
  */
 export default async function ChatLoading() {
   const t = await getTranslations('pwa.loading')
+  // Fase 8.5 C1: con `SALA_CHAT` encendida, el esqueleto de «Sala».
+  if (await salaChatEnabled()) return <SalaChatSkeletonLazy loadingLabel={t('chat')} />
   return (
     <main className="page-grid [&>*]:max-w-2xl py-8" aria-busy="true">
       <p role="status" className="sr-only">{t('chat')}</p>

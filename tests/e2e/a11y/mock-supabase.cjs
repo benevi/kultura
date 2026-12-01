@@ -5,7 +5,10 @@
  * `/auth/v1/token`) y de PostgREST (`/rest/v1/<tabla>`, `/rest/v1/rpc/<fn>`)
  * con los datos de `fixtures.cjs`. Entiende filtros `eq`/`in`/`is`, `limit`,
  * `order` (solo lo ignora), recursos embebidos (`users(...)`,
- * `alias:tabla!fk(...)`, `tabla(count)`), `.single()`/`.maybeSingle()` y `count`. Las
+ * `alias:tabla!fk(...)`, `tabla(count)`), con filtros, `order` y `limit` sobre un
+ * embebido a cualquier profundidad (`conversations.messages.limit=1`), el
+ * `order` de primer nivel por una columna embebida (`order=conversations(col).desc`),
+ * `.single()`/`.maybeSingle()` y `count`. Las
  * escrituras responden 201/204 sin cambiar nada: las pruebas son de lectura.
  *
  * Uso: `node tests/e2e/a11y/mock-supabase.cjs` (puerto MOCK_SUPABASE_PORT,
@@ -71,7 +74,8 @@ const FK_TABLES = {
   blocked_id: "users",
 };
 
-function embed(row, parentTable, spec) {
+function embed(row, parentTable, spec, path = "") {
+  const childPath = path ? `${path}.${spec.alias}` : spec.alias;
   // `alias:columna_id(...)` (PostgREST embebe por la clave ajena): la tabla sale
   // de la columna (`user_id` → `users`, `media_id` → `media`).
   // Claves cuyo nombre no es el de su tabla (`owner:owner_id(...)` → `users`).
@@ -89,7 +93,7 @@ function embed(row, parentTable, spec) {
     cols.find((c) => c === `${singular(spec.table)}_id`);
   if (fkCol && row[fkCol] !== undefined && fkCol.endsWith("_id")) {
     const target = related.find((r) => r.id === row[fkCol]);
-    return target ? project(target, spec.table, spec.sub) : null;
+    return target ? project(target, spec.table, spec.sub, childPath) : null;
   }
   // Uno a muchos: filas del embebido que apuntan al padre. Con la pista de la
   // clave (`lists!lists_owner_id_fkey`), la columna sale de ella (`owner_id`);
@@ -98,28 +102,55 @@ function embed(row, parentTable, spec) {
   const fromHint = spec.hint && spec.hint.startsWith(prefix) && spec.hint.endsWith("_fkey") ? spec.hint.slice(prefix.length, -5) : null;
   const backCol = fromHint || `${singular(parentTable)}_id`;
   if (row.id !== undefined && related.some((r) => backCol in r)) {
-    const filters = embedFilters.get(spec.alias) ?? [];
-    const children = related.filter((r) => r[backCol] === row.id && filters.every(([col, raw]) => matches(r, col, raw)));
+    const filters = embedFilters.get(childPath) ?? [];
+    let children = related.filter((r) => r[backCol] === row.id && filters.every(([col, raw]) => matches(r, col, raw)));
     // `tabla(count)`: PostgREST devuelve `[{ count: n }]` (fase 8.5 G1, «Mis grupos»).
     if (spec.sub.trim() === "count") return [{ count: children.length }];
-    return children.map((r) => project(r, spec.table, spec.sub));
+    // `order` y `limit` del embebido (`referencedTable`, fase 8.5 C1: el último
+    // mensaje y el otro miembro de cada conversación).
+    const opts = embedOptions.get(childPath) ?? {};
+    if (opts.order) children = sortRows(children, opts.order, (r, col) => r[col]);
+    if (opts.limit) children = children.slice(0, Number(opts.limit));
+    return children.map((r) => project(r, spec.table, spec.sub, childPath));
   }
   return null;
 }
 
 /**
- * Filtros sobre un embebido de primer nivel (`lists.is_public=eq.true`): se
- * aplican a sus filas, como PostgREST. Los pone `rest()` en cada petición.
+ * Filtros sobre un embebido (`lists.is_public=eq.true`,
+ * `conversations.others.user_id=neq.<id>`): se aplican a sus filas, como
+ * PostgREST, por la ruta de alias. Los pone `rest()` en cada petición, igual
+ * que `order` y `limit` del embebido (`embedOptions`).
  */
 let embedFilters = new Map();
+let embedOptions = new Map();
 
-function project(row, table, select) {
+/** `col.desc[.nullslast],col2.asc` → filas ordenadas (texto e ISO comparan bien). */
+function sortRows(rows, order, get) {
+  const keys = order.split(",").map((part) => {
+    const [col, dir] = part.split(".");
+    return { col, desc: dir === "desc" };
+  });
+  return rows.slice().sort((a, b) => {
+    for (const { col, desc } of keys) {
+      const x = get(a, col);
+      const y = get(b, col);
+      if (x === y) continue;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return (String(x) < String(y) ? -1 : 1) * (desc ? -1 : 1);
+    }
+    return 0;
+  });
+}
+
+function project(row, table, select, path = "") {
   if (!select || select === "*") return { ...row };
   const out = {};
   for (const item of splitTop(select)) {
     const spec = parseEmbed(item);
     if (spec) {
-      out[spec.alias] = embed(row, table, spec);
+      out[spec.alias] = embed(row, table, spec, path);
       continue;
     }
     if (item === "*") {
@@ -278,12 +309,18 @@ function rest(req, res, url, reqBody) {
 
   let rows = (tables[name] ?? []).slice();
   embedFilters = new Map();
+  embedOptions = new Map();
   for (const [key, raw] of url.searchParams) {
     if (RESERVED.has(key)) continue;
-    const dot = key.indexOf(".");
-    if (dot > 0 && !key.slice(dot + 1).includes(".")) {
-      const alias = key.slice(0, dot);
-      embedFilters.set(alias, [...(embedFilters.get(alias) ?? []), [key.slice(dot + 1), raw]]);
+    const dot = key.lastIndexOf(".");
+    if (dot > 0) {
+      const path = key.slice(0, dot);
+      const last = key.slice(dot + 1);
+      if (last === "order" || last === "limit") {
+        embedOptions.set(path, { ...(embedOptions.get(path) ?? {}), [last]: raw });
+        continue;
+      }
+      embedFilters.set(path, [...(embedFilters.get(path) ?? []), [last, raw]]);
     }
     rows = rows.filter((r) => matches(r, key, raw));
   }
@@ -297,7 +334,12 @@ function rest(req, res, url, reqBody) {
   if (offset) rows = rows.slice(offset);
   if (limit) rows = rows.slice(0, limit);
   const select = url.searchParams.get("select") || "*";
-  const body = rows.map((r) => project(r, name, select));
+  let body = rows.map((r) => project(r, name, select));
+  // `order=tabla(col).desc`: por una columna de un embebido de primer nivel
+  // (fase 8.5 C1, conversaciones por su último mensaje). El resto de `order`
+  // se sigue ignorando.
+  const byEmbed = (url.searchParams.get("order") || "").match(/^(\w+)\((\w+)\)\.(asc|desc)/);
+  if (byEmbed) body = sortRows(body, `${byEmbed[2]}.${byEmbed[3]}`, (r, col) => r[byEmbed[1]]?.[col]);
 
   const headers = {};
   if (prefer.includes("count=")) {

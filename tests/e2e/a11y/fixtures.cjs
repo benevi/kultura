@@ -17,6 +17,10 @@ const PUBLIC_LIST_ID = "00000000-0000-4000-8000-0000000000a2";
 const MEMBER_LIST_ID = "00000000-0000-4000-8000-0000000000a3";
 const GROUP_ID = "00000000-0000-4000-8000-0000000000b1";
 const CONVERSATION_ID = "00000000-0000-4000-8000-0000000000c1";
+/** Fase 8.5 C1: las otras tres conversaciones de /chat (ver `tables`). */
+const CONVERSATION_MINE_ID = "00000000-0000-4000-8000-0000000000c2";
+const CONVERSATION_LEFT_ID = "00000000-0000-4000-8000-0000000000c3";
+const CONVERSATION_EMPTY_ID = "00000000-0000-4000-8000-0000000000c4";
 /**
  * Fase 8.5 G0a: un grupo privado al que `lucia_lee` invitó al usuario. No
  * está en `groups` (la RLS no deja leer un privado antes de entrar) y el aviso
@@ -33,6 +37,8 @@ const MEMBER_GROUP_ID = "00000000-0000-4000-8000-0000000000b5";
 const OPEN_GROUP_ID = "00000000-0000-4000-8000-0000000000b6";
 const SECRET_GROUP_ID = "00000000-0000-4000-8000-0000000000b7";
 const NOW = "2026-10-01T10:00:00.000Z";
+/** `NOW` menos `h` horas, en ISO (fase 8.5 C1, fechas de las conversaciones). */
+const AGO = (h) => new Date(Date.parse(NOW) - h * 3600_000).toISOString();
 
 const user = {
   id: USER_ID,
@@ -582,10 +588,24 @@ const tables = {
       created_at: NOW,
     },
   ],
-  conversations: [{ id: CONVERSATION_ID, created_at: NOW, last_message_at: NOW }],
+  // Fase 8.5 C1: cuatro conversaciones para la lista de /chat, de más reciente
+  // a más antigua: con `lucia_lee`, sin leer (su mensaje es posterior a la
+  // última lectura); con `benevi`, la última tuya; con `marta_amiga`, que salió
+  // (sin su fila de miembro); con `bruno_bloqueado`, vacía.
+  conversations: [
+    { id: CONVERSATION_ID, created_at: NOW, last_message_at: NOW },
+    { id: CONVERSATION_MINE_ID, created_at: AGO(26), last_message_at: AGO(26) },
+    { id: CONVERSATION_LEFT_ID, created_at: AGO(80), last_message_at: AGO(74) },
+    { id: CONVERSATION_EMPTY_ID, created_at: AGO(120), last_message_at: AGO(120) },
+  ],
   conversation_members: [
-    { conversation_id: CONVERSATION_ID, user_id: USER_ID, last_read_at: NOW },
+    { conversation_id: CONVERSATION_ID, user_id: USER_ID, last_read_at: AGO(1) },
     { conversation_id: CONVERSATION_ID, user_id: FRIEND_ID, last_read_at: NOW },
+    { conversation_id: CONVERSATION_MINE_ID, user_id: USER_ID, last_read_at: AGO(26) },
+    { conversation_id: CONVERSATION_MINE_ID, user_id: benevi.id, last_read_at: AGO(30) },
+    { conversation_id: CONVERSATION_LEFT_ID, user_id: USER_ID, last_read_at: AGO(74) },
+    { conversation_id: CONVERSATION_EMPTY_ID, user_id: USER_ID, last_read_at: AGO(120) },
+    { conversation_id: CONVERSATION_EMPTY_ID, user_id: bruno.id, last_read_at: AGO(120) },
   ],
   messages: [
     {
@@ -594,6 +614,27 @@ const tables = {
       sender_id: FRIEND_ID,
       content: "¿Has visto Origen?",
       created_at: NOW,
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000c21",
+      conversation_id: CONVERSATION_MINE_ID,
+      sender_id: benevi.id,
+      content: "¿Me pasas tu lista de pelis de ciencia ficción?",
+      created_at: AGO(28),
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000c22",
+      conversation_id: CONVERSATION_MINE_ID,
+      sender_id: USER_ID,
+      content: "Te la paso esta noche, que la estoy terminando de ordenar por décadas",
+      created_at: AGO(26),
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000c31",
+      conversation_id: CONVERSATION_LEFT_ID,
+      sender_id: marta.id,
+      content: "¡Gracias por la recomendación!",
+      created_at: AGO(74),
     },
   ],
 };
@@ -611,6 +652,9 @@ module.exports = {
   OPEN_GROUP_ID,
   SECRET_GROUP_ID,
   CONVERSATION_ID,
+  CONVERSATION_MINE_ID,
+  CONVERSATION_LEFT_ID,
+  CONVERSATION_EMPTY_ID,
   NOW,
   user,
   tables,

@@ -11,7 +11,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactElement } from 'react'
-import type { Friendship } from '@/lib/social/friends'
+import type { Friendship } from '@/types/user'
 import type { ConversationSummary } from '@/lib/chat/service'
 
 type Scenario = {
@@ -51,8 +51,8 @@ vi.mock('@/lib/social/friends', () => ({
 vi.mock('@/lib/chat/service', () => ({
   listConversations: vi.fn(async () =>
     state.s.conversations === 'error'
-      ? { ok: false, error: { code: 'internal', message: 'Failed to load conversations' } }
-      : { ok: true, data: state.s.conversations }
+      ? { ok: false, code: 'internal', message: 'Failed to load conversations' }
+      : { ok: true, value: state.s.conversations }
   ),
 }))
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) }))
@@ -142,5 +142,40 @@ describe('/chat sin «Sala» (SALA_CHAT apagada): marcado de hoy', () => {
   it('si fallan los amigos, lanza (error.tsx)', async () => {
     state.s = { ...state.s, friends: new Error('boom') }
     await expect(renderPage()).rejects.toThrow('boom')
+  })
+})
+
+describe('/chat con «Sala» (SALA_CHAT=1)', () => {
+  beforeEach(() => {
+    process.env.SALA_CHAT = '1'
+  })
+
+  const LUCIA_FRIEND = { id: 'u2', username: 'lucia_lee', avatarColor: '#123456', avatarInitials: 'LL' }
+
+  it('las conversaciones y los amigos, leídos en el servidor', async () => {
+    expect(await renderPage()).toBe('<div data-sala-stub="chat"></div>')
+    expect(state.sala).toEqual({ conversations: CONVERSATIONS, friends: [LUCIA_FRIEND] })
+  })
+
+  it('si fallan las conversaciones, sale igual con conversations: null', async () => {
+    state.s = { ...state.s, conversations: 'error' }
+    await renderPage()
+    expect(state.sala).toEqual({ conversations: null, friends: [LUCIA_FRIEND] })
+  })
+
+  it('si fallan los amigos, la lista sale igual con friends: null (C21)', async () => {
+    state.s = { ...state.s, friends: new Error('boom') }
+    await renderPage()
+    expect(state.sala).toEqual({ conversations: CONVERSATIONS, friends: null })
+  })
+
+  it('loading.tsx pinta el esqueleto de «Sala» con el aviso de carga', async () => {
+    const html = renderToStaticMarkup((await ChatLoading()) as ReactElement)
+    expect(html).toBe('<div data-sala-stub="skeleton" data-props="{&quot;loadingLabel&quot;:&quot;pwa.loading.chat&quot;}"></div>')
+  })
+
+  it('sin sesión, a /login con vuelta a Mensajes', async () => {
+    state.s = { ...state.s, user: null }
+    await expect(renderPage('en')).rejects.toThrow('NEXT_REDIRECT /en/login?next=%2Fen%2Fchat')
   })
 })

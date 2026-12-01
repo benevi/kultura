@@ -220,7 +220,12 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
     // - `SalaGroupFeed` (fase 8.5, G4): el muro del grupo, igual.
     // - `SalaGroupMembers` (fase 8.5, G5): los miembros del grupo, igual.
     // - `SalaGroupBans` (fase 8.5, G6): los vetados del grupo, igual.
+    // - `SalaChat` (fase 8.5, C1): Mensajes, por `next/dynamic` y solo con la
+    //   bandera `SALA_CHAT` encendida; `SalaChatSkeleton`, el esqueleto de su
+    //   `loading.tsx`, igual.
     expect(importers.sort()).toEqual([
+      "src/components/chat/sala/SalaChat.tsx",
+      "src/components/chat/sala/SalaChatSkeleton.tsx",
       "src/components/discover/sala/SalaDiscoverView.tsx",
       "src/components/friends/sala/SalaFriends.tsx",
       "src/components/friends/sala/SalaFriendsSkeleton.tsx",

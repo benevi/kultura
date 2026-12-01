@@ -1191,7 +1191,24 @@
     "loadOlder": "Show earlier messages",
     "logLabelFallback": "Conversation messages",
     "backToChats": "Back to messages",
-    "messageLabel": "Message"
+    "messageLabel": "Message",
+    "sala": {
+      "listTitle": "Your conversations",
+      "mine": "You: {content}",
+      "unread": "Unread",
+      "otherLeft": "No longer in the conversation",
+      "noMessages": "You haven't written to each other yet.",
+      "emptyTitle": "You don't have any conversations yet",
+      "emptyHint": "Write to a friend to start one.",
+      "loadError": "We couldn't load your conversations. Try again.",
+      "friendsError": "We couldn't load your friends. Try again.",
+      "newTitle": "Who do you want to write to?",
+      "write": "Write",
+      "writeTo": "Write to @{username}",
+      "noFriends": "You don't have any friends to write to yet.",
+      "noFriendsHint": "You can only write to your friends.",
+      "goToFriends": "Go to Friends"
+    }
   },
   "settings": {
     "title": "Settings",
