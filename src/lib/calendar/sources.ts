@@ -48,6 +48,9 @@ const CACHE = { revalidate: CALENDAR_PROVIDER_REVALIDATE_SECONDS }
 /**
  * Plazo de cada petición del calendario (saneamiento 5.1). El general de
  * `providerFetch` es 6 s: con uno lento, la página esperaba entera.
+ * Fase 8.5 Cal0d: agotarlo NO cuenta para el circuit breaker común
+ * (`timeoutCountsForCircuit: false`): cinco respuestas de 3 s no deben cerrar
+ * TMDB 10 min a la ficha y a Descubrir, que esperan hasta 6 s.
  */
 export const CALENDAR_PROVIDER_TIMEOUT_MS = 2500
 
@@ -407,6 +410,7 @@ export async function fetchTmdbTv(id: number, locale: string): Promise<TmdbTvCal
     label: '/tv/{id} (calendario)',
     cache: CACHE,
     timeoutMs: CALENDAR_PROVIDER_TIMEOUT_MS,
+    timeoutCountsForCircuit: false,
   })
 }
 
@@ -419,6 +423,7 @@ export async function fetchTmdbMovie(id: number): Promise<TmdbMovieCalendar> {
     label: '/movie/{id} (calendario)',
     cache: CACHE,
     timeoutMs: CALENDAR_PROVIDER_TIMEOUT_MS,
+    timeoutCountsForCircuit: false,
   })
 }
 
@@ -430,6 +435,7 @@ export async function fetchRawgGame(id: number): Promise<RawgGameCalendar> {
     label: '/games/{id} (calendario)',
     cache: CACHE,
     timeoutMs: CALENDAR_PROVIDER_TIMEOUT_MS,
+    timeoutCountsForCircuit: false,
   })
 }
 
@@ -445,6 +451,7 @@ export async function fetchMangaDexFeed(id: string, locale: string): Promise<Man
     label: '/manga/{id}/feed (calendario)',
     cache: CACHE,
     timeoutMs: CALENDAR_PROVIDER_TIMEOUT_MS,
+    timeoutCountsForCircuit: false,
   })
 }
 
@@ -513,6 +520,7 @@ export async function fetchAniListBatch(
     label: 'graphql (calendario)',
     cache: CACHE,
     timeoutMs: CALENDAR_PROVIDER_TIMEOUT_MS,
+    timeoutCountsForCircuit: false,
     checkBody: (json) => {
       const errors = (json as { errors?: unknown[] } | null)?.errors
       if (Array.isArray(errors) && errors.length > 0) throw new Error('AniList GraphQL errors')

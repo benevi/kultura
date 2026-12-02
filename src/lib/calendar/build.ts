@@ -46,8 +46,15 @@ const log = createLogger('calendar')
 export const CALENDAR_REQUEST_BUDGET = 40
 /** Peticiones simultáneas como máximo. */
 export const CALENDAR_CONCURRENCY = 6
-/** Tope del calendario entero: pasado este tiempo se pinta con lo que haya. */
-export const CALENDAR_DEADLINE_MS = 3500
+/**
+ * Tope del calendario entero: pasado este tiempo se pinta con lo que haya.
+ * Fase 8.5 Cal0d: 3,5 s → 3 s. No baja a los 2,5 s de cada petición: el tope
+ * cuenta desde el principio y las peticiones en cola (6 a la vez, hasta 40)
+ * arrancan más tarde; en frío son unas 7 tandas. Lo que no llega cuenta como
+ * fallo, no se guarda y se reintenta en la siguiente visita (lo que sí llegó
+ * queda en la caché de 6 h).
+ */
+export const CALENDAR_DEADLINE_MS = 3000
 
 export interface CalendarFetchers {
   tmdbTv: (id: number, locale: string) => Promise<TmdbTvCalendar>
