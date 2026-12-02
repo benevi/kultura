@@ -122,7 +122,7 @@ describe('/calendar en «Sala»', () => {
     const order = [...main.querySelectorAll('[data-sala-calendar-section]')].map((s) => s.getAttribute('data-sala-calendar-section'))
     expect(order).toEqual(['recent', 'upcoming', 'later'])
     expect(screen.getAllByRole('heading', { level: 2 }).map((x) => x.textContent)).toEqual([
-      'calendar.recentTitle(7)',
+      'calendar.recentTitle',
       'calendar.upcoming',
       'calendar.later',
     ])
@@ -131,7 +131,7 @@ describe('/calendar en «Sala»', () => {
 
   it('«Últimos 7 días» llega plegado, con el número de fechas en el resumen', async () => {
     await renderCalendar()
-    const recent = screen.getByRole('region', { name: 'calendar.recentTitle(7)' })
+    const recent = screen.getByRole('region', { name: 'calendar.recentTitle' })
     const details = recent.querySelector('details')!
     expect(details).not.toBeNull()
     expect(details.open).toBe(false)
@@ -158,7 +158,7 @@ describe('/calendar en «Sala»', () => {
     expect(days.map((d) => d.getAttribute('data-sala-calendar-day'))).toEqual(['soon', 'soon', null])
     expect(within(days[0]).getByText('calendar.today')).toHaveClass('bg-sala-ink', 'text-sala-background')
     // «Ayer» no se destaca: lo destacado es lo que llega.
-    const recent = screen.getByRole('region', { name: 'calendar.recentTitle(7)' })
+    const recent = screen.getByRole('region', { name: 'calendar.recentTitle' })
     const yesterday = within(recent).getAllByRole('heading', { level: 3, hidden: true })[0]
     expect(yesterday).toHaveTextContent('calendar.yesterday, domingo, 13 de diciembre')
     expect(yesterday).not.toHaveAttribute('data-sala-calendar-day')
@@ -245,7 +245,7 @@ describe('esqueleto de «Sala» (loading.tsx)', () => {
   it('rótulo, filtro, un día y cuatro filas; la carga se anuncia una vez', async () => {
     const { container } = render((await CalendarLoading()) as ReactElement)
     const main = container.querySelector('main[data-sala-calendar-skeleton]')!
-    expect(main).toHaveAttribute('aria-busy', 'true')
+    expect(main).not.toHaveAttribute('aria-busy')
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status')).toHaveTextContent('calendar.loading')
     expect(main.querySelectorAll('[data-sala-card-skeleton="row"]')).toHaveLength(4)

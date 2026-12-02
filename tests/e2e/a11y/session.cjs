@@ -53,7 +53,7 @@ function session(id = USER_ID) {
     token_type: "bearer",
     expires_in: EXP - Math.floor(Date.now() / 1000),
     expires_at: EXP,
-    refresh_token: "a11y-refresh-token",
+    refresh_token: id === USER_ID ? "a11y-refresh-token" : `a11y-refresh-${id}`,
     user: {
       id,
       aud: "authenticated",

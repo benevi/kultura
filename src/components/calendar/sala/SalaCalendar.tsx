@@ -28,7 +28,7 @@ import { salaButtonClasses } from '@/components/sala/sala-button-classes'
 import { CLASES as LINK_CLASSES, TEXTO_SUELTO } from '@/components/sala/sala-link-classes'
 import { CalendarEmailPromo, CalendarFilterNav, EventRow, type FilterType } from '@/components/calendar/CalendarParts'
 import { dayParts, describeEvent, eventTitle, laterHeading, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
-import { CALENDAR_DAYS_AHEAD, CALENDAR_DAYS_BACK, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
+import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
 
 export interface SalaCalendarProps {
@@ -60,7 +60,9 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
   const recentCount = sections.recent.reduce((n, g) => n + g.events.length, 0)
 
   return (
-    <main data-sala-calendar="" className="page-grid [&>*]:max-w-3xl py-6 md:py-8 font-sala-text text-sala-ink">
+    // `id="main"`: el destino del enlace de salto ya en el HTML (con streaming, el
+    // `<main>` del esqueleto se sustituye y `SkipLink` no vuelve a marcarlo).
+    <main id="main" data-sala-calendar="" className="page-grid [&>*]:max-w-3xl py-6 md:py-8 font-sala-text text-sala-ink">
       <SalaChromeAssets />
       <header className="mb-6">
         <h1 className="sala-type-heading [overflow-wrap:anywhere]">{t('title')}</h1>
@@ -126,11 +128,11 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
           }
         />
       ) : (
-        <div className="flex flex-col gap-12">
+        <div className="mt-4 flex flex-col gap-10 md:gap-12">
           {sections.recent.length > 0 ? (
-            <section aria-labelledby="calendar-recent" data-sala-calendar-section="recent" className="flex flex-col gap-3">
+            <section aria-labelledby="calendar-recent" data-sala-calendar-section="recent" className="flex flex-col gap-1">
               <h2 id="calendar-recent" className="sala-type-data">
-                {t('recentTitle', { days: CALENDAR_DAYS_BACK })}
+                {t('recentTitle')}
               </h2>
               {/* Plegado: el resumen es un botón nativo (sin JS) y dice cuántas fechas hay. */}
               <details className="group">
@@ -217,7 +219,7 @@ function DayGroup({
   )
 }
 
-export function CalendarDayHeading({ day, today, t, locale }: { day: string; today: string; t: CalendarT; locale: string }) {
+function CalendarDayHeading({ day, today, t, locale }: { day: string; today: string; t: CalendarT; locale: string }) {
   const { relative, date } = dayParts(day, today, t, locale)
   const soon = day >= today && relative !== null
   return (
@@ -235,7 +237,7 @@ export function CalendarDayHeading({ day, today, t, locale }: { day: string; tod
           </span>
         ) : null}
         {relative ? <span className="sr-only">, </span> : null}
-        <span className={relative ? 'text-sala-ink-secondary first-letter:uppercase' : 'first-letter:uppercase'}>{date}</span>
+        <span className="first-letter:uppercase">{date}</span>
       </time>
     </h3>
   )

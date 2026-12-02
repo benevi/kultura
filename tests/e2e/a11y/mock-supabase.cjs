@@ -398,7 +398,7 @@ function authUserFor(id) {
   };
 }
 
-function auth(req, res, url) {
+function auth(req, res, url, body) {
   const bearer = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (url.pathname === "/auth/v1/user") {
     const id = TOKENS.get(bearer);
@@ -407,7 +407,17 @@ function auth(req, res, url) {
     }
     return send(res, 200, authUserFor(id));
   }
-  if (url.pathname === "/auth/v1/token") return send(res, 200, { ...session(), user: authUser });
+  if (url.pathname === "/auth/v1/token") {
+    // Renovar la sesión devuelve a la misma persona (su `refresh_token` lleva el id).
+    let refresh = "";
+    try {
+      refresh = JSON.parse(body || "{}").refresh_token || "";
+    } catch {
+      refresh = "";
+    }
+    const id = PEOPLE.has(refresh.replace(/^a11y-refresh-/, "")) ? refresh.replace(/^a11y-refresh-/, "") : USER_ID;
+    return send(res, 200, { ...session(id), user: authUserFor(id) });
+  }
   if (url.pathname === "/auth/v1/logout") return send(res, 204, null);
   return send(res, 404, { msg: "not found" });
 }
@@ -443,7 +453,7 @@ const server = http.createServer((req, res) => {
   });
   req.on("end", () => {
     try {
-      if (url.pathname.startsWith("/auth/v1/")) return auth(req, res, url);
+      if (url.pathname.startsWith("/auth/v1/")) return auth(req, res, url, body);
       if (url.pathname.startsWith("/rest/v1/")) return rest(req, res, url, body);
       return send(res, 404, { msg: "not found" });
     } catch (err) {

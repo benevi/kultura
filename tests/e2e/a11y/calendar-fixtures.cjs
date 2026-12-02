@@ -224,4 +224,4 @@ function calendarLibraryFails(table, url) {
   return table === "user_media" && url.searchParams.get("user_id") === `eq.${CAL_USERS.fallo.id}`;
 }
 
-module.exports = { CAL_USERS, GAME_DOWN, madridDay, calendarTables, calendarResponse, calendarLibraryFails };
+module.exports = { CAL_USERS, calendarTables, calendarResponse, calendarLibraryFails };

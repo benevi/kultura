@@ -89,7 +89,7 @@ describe("PosterFrame", () => {
     "src/components/home/MediaRow.tsx",
     "src/components/home/ContinueRow.tsx",
     "src/components/collection/PublicCollection.tsx",
-    "src/app/[locale]/(app)/calendar/page.tsx",
+    "src/components/calendar/CalendarParts.tsx",
     "src/app/[locale]/(app)/home/sections.tsx",
     "src/app/[locale]/(app)/home/TonightClient.tsx",
     "src/app/[locale]/u/[username]/r/[type]/[id]/page.tsx",

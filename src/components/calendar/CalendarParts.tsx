@@ -11,6 +11,7 @@ import { KButton } from '@/components/ui/KButton'
 import { cn } from '@/lib/utils/index'
 import type { CalendarEvent } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
+import type { CalendarT } from '@/lib/calendar/format'
 
 /** Formatos con fechas en el calendario, en el orden del filtro. */
 export const FILTER_TYPES = ['tv', 'anime', 'movie', 'game', 'manga'] as const
@@ -19,10 +20,8 @@ export type FilterType = (typeof FILTER_TYPES)[number]
 export const FOCUS =
   'focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring'
 
-type Translate = (key: string, values?: Record<string, string | number>) => string
-
 /** Filtro por formato: enlaces (`?type=`), sin JS. */
-export function CalendarFilterNav({ filter, t, tType }: { filter: FilterType | null; t: Translate; tType: Translate }) {
+export function CalendarFilterNav({ filter, t, tType }: { filter: FilterType | null; t: CalendarT; tType: CalendarT }) {
   return (
     <nav aria-label={t('filterLabel')} className="mb-6 -mx-4 px-4 overflow-x-auto">
       <ul className="flex gap-2 w-max">
@@ -88,7 +87,7 @@ export function EventRow({ event, title, what, typeLabel }: { event: CalendarEve
 }
 
 /** Promo del correo semanal (Cal0c): oferta o «revisa tu correo». `hidden` no se pinta. */
-export function CalendarEmailPromo({ promo, t }: { promo: Exclude<EmailPromo, 'hidden'>; t: Translate }) {
+export function CalendarEmailPromo({ promo, t }: { promo: Exclude<EmailPromo, 'hidden'>; t: CalendarT }) {
   return (
     <aside
       aria-labelledby="calendar-email-promo"

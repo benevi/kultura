@@ -72,10 +72,10 @@ test.describe("sin la cookie de prueba", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(t.title);
     // El orden de hoy: «Próximos días» antes que lo que ya ha salido.
     await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(t.upcoming);
-    const salaSheets = await page.$$eval('link[rel="stylesheet"]', (links) =>
-      links.map((l) => (l as HTMLLinkElement).href).filter((href) => /sala/i.test(href))
-    );
-    expect(salaSheets, "hojas de «Sala» en el calendario de hoy").toEqual([]);
+    // Las hojas de «Sala» no se cargan: sus variables no existen (el nombre de
+    // los ficheros CSS de `next build` no dice de quién son).
+    const salaToken = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sala-background").trim());
+    expect(salaToken, "variables de «Sala» en el calendario de hoy").toBe("");
   });
 });
 
@@ -100,9 +100,9 @@ test.describe("con la cookie de prueba", () => {
       if (order.length > 2) expect(order.slice(2)).toEqual(["later"]);
 
       // Plegado: el resumen dice cuántas fechas hay y lo de dentro no se ve.
-      const recent = main.getByRole("region", { name: "Últimos 7 días" });
+      const recent = main.getByRole("region", { name: t.recentTitle });
       const summary = recent.locator("summary");
-      await expect(summary).toHaveText(/^Ver (la fecha|las \d+ fechas)$/, { useInnerText: true });
+      await expect(summary).toHaveText(/^Ver (la novedad|las \d+ novedades)$/, { useInnerText: true });
       await expect(recent.getByText("Sangre y fuego", { exact: false })).toBeHidden();
 
       const upcoming = main.getByRole("region", { name: t.upcoming });
@@ -121,12 +121,15 @@ test.describe("con la cookie de prueba", () => {
 
     test("el plegable se abre con el teclado y enseña lo de la última semana", async ({ page }) => {
       await openCalendar(page);
-      const recent = page.locator(MAIN).getByRole("region", { name: "Últimos 7 días" });
+      const recent = page.locator(MAIN).getByRole("region", { name: t.recentTitle });
       const summary = recent.locator("summary");
       await summary.focus();
       await page.keyboard.press("Enter");
       await expect(recent.locator("details")).toHaveAttribute("open", "");
       await expect(summary).toHaveText(t.recentHide, { useInnerText: true });
+      // El foco sigue en el resumen y lo reciente no se destaca como «Hoy».
+      await expect(summary).toBeFocused();
+      await expect(recent.locator('[data-sala-calendar-day="soon"]')).toHaveCount(0);
       await expect(recent.getByRole("link", { name: "La casa del dragón" })).toBeVisible();
       await expect(recent.getByRole("heading", { level: 3 }).first().locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
       await expectNoBlockingViolations(page, "Calendario con «Sala», últimos 7 días abiertos");

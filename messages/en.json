@@ -1503,9 +1503,9 @@
     "emailPendingBody": "We've emailed you a link to confirm it (check your spam folder too). It expires 7 days after sending, and you won't get anything until you click it.",
     "emailPendingCta": "Resend or cancel in Settings",
     "source": "Dates from TMDB, AniList, RAWG and MangaDex. They may change.",
-    "recentTitle": "Last {days} days",
-    "recentShow": "{count, plural, one {Show the date} other {Show all # dates}}",
-    "recentHide": "Hide",
+    "recentTitle": "Last 7 days",
+    "recentShow": "{count, plural, one {Show the update} other {Show all # updates}}",
+    "recentHide": "Hide the updates",
     "sourceLinked": "Dates from <tmdb>TMDB</tmdb>, AniList, <rawg>RAWG</rawg> and MangaDex. They may change."
   },
   "email": {
