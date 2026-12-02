@@ -1502,7 +1502,11 @@
     "emailPendingTitle": "Weekly digest: check your email",
     "emailPendingBody": "We've emailed you a link to confirm it (check your spam folder too). It expires 7 days after sending, and you won't get anything until you click it.",
     "emailPendingCta": "Resend or cancel in Settings",
-    "source": "Dates from TMDB, AniList, RAWG and MangaDex. They may change."
+    "source": "Dates from TMDB, AniList, RAWG and MangaDex. They may change.",
+    "recentTitle": "Last {days} days",
+    "recentShow": "{count, plural, one {Show the date} other {Show all # dates}}",
+    "recentHide": "Hide",
+    "sourceLinked": "Dates from <tmdb>TMDB</tmdb>, AniList, <rawg>RAWG</rawg> and MangaDex. They may change."
   },
   "email": {
     "weekly": {

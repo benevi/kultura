@@ -1,0 +1,217 @@
+/**
+ * Calendario con «Sala» (fase 8.5 Cal1): orden de las secciones («Últimos 7
+ * días» arriba y plegado), encabezados, «Hoy» destacado, estados (parcial,
+ * error total, ningún título consultado, biblioteca vacía) y fuentes
+ * enlazadas. La red arranca con `SALA_CALENDARIO=prueba` (`env.cjs`) y este
+ * spec entra con la cookie de prueba; con `SALA_CALENDARIO=1` también pasa
+ * (salvo el caso «sin cookie»).
+ *
+ * Cada estado es una persona con su sesión (`calendar-fixtures.cjs`):
+ * `cal_eventos`, `cal_parcial`, `cal_fallo` y `cal_vacio`; `a11y_tester` es
+ * «ningún título consultado». Las fechas de AniList y RAWG pueden no llegar
+ * si su disyuntor ya se ha abierto en esta ejecución (el simulado les da 503
+ * en otras pantallas): las comprobaciones de `cal_eventos` se apoyan en las
+ * de TMDB (hoy, mañana, la semana pasada), que no fallan nunca.
+ */
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, walkTab } from "./helpers";
+import es from "../../../messages/es.json";
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { sessionCookie } = require("./session.cjs");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { SUPABASE_URL } = require("./env.cjs");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { USER_ID } = require("./fixtures.cjs");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { CAL_USERS } = require("./calendar-fixtures.cjs");
+
+const t = es.calendar;
+const MAIN = "main[data-sala-calendar]";
+
+async function signInAs(context: BrowserContext, baseURL: string, id: string) {
+  await context.addCookies([sessionCookie(SUPABASE_URL, new URL(baseURL).hostname, id)]);
+}
+
+async function salaCookie(context: BrowserContext, baseURL: string) {
+  await context.addCookies([
+    { name: "kultura_sala_prueba", value: "1", domain: new URL(baseURL).hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+  ]);
+}
+
+async function openCalendar(page: Page, path = "/es/calendar") {
+  await open(page, path);
+  await expect(page.locator(MAIN)).toBeVisible();
+}
+
+/** Ningún texto del espacio `calendar` sin traducir («calendar.recentTitle»). */
+async function expectNoRawKeys(page: Page) {
+  await expect(page.locator("main")).not.toContainText(/\bcalendar\.[a-zA-Z]+/);
+}
+
+/** Un solo `h1` y ningún salto de nivel en el `main`. */
+async function expectHeadingOutline(page: Page) {
+  const levels = await page.locator("main").evaluate((main) =>
+    [...main.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((h) => Number(h.tagName.slice(1)))
+  );
+  expect(levels.filter((l) => l === 1)).toHaveLength(1);
+  expect(levels[0]).toBe(1);
+  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1], `encabezados ${levels.join(",")}`).toBeLessThanOrEqual(1);
+}
+
+test.beforeEach(async ({ context }) => {
+  await isolateNetwork(context);
+});
+
+test.describe("sin la cookie de prueba", () => {
+  test.skip(process.env.SALA_CALENDARIO === "1", "con SALA_CALENDARIO=1 lo ven todos");
+
+  test("el calendario de hoy, sin «Sala» ni sus hojas", async ({ context, baseURL, page }) => {
+    await signInAs(context, baseURL!, CAL_USERS.eventos.id);
+    await open(page, "/es/calendar");
+    await expect(page.locator(MAIN)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(t.title);
+    // El orden de hoy: «Próximos días» antes que lo que ya ha salido.
+    await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(t.upcoming);
+    const salaSheets = await page.$$eval('link[rel="stylesheet"]', (links) =>
+      links.map((l) => (l as HTMLLinkElement).href).filter((href) => /sala/i.test(href))
+    );
+    expect(salaSheets, "hojas de «Sala» en el calendario de hoy").toEqual([]);
+  });
+});
+
+test.describe("con la cookie de prueba", () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    await salaCookie(context, baseURL!);
+  });
+
+  test.describe("con fechas", () => {
+    test.beforeEach(async ({ context, baseURL }) => {
+      await signInAs(context, baseURL!, CAL_USERS.eventos.id);
+    });
+
+    test("«Últimos 7 días» arriba y plegado, después «Próximos días»; «Hoy» y «Mañana» destacados", async ({ page }) => {
+      await openCalendar(page);
+      const main = page.locator(MAIN);
+      await expect(main.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
+      const order = await main.locator("[data-sala-calendar-section]").evaluateAll((els) =>
+        els.map((e) => e.getAttribute("data-sala-calendar-section"))
+      );
+      expect(order.slice(0, 2)).toEqual(["recent", "upcoming"]);
+      if (order.length > 2) expect(order.slice(2)).toEqual(["later"]);
+
+      // Plegado: el resumen dice cuántas fechas hay y lo de dentro no se ve.
+      const recent = main.getByRole("region", { name: "Últimos 7 días" });
+      const summary = recent.locator("summary");
+      await expect(summary).toHaveText(/^Ver (la fecha|las \d+ fechas)$/, { useInnerText: true });
+      await expect(recent.getByText("Sangre y fuego", { exact: false })).toBeHidden();
+
+      const upcoming = main.getByRole("region", { name: t.upcoming });
+      const days = upcoming.getByRole("heading", { level: 3 });
+      await expect(days.nth(0)).toContainText(t.today);
+      await expect(days.nth(1)).toContainText(t.tomorrow);
+      await expect(days.nth(0).locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
+      await expect(upcoming.locator('[data-sala-calendar-day="soon"]')).toHaveCount(2);
+      await expect(upcoming.getByRole("link", { name: "La casa del dragón" })).toBeVisible();
+
+      await expectHeadingOutline(page);
+      await expectNoRawKeys(page);
+      await expect(main.locator("[role=status], [role=alert]")).toHaveCount(0);
+      await expectNoBlockingViolations(page, "Calendario con «Sala»");
+    });
+
+    test("el plegable se abre con el teclado y enseña lo de la última semana", async ({ page }) => {
+      await openCalendar(page);
+      const recent = page.locator(MAIN).getByRole("region", { name: "Últimos 7 días" });
+      const summary = recent.locator("summary");
+      await summary.focus();
+      await page.keyboard.press("Enter");
+      await expect(recent.locator("details")).toHaveAttribute("open", "");
+      await expect(summary).toHaveText(t.recentHide, { useInnerText: true });
+      await expect(recent.getByRole("link", { name: "La casa del dragón" })).toBeVisible();
+      await expect(recent.getByRole("heading", { level: 3 }).first().locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
+      await expectNoBlockingViolations(page, "Calendario con «Sala», últimos 7 días abiertos");
+    });
+
+    test("fuentes con TMDB y RAWG enlazados, en 14 px", async ({ page }) => {
+      await openCalendar(page);
+      const sources = page.locator("[data-sala-calendar-sources]");
+      await expect(sources.getByRole("link", { name: /^TMDB/ })).toHaveAttribute("href", "https://www.themoviedb.org/");
+      await expect(sources.getByRole("link", { name: /^RAWG/ })).toHaveAttribute("href", "https://rawg.io/");
+      const size = await sources.evaluate((p) => parseFloat(getComputedStyle(p).fontSize));
+      expect(size).toBeGreaterThanOrEqual(14);
+    });
+
+    test("reflow a 320 px y Tab con foco visible", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openCalendar(page);
+      await expectNoHorizontalScroll(page, 320);
+      const stops = await walkTab(page, 60);
+      expect(stops.some((s) => s.tag === "summary")).toBe(true);
+      expect(stops.filter((s) => !s.visible || !s.indicator)).toEqual([]);
+    });
+
+    test("en inglés, sin claves sin traducir", async ({ page }) => {
+      await openCalendar(page, "/en/calendar");
+      await expect(page.locator(MAIN).getByRole("region", { name: "Last 7 days" })).toBeVisible();
+      await expectNoRawKeys(page);
+    });
+  });
+
+  test("calendario parcial y recortado: aviso con «Reintentar», sin región viva", async ({ context, baseURL, page }) => {
+    await signInAs(context, baseURL!, CAL_USERS.parcial.id);
+    await openCalendar(page);
+    const notice = page.locator(`${MAIN} [data-sala-notice="warning"]`);
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(/No hemos podido consultar las fechas de (un título|\d+ títulos)\./);
+    await expect(notice).toContainText(/Solo miramos tus \d+ títulos más recientes de \d+\./);
+    await expect(notice.getByRole("link", { name: t.retry })).toHaveAttribute("href", "/es/calendar");
+    await expect(page.locator(`${MAIN} [role=status], ${MAIN} [role=alert]`)).toHaveCount(0);
+    // Lo consultado sale igual.
+    await expect(page.locator(MAIN).getByRole("link", { name: "La casa del dragón" })).toBeVisible();
+    await expectHeadingOutline(page);
+    await expectNoBlockingViolations(page, "Calendario con «Sala» parcial");
+  });
+
+  test("error al leer la biblioteca: bloque de error con h2 y «Reintentar», sin filtro ni promo", async ({ context, baseURL, page }) => {
+    await signInAs(context, baseURL!, CAL_USERS.fallo.id);
+    await openCalendar(page, "/es/calendar?type=anime");
+    const main = page.locator(MAIN);
+    await expect(main.locator('[data-sala-block-state="error"]')).toBeVisible();
+    await expect(main.getByRole("heading", { level: 2, name: t.loadErrorTitle })).toBeVisible();
+    await expect(main.getByText(t.retryLater)).toBeVisible();
+    await expect(main.getByRole("link", { name: t.retry })).toHaveAttribute("href", "/es/calendar?type=anime");
+    await expect(main.getByRole("navigation")).toHaveCount(0);
+    await expect(main.locator("[data-sala-calendar-sources]")).toHaveCount(0);
+    const box = await main.getByRole("link", { name: t.retry }).boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
+    await expectHeadingOutline(page);
+    await expectNoBlockingViolations(page, "Calendario con «Sala»: error total");
+
+    // «Reintentar» recarga la página entera (el foco vuelve al principio).
+    await main.getByRole("link", { name: t.retry }).focus();
+    await Promise.all([page.waitForEvent("load"), page.keyboard.press("Enter")]);
+    await expect(main.getByRole("heading", { level: 2, name: t.loadErrorTitle })).toBeVisible();
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  });
+
+  test("ningún título consultado: error, no «Nada a la vista»", async ({ context, baseURL, page }) => {
+    await signInAs(context, baseURL!, USER_ID);
+    await openCalendar(page);
+    const main = page.locator(MAIN);
+    await expect(main.getByRole("heading", { level: 2, name: t.failedAllTitle })).toBeVisible();
+    await expect(main.getByRole("link", { name: t.retry })).toHaveAttribute("href", "/es/calendar");
+    await expect(main.getByText(t.emptyTitle)).toHaveCount(0);
+    await expectNoBlockingViolations(page, "Calendario con «Sala»: ningún título consultado");
+  });
+
+  test("biblioteca sin nada en curso ni pendiente: bloque neutro con «Descubrir títulos»", async ({ context, baseURL, page }) => {
+    await signInAs(context, baseURL!, CAL_USERS.vacio.id);
+    await openCalendar(page);
+    const main = page.locator(MAIN);
+    await expect(main.locator('[data-sala-block-state="neutral"]')).toBeVisible();
+    await expect(main.getByRole("heading", { level: 2, name: t.emptyLibraryTitle })).toBeVisible();
+    await expect(main.getByRole("link", { name: t.emptyLibraryCta })).toHaveAttribute("href", "/es/discover");
+    await expectNoRawKeys(page);
+    await expectNoBlockingViolations(page, "Calendario con «Sala»: biblioteca vacía");
+  });
+});

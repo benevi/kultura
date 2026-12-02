@@ -27,7 +27,8 @@ const { tables, user, USER_ID, CONVERSATION_LEFT_ID, CONVERSATION_EMPTY_ID } = r
  */
 const WRITABLE = ["group_members", "group_bans", "groups"];
 const initial = Object.fromEntries(WRITABLE.map((t) => [t, (tables[t] ?? []).map((r) => ({ ...r }))]));
-const { ACCESS_TOKEN, session } = require("./session.cjs");
+const { TOKENS, PEOPLE, session } = require("./session.cjs");
+const { calendarLibraryFails } = require("./calendar-fixtures.cjs");
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT || 54329);
 
@@ -259,6 +260,8 @@ function discoverGroups(args) {
 
 function rest(req, res, url, reqBody) {
   const [, , , name, fn] = url.pathname.split("/"); // /rest/v1/<tabla> | /rest/v1/rpc/<fn>
+  // Fase 8.5 Cal1: la biblioteca de `cal_fallo` no se puede leer (error total del calendario).
+  if (calendarLibraryFails(name, url)) return send(res, 500, { message: "simulado: fallo al leer la biblioteca" });
   const prefer = req.headers.prefer || "";
   const wantsObject = (req.headers.accept || "").includes("vnd.pgrst.object");
 
@@ -383,13 +386,26 @@ const authUser = {
   updated_at: user.created_at,
 };
 
+/** La persona de cada sesión (fase 8.5 Cal1: también las del calendario). */
+function authUserFor(id) {
+  if (id === USER_ID) return authUser;
+  const p = PEOPLE.get(id);
+  return {
+    ...authUser,
+    id,
+    email: p.email,
+    user_metadata: { username: p.username },
+  };
+}
+
 function auth(req, res, url) {
   const bearer = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (url.pathname === "/auth/v1/user") {
-    if (bearer !== ACCESS_TOKEN) {
+    const id = TOKENS.get(bearer);
+    if (!id) {
       return send(res, 401, { code: 401, error_code: "bad_jwt", msg: "invalid JWT" });
     }
-    return send(res, 200, authUser);
+    return send(res, 200, authUserFor(id));
   }
   if (url.pathname === "/auth/v1/token") return send(res, 200, { ...session(), user: authUser });
   if (url.pathname === "/auth/v1/logout") return send(res, 204, null);

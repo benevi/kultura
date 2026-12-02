@@ -51,6 +51,8 @@ const A11Y_ENV = {
   SALA_GRUPOS: process.env.SALA_GRUPOS || "prueba",
   // Fase 8.5 C1: Mensajes en «Sala», igual: con la cookie en `sala-chat.spec.ts`.
   SALA_CHAT: process.env.SALA_CHAT || "prueba",
+  // Fase 8.5 Cal1: el Calendario en «Sala», igual: con la cookie en `sala-calendario.spec.ts`.
+  SALA_CALENDARIO: process.env.SALA_CALENDARIO || "prueba",
   NODE_OPTIONS: `--require ${path.join(ROOT, "tests/e2e/a11y/offline-fetch.cjs")}`,
 };
 
