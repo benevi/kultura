@@ -3,8 +3,12 @@
 // ============================================================
 // KULTURA — Los mensajes de una conversación en «Sala» (fase 8.5 C4)
 //
-// - Un `role="log"` que se desplaza por dentro; anuncia solo lo que llega
-//   (no el historial al abrir ni la página anterior).
+// - Un `role="log"` que se desplaza por dentro. No habla solo (`aria-live`
+//   apagado, fase 8.5 C6): leería el mensaje entero con sus botones. Lo que
+//   llega, se borra o falla se anuncia corto en la región de estado
+//   («@lucia_lee: ¿Has visto Origen?»).
+// - Si llegan mensajes mientras lees arriba, «N mensajes nuevos» ([Q6]): lleva
+//   el foco al primero; desaparece al bajar al final.
 // - Por día, un `h2` discreto («Hoy», «Ayer», «12 de noviembre», C9) y un
 //   `ol` de mensajes. Cada mensaje es un `li` con quién lo escribe («@nombre»
 //   a la vista en los del otro; «Tú» para el lector en los tuyos, C8), el
@@ -56,7 +60,6 @@ export interface SalaMessageListProps {
   messages: Message[]
   loading: boolean
   loadError: boolean
-  announce: boolean
   hasMore: boolean
   loadingOlder: boolean
   olderError: boolean
@@ -71,6 +74,11 @@ export interface SalaMessageListProps {
   pending?: Record<string, SendState>
   onRetry?: (id: string) => void
   onDiscard?: (id: string) => void
+  /** Algo que decir en la región de estado (C6); `seq` cambia con cada aviso. */
+  notice?: { text: string; seq: number } | null
+  /** Mensajes del otro que han llegado mientras se leía arriba ([Q6]). */
+  unseen?: { count: number; firstId: string } | null
+  onSeen?: () => void
 }
 
 export function SalaMessageList({
@@ -80,7 +88,6 @@ export function SalaMessageList({
   messages,
   loading,
   loadError,
-  announce,
   hasMore,
   loadingOlder,
   olderError,
@@ -93,6 +100,9 @@ export function SalaMessageList({
   pending = {},
   onRetry,
   onDiscard,
+  notice = null,
+  unseen = null,
+  onSeen,
 }: SalaMessageListProps) {
   const t = useTranslations('chat')
   const tm = useTranslations('moderation')
@@ -117,6 +127,18 @@ export function SalaMessageList({
     if (older.firstId) itemOf(older.firstId)?.focus({ preventScroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando llega una página
   }, [older])
+
+  // Avisos de fuera (C6): lo que llega, lo que el otro borra, lo que falla.
+  useEffect(() => {
+    if (notice) setStatus(notice.text)
+  }, [notice])
+
+  /** «N mensajes nuevos»: el foco al primero (lo trae a la vista) ([Q6]). */
+  function showUnseen() {
+    if (!unseen) return
+    itemOf(unseen.firstId)?.focus()
+    onSeen?.()
+  }
 
   /** A dónde va el foco si `id` deja de estar: el siguiente o el campo de escribir. */
   function focusTargetWithout(id: string): HTMLElement | null {
@@ -166,12 +188,15 @@ export function SalaMessageList({
       <div
         ref={logRef}
         role="log"
-        aria-live={announce ? 'polite' : 'off'}
-        aria-relevant="additions"
+        aria-live="off"
         aria-label={otherUsername !== null ? t('logLabel', { username: otherUsername }) : t('logLabelFallback')}
         aria-busy={loading || undefined}
         tabIndex={0}
         data-sala-chat-log=""
+        onScroll={(event) => {
+          const el = event.currentTarget
+          if (unseen && el.scrollHeight - el.scrollTop - el.clientHeight < 120) onSeen?.()
+        }}
         className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 outline-none sala-focused:sala-focus"
       >
         {!loading && hasMore ? (
@@ -308,7 +333,15 @@ export function SalaMessageList({
         <div ref={bottomRef} />
       </div>
 
-      {/* Lo que pasa fuera del log (anteriores, borrado), en una región propia. */}
+      {unseen ? (
+        <div className="flex justify-center px-4 py-2" data-sala-chat-unseen="">
+          <SalaButton variant="secondary" onClick={showUnseen}>
+            {t('sala.newMessages', { count: unseen.count })}
+          </SalaButton>
+        </div>
+      ) : null}
+
+      {/* Lo que pasa fuera del log (anteriores, borrado, lo que llega), en una región propia. */}
       <p role="status" className="sr-only" data-sala-chat-messages-live="">
         {status}
       </p>

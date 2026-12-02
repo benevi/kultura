@@ -1,5 +1,6 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { joinWithAuth } from '@/lib/supabase/join-with-auth'
 import { mergeIncoming, type Message } from './conversation'
 
 interface Options {
@@ -23,9 +24,11 @@ export function useRealtimeMessages({
 }: Options) {
   useEffect(() => {
     const supabase = createClient()
-    const channel = supabase
-      .channel(`conversation:${conversationId}`)
-      .on(
+    // C12 (fase 8.5 C6): con el token aplicado antes de unirse. Sin esperar,
+    // al abrir la conversación directamente el canal se unía como anónimo y
+    // no recibía nada.
+    return joinWithAuth(supabase, () =>
+      supabase.channel(`conversation:${conversationId}`).on(
         'postgres_changes',
         {
           event: 'INSERT',
@@ -60,8 +63,6 @@ export function useRealtimeMessages({
           }
         }
       )
-      .subscribe()
-
-    return () => { supabase.removeChannel(channel) }
+    )
   }, [conversationId, scrollToBottom, isNearBottom, currentUserId, markConversationRead, setMessages])
 }

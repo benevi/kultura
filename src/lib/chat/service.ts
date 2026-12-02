@@ -169,16 +169,38 @@ async function isMember(supabase: SupabaseClient, conversationId: string, userId
 
 /**
  * Los ÚLTIMOS mensajes (saneamiento 1.3), en orden cronológico; con `before`,
- * la página anterior. Abrir la conversación (sin `before`) la marca leída.
+ * la página anterior; con `after` (C6), los que llegaron después.
  */
 export async function readMessages(
   supabase: SupabaseClient,
   userId: string,
   conversationId: string,
   before: string | undefined,
-  beforeId?: string
+  beforeId?: string,
+  after?: { at: string; id: string }
 ): Promise<ServiceResult<{ messages: ChatMessage[]; hasMore: boolean; currentUserId: string }>> {
   if (!(await isMember(supabase, conversationId, userId))) return failure('forbidden', { message: 'Not a member' })
+
+  if (after) {
+    // C6 (C11): lo que llegó después del más nuevo que ya se tiene, en orden
+    // cronológico. `hasMore`: quedan más nuevos que una página (el cliente
+    // vuelve a pedir desde el último). Fecha y uuid ya validados.
+    const at = new Date(after.at).toISOString()
+    const { data, error } = await supabase
+      .from('messages')
+      .select('id, content, sender_id, created_at, users(username, avatar_color, avatar_initials)')
+      .eq('conversation_id', conversationId)
+      .or(`created_at.gt.${at},and(created_at.eq.${at},id.gt.${after.id})`)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(CHAT_PAGE_SIZE + 1)
+    if (error) {
+      log.error('Failed to load newer messages', { code: error.code, message: error.message })
+      return failure('internal', { message: 'Failed to load messages' })
+    }
+    const page = (data ?? []) as unknown as ChatMessage[]
+    return success({ messages: page.slice(0, CHAT_PAGE_SIZE), hasMore: page.length > CHAT_PAGE_SIZE, currentUserId: userId })
+  }
 
   // Uno de más para saber si quedan anteriores.
   let query = supabase

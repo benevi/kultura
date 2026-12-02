@@ -53,6 +53,15 @@ vi.mock('@/components/layout/UnreadChatProvider', () => ({
 }))
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
+    // Fase 8.5 C6 (C12): el canal espera a la sesión y aplica el token antes de unirse.
+    auth: {
+      onAuthStateChange: (cb: (event: string, session: unknown) => void) => {
+        cb('INITIAL_SESSION', { access_token: 't' })
+        return { data: { subscription: { unsubscribe: () => {} } } }
+      },
+      getSession: async () => ({ data: { session: { access_token: 't' } } }),
+    },
+    realtime: { setAuth: async () => {} },
     channel: (name: string) => {
       rt.channelName = name
       const chain = {

@@ -59,7 +59,6 @@ function renderList(props: Partial<SalaMessageListProps> = {}) {
     messages: MESSAGES,
     loading: false,
     loadError: false,
-    announce: true,
     hasMore: false,
     loadingOlder: false,
     olderError: false,
@@ -95,7 +94,6 @@ function Stateful({ onDeleted }: { onDeleted: (id: string) => void }) {
         messages={messages}
         loading={false}
         loadError={false}
-        announce
         hasMore={false}
         loadingOlder={false}
         olderError={false}
@@ -132,7 +130,8 @@ describe('SalaMessageList (C4)', () => {
   it('un log con nombre; por día un `h2` («Ayer», «Hoy») y un `ol` de mensajes', () => {
     renderList()
     const log = screen.getByRole('log', { name: 'chat.logLabel(lucia_lee)' })
-    expect(log.getAttribute('aria-live')).toBe('polite')
+    // Fase 8.5 C6: el log no habla solo; los avisos van a la región de estado.
+    expect(log.getAttribute('aria-live')).toBe('off')
     expect(within(log).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'chat.sala.yesterday',
       'chat.sala.today',
@@ -284,5 +283,27 @@ describe('SalaMessageList (C4)', () => {
     fireEvent.click(within(items()[0]).getByRole('button', { name: /discardMine/ }))
     expect(onDiscard).toHaveBeenCalledWith('temp-1')
     expect(document.activeElement).toBe(items()[1])
+  })
+
+  it('«N mensajes nuevos» ([Q6]): lleva el foco al primero y se va', () => {
+    const onSeen = vi.fn()
+    renderList({ unseen: { count: 2, firstId: 'c' }, onSeen })
+    fireEvent.click(screen.getByRole('button', { name: 'chat.sala.newMessages(2)' }))
+    expect(document.activeElement).toBe(items()[2])
+    expect(onSeen).toHaveBeenCalledTimes(1)
+  })
+
+  it('los avisos de fuera (C6) van a la región de estado', () => {
+    const { rerender, props } = renderList({ notice: { text: 'hola', seq: 1 } })
+    expect(live().textContent).toBe('hola')
+    rerender(
+      <>
+        <SalaMessageList {...props} notice={{ text: 'otra', seq: 2 }} />
+        <div ref={props.composerRef as RefObject<HTMLDivElement | null>}>
+          <input aria-label="campo" />
+        </div>
+      </>
+    )
+    expect(live().textContent).toBe('otra')
   })
 })

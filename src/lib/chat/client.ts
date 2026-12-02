@@ -56,6 +56,12 @@ export function fetchMessages(conversationId: string, before?: string, beforeId?
   return apiFetch(`${conv(conversationId)}${qs}`)
 }
 
+/** Los que llegaron después de `(after, afterId)`, en orden cronológico (fase 8.5 C6). */
+export function fetchNewerMessages(conversationId: string, after: string, afterId: string): Promise<MessagesPage> {
+  const params = new URLSearchParams({ after, afterId })
+  return apiFetch(`${conv(conversationId)}?${params.toString()}`)
+}
+
 /** Marca la conversación como leída (saneamiento 9.2). */
 export function markChatRead(conversationId: string): Promise<null> {
   return apiFetch(`${conv(conversationId)}/read`, { method: 'POST' })
