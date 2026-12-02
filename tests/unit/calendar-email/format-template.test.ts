@@ -55,8 +55,8 @@ describe('describeEvent', () => {
     [ev({ kind: 'theatrical', type: 'movie', region: 'ES' }), 'En cines en España', 'In theaters in Spain'],
     [ev({ kind: 'digital', type: 'movie', region: 'US' }), 'En digital en Estados Unidos', 'On digital in United States'],
     [ev({ kind: 'release', type: 'game' }), 'Lanzamiento', 'Release'],
-    // Sin fechas para el país (K17): la general de TMDB se dice general.
-    [ev({ kind: 'release', type: 'movie' }), 'Estreno (fecha general)', 'Premiere (general date)'],
+    // Sin fechas para el país (K17): la general de TMDB se dice que no es la del país.
+    [ev({ kind: 'release', type: 'movie' }), 'Estreno (sin fecha en tu país)', 'Release (no date in your country)'],
     [ev({ kind: 'chapter', type: 'manga', chapter: '1170' }), 'Capítulo 1170, ya disponible', 'Chapter 1170 is out'],
     [ev({ kind: 'chapter', type: 'manga', chapter: '1171', time: '16:00' }), 'Capítulo 1171 · 16:00 (hora de Madrid)', 'Chapter 1171 · 16:00 Madrid time'],
     // Capítulo en otro idioma (Q4): se dice cuál.

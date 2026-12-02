@@ -69,7 +69,8 @@ vi.mock('@/lib/email/config', () => ({
   weeklyEmailConfig: () => ({}),
   weeklyEmailAllowedFor: () => state.s.weekly !== null,
 }))
-vi.mock('@/lib/email/preferences', () => ({
+vi.mock('@/lib/email/preferences', async (orig) => ({
+  ...(await orig<typeof import('@/lib/email/preferences')>()),
   readWeeklyEmailPreference: vi.fn(async () => state.s.weekly),
 }))
 vi.mock('@/app/[locale]/(app)/settings/SettingsForm', () => ({ SettingsForm: stub('SettingsForm') }))
