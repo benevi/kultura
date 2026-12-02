@@ -8,12 +8,18 @@ import { test, expect } from "./fixtures";
 import { admin, createUser, uniq, type TestUser } from "./_db";
 import { makeFriends, pageFor } from "./_social";
 
-/** Conversación entre dos amigos, creada en la base (par ordenado). */
+/** Conversación entre dos amigos con sus dos miembros, creada en la base (par ordenado). */
 async function conversationBetween(a: TestUser, b: TestUser): Promise<string> {
   const [low, high] = [a.id, b.id].sort();
   const { data, error } = await admin.from("conversations").insert({ user_low: low, user_high: high }).select("id").single();
   if (error || !data) throw new Error(`conversation: ${error?.message}`);
-  return data.id as string;
+  const id = data.id as string;
+  const { error: membersError } = await admin.from("conversation_members").insert([
+    { conversation_id: id, user_id: a.id },
+    { conversation_id: id, user_id: b.id },
+  ]);
+  if (membersError) throw new Error(`conversation_members: ${membersError.message}`);
+  return id;
 }
 
 async function withSala(page: Page) {
