@@ -330,9 +330,7 @@ test.describe("con «Sala»", () => {
     expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   });
 
-  // En cuarentena hasta el 16-12-2026: falla de forma intermitente (CI de #374,
-  // 2-12). Motivo y plan en docs/tests-intermitentes.md.
-  test.skip("movimiento reducido: los esqueletos de carga, quietos", async ({ page }) => {
+  test("movimiento reducido: los esqueletos de carga, quietos", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     let release: () => void = () => undefined;
     const held = new Promise<void>((r) => (release = r));
@@ -341,8 +339,12 @@ test.describe("con «Sala»", () => {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: { items: ITEMS, hasMore: false, totalPages: 1, fetchErrorKind: null } }) });
     });
     await page.goto("/es/discover", { waitUntil: "domcontentloaded" });
-    const skeleton = page.locator("[data-sala-card-skeleton]").first();
-    await expect(skeleton).toBeAttached();
+    // El que se ve. Con el streaming, el HTML trae la página dentro de un
+    // `<div hidden id="S:0">` que React coloca (o descarta) al llegar: el
+    // primer esqueleto del DOM podía ser el de ese segmento oculto y ya no
+    // estar cuando se medía (`animationName` vacío). Intermitente del 2-12.
+    const skeleton = page.locator("[data-sala-card-skeleton]:visible").first();
+    await expect(skeleton).toBeVisible();
     expect(await skeleton.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
     release();
     await expect(page.getByRole("list", { name: GRID }).getByRole("listitem")).toHaveCount(3);
