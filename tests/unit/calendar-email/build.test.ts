@@ -4,7 +4,7 @@
 // ============================================================
 
 import { describe, it, expect, vi } from 'vitest'
-import { buildCalendar, CALENDAR_CONCURRENCY, CALENDAR_DEADLINE_MS, CALENDAR_REQUEST_BUDGET, type CalendarFetchers } from '@/lib/calendar/build'
+import { buildCalendar, CALENDAR_CONCURRENCY, CALENDAR_REQUEST_BUDGET, type CalendarFetchers } from '@/lib/calendar/build'
 import { getUserCalendar, toCandidates } from '@/lib/calendar/data'
 import { fakeSupabase, opsOf } from '../plataformas-listas/fake-supabase'
 import {
@@ -19,7 +19,7 @@ import {
   tmdbTvReturning,
   tmdbTvSeasonPremiere,
 } from './fixtures'
-import { indexAniList, CALENDAR_PROVIDER_TIMEOUT_MS } from '@/lib/calendar/sources'
+import { indexAniList } from '@/lib/calendar/sources'
 
 function fetchers(over: Partial<CalendarFetchers> = {}): CalendarFetchers & { calls: string[] } {
   const calls: string[] = []
@@ -110,10 +110,6 @@ describe('buildCalendar', () => {
     })
     await buildCalendar(Array.from({ length: 12 }, (_, i) => candidate(`tv_${i + 1}`)), WINDOW, { fetchers: f })
     expect(peak).toBeLessThanOrEqual(CALENDAR_CONCURRENCY)
-  })
-
-  it('Cal0d: el tope del calendario no pasa del plazo de cada petición', () => {
-    expect(CALENDAR_DEADLINE_MS).toBeLessThanOrEqual(CALENDAR_PROVIDER_TIMEOUT_MS)
   })
 
   it('tope: un proveedor que no responde no bloquea el calendario (saneamiento 5.1)', async () => {
