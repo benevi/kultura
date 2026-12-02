@@ -88,13 +88,20 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   const events = (calendar?.events ?? []).filter((e) => !filter || e.type === filter)
   const sections = calendar ? sectionize(events, calendar.today) : { upcoming: [], later: [], recent: [] }
   const hasAny = sections.upcoming.length + sections.later.length + sections.recent.length > 0
+  // Fase 8.5 Cal0a: no se ha podido consultar ningún título (proveedores caídos o
+  // el tope de tiempo): no es «nada a la vista», es un fallo y se dice.
+  const failedAll =
+    calendar !== null && calendar.failed > 0 && calendar.failed >= calendar.checked && calendar.events.length === 0
+  // Recarga completa (no navegación de cliente): la página vuelve a pedirse y el
+  // foco empieza de cero, en vez de quedarse en `body` si el enlace desaparece.
+  const retryHref = `/${locale}/calendar${filter ? `?type=${filter}` : ''}`
 
   return (
     <main className="page-grid [&>*]:max-w-3xl py-8">
       <PageHeading icon={IconCalendar}>{t('title')}</PageHeading>
       <p className="-mt-4 mb-6 text-sm text-text-secondary max-w-prose">{t('intro')}</p>
 
-      {calendar && calendar.candidates > 0 ? (
+      {calendar && calendar.candidates > 0 && !failedAll ? (
         <nav aria-label={t('filterLabel')} className="mb-6 -mx-4 px-4 overflow-x-auto">
           <ul className="flex gap-2 w-max">
             {[null, ...FILTER_TYPES].map((type) => {
@@ -121,23 +128,37 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         </nav>
       ) : null}
 
-      {calendar && (calendar.failed > 0 || calendar.checked < calendar.candidates) ? (
-        <div role="status" className="mb-6 flex flex-col gap-1 rounded-bento bg-surface-default px-5 py-4 text-sm text-text-secondary">
-          {calendar.failed > 0 ? <p>{t('partial')}</p> : null}
+      {/* Sin `role="status"`: llega pintado del servidor y no se anunciaría. */}
+      {calendar && !failedAll && (calendar.failed > 0 || calendar.checked < calendar.candidates) ? (
+        <div className="mb-6 flex flex-col items-start gap-2 rounded-bento bg-surface-default px-5 py-4 text-sm text-text-secondary">
+          {calendar.failed > 0 ? <p>{t('partial', { failed: calendar.failed })}</p> : null}
           {calendar.checked < calendar.candidates ? (
             <p>{t('truncated', { checked: calendar.checked, candidates: calendar.candidates })}</p>
+          ) : null}
+          {calendar.failed > 0 ? (
+            <a href={retryHref} className={cn('inline-flex items-center min-h-11 font-semibold text-text-primary underline underline-offset-4 rounded-lg', FOCUS)}>
+              {t('retry')}
+            </a>
           ) : null}
         </div>
       ) : null}
 
       {!calendar ? (
-        <div className="rounded-bento bg-surface-default p-10 text-center text-sm text-text-secondary">{t('partial')}</div>
+        <ErrorState title={t('loadErrorTitle')} body={t('retryLater')} cta={t('retry')} href={retryHref} />
+      ) : failedAll ? (
+        <ErrorState title={t('failedAllTitle')} body={t('retryLater')} cta={t('retry')} href={retryHref} />
       ) : calendar.candidates === 0 ? (
         <EmptyState title={t('emptyLibraryTitle')} body={t('emptyLibraryBody')} cta={t('emptyLibraryCta')} href="/discover" />
       ) : !hasAny ? (
         <EmptyState
           title={t('emptyTitle')}
-          body={filter ? t('emptyFilter', { days: CALENDAR_DAYS_AHEAD }) : t('emptyBody', { days: CALENDAR_DAYS_AHEAD })}
+          body={
+            filter
+              ? t('emptyFilter', { days: CALENDAR_DAYS_AHEAD })
+              : calendar.failed > 0
+                ? t('emptyBodyPartial', { days: CALENDAR_DAYS_AHEAD })
+                : t('emptyBody', { days: CALENDAR_DAYS_AHEAD })
+          }
           cta={t('libraryCta')}
           href="/library"
         />
@@ -181,7 +202,8 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      {emailPref && !emailPref.weekly ? (
+      {/* La promo no tapa un fallo: sin calendario no hay «esto mismo» que ofrecer. */}
+      {emailPref && !emailPref.weekly && calendar && !failedAll ? (
         <aside
           aria-labelledby="calendar-email-promo"
           className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-bento bg-surface-default px-5 py-5 sm:px-6"
@@ -249,6 +271,19 @@ function EventRow({ event, what, typeLabel }: { event: CalendarEvent; what: stri
         <p className="text-xs text-text-tertiary">{typeLabel}</p>
       </div>
     </li>
+  )
+}
+
+/** Fallo (carga entera o ningún título consultado): `h2`, qué hacer y «Reintentar» (recarga completa, sin JS). */
+function ErrorState({ title, body, cta, href }: { title: string; body: string; cta: string; href: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-bento bg-surface-default px-6 py-14 text-center">
+      <h2 className="font-display text-xl font-semibold text-text-primary">{title}</h2>
+      <p className="max-w-sm text-sm leading-relaxed text-text-secondary">{body}</p>
+      <KButton asChild variant="tonal" size="lg" className="mt-2">
+        <a href={href}>{cta}</a>
+      </KButton>
+    </div>
   )
 }
 

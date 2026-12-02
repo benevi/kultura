@@ -147,12 +147,48 @@ describe('/calendar', () => {
     expect(screen.getByText('Vengadores')).toBeInTheDocument()
   })
 
-  it('calendario parcial o recortado: lo dice', async () => {
+  it('calendario parcial o recortado: lo dice, con «Reintentar» (sin role=status: llega pintado del servidor)', async () => {
     h.calendar.mockResolvedValue({ ...RESULT, failed: 1, candidates: 60, checked: 40 })
+    await renderCalendar({ type: 'movie' })
+    expect(screen.getByText('calendar.partial(1)')).toBeInTheDocument()
+    expect(screen.getByText('calendar.truncated(40,60)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar?type=movie')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('solo recortado: lo dice sin «Reintentar»', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, failed: 0, candidates: 60, checked: 40 })
     await renderCalendar()
-    const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('calendar.partial')
-    expect(status).toHaveTextContent('calendar.truncated(40,60)')
+    expect(screen.getByText('calendar.truncated(40,60)')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'calendar.retry' })).toBeNull()
+  })
+
+  it('Cal0a: si no se ha podido consultar ningún título, es un fallo, no «nada a la vista»', async () => {
+    Object.assign(process.env, { WEEKLY_EMAIL: '1', RESEND_API_KEY: 're', EMAIL_FROM: 'K <a@b.c>', EMAIL_TOKEN_SECRET: 'z'.repeat(40) })
+    h.pref.mockResolvedValue({ weekly: false, consentVersion: null, consentedAt: null })
+    h.calendar.mockResolvedValue({ events: [], candidates: 2, checked: 2, failed: 2, today: TODAY })
+    await renderCalendar()
+    expect(screen.getByRole('heading', { level: 2, name: 'calendar.failedAllTitle' })).toBeInTheDocument()
+    expect(screen.getByText('calendar.retryLater')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar')
+    expect(screen.queryByText('calendar.emptyTitle')).toBeNull()
+    expect(screen.queryByText(/calendar\.partial/)).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'calendar.emailPromoCta' })).toBeNull()
+  })
+
+  it('Cal0a: con fallos y sin nada en lo consultado, el vacío lo matiza', async () => {
+    h.calendar.mockResolvedValue({ events: [], candidates: 3, checked: 3, failed: 1, today: TODAY })
+    await renderCalendar()
+    expect(screen.getByRole('heading', { level: 2, name: 'calendar.emptyTitle' })).toBeInTheDocument()
+    expect(screen.getByText('calendar.emptyBodyPartial(90)')).toBeInTheDocument()
+    expect(screen.getByText('calendar.partial(1)')).toBeInTheDocument()
+  })
+
+  it('Cal0a: con filtro, el vacío habla del formato aunque haya fallado otro', async () => {
+    h.calendar.mockResolvedValue({ events: [], candidates: 3, checked: 3, failed: 1, today: TODAY })
+    await renderCalendar({ type: 'movie' })
+    expect(screen.getByText('calendar.emptyFilter(90)')).toBeInTheDocument()
   })
 
   it('biblioteca sin nada en curso ni pendiente: estado vacío que lleva a Descubrir', async () => {
@@ -184,10 +220,16 @@ describe('/calendar', () => {
     expect(within(container).queryByRole('link', { name: 'calendar.emailPromoCta' })).toBeNull()
   })
 
-  it('si el calendario falla del todo, mensaje (no pantalla de error)', async () => {
+  it('si el calendario falla del todo: su h2, qué hacer y «Reintentar» (no pantalla de error), sin la promo del correo', async () => {
+    Object.assign(process.env, { WEEKLY_EMAIL: '1', RESEND_API_KEY: 're', EMAIL_FROM: 'K <a@b.c>', EMAIL_TOKEN_SECRET: 'z'.repeat(40) })
+    h.pref.mockResolvedValue({ weekly: false, consentVersion: null, consentedAt: null })
     h.calendar.mockRejectedValue(new Error('down'))
-    await renderCalendar()
-    expect(screen.getByText('calendar.partial')).toBeInTheDocument()
+    await renderCalendar({ type: 'anime' })
+    expect(screen.getByRole('heading', { level: 2, name: 'calendar.loadErrorTitle' })).toBeInTheDocument()
+    expect(screen.getByText('calendar.retryLater')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar?type=anime')
+    expect(screen.queryByText(/calendar\.partial/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'calendar.emailPromoCta' })).toBeNull()
   })
 })
 
