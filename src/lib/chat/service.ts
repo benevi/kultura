@@ -175,7 +175,8 @@ export async function readMessages(
   supabase: SupabaseClient,
   userId: string,
   conversationId: string,
-  before: string | undefined
+  before: string | undefined,
+  beforeId?: string
 ): Promise<ServiceResult<{ messages: ChatMessage[]; hasMore: boolean; currentUserId: string }>> {
   if (!(await isMember(supabase, conversationId, userId))) return failure('forbidden', { message: 'Not a member' })
 
@@ -184,8 +185,18 @@ export async function readMessages(
     .from('messages')
     .select('id, content, sender_id, created_at, users(username, avatar_color, avatar_initials)')
     .eq('conversation_id', conversationId)
-  if (before !== undefined) query = query.lt('created_at', before)
-  const { data, error } = await query.order('created_at', { ascending: false }).limit(CHAT_PAGE_SIZE + 1)
+  if (before !== undefined && beforeId !== undefined) {
+    // C25: cursor `(created_at, id)`. Los dos valores ya están validados
+    // (fecha y uuid): no llevan comas ni paréntesis.
+    const at = new Date(before).toISOString()
+    query = query.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${beforeId})`)
+  } else if (before !== undefined) {
+    query = query.lt('created_at', before)
+  }
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(CHAT_PAGE_SIZE + 1)
   if (error) {
     log.error('Failed to load messages', { code: error.code, message: error.message })
     return failure('internal', { message: 'Failed to load messages' })

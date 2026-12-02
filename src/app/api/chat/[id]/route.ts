@@ -1,6 +1,6 @@
 // ============================================================
 // KULTURA — Route Handler: /api/chat/[id]
-// GET:    los últimos mensajes (?before=<created_at> para los anteriores)
+// GET:    los últimos mensajes (?before=<created_at>&beforeId=<id> para los anteriores; C25)
 // POST:   { content } → enviar (201)
 // DELETE: salir de la conversación (F-11)
 // Un id que no es uuid es una conversación que no existe (`not_found`).
@@ -29,7 +29,7 @@ export async function GET(request: Request, { params }: Params) {
   const query = parseQuery(request, messagesQuerySchema)
   if (!query.ok) return query.response
 
-  return respond(await readMessages(auth.supabase, auth.user.id, id, query.value.before))
+  return respond(await readMessages(auth.supabase, auth.user.id, id, query.value.before, query.value.beforeId))
 }
 
 /** POST /api/chat/[id] */

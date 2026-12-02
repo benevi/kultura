@@ -20,13 +20,24 @@ export { CHAT_ERRORS }
 export const chatCreateSchema = z.object({ targetUserId: uuidSchema })
 
 /** GET /api/chat/[id]?before=<created_at> pide la página anterior. */
-export const messagesQuerySchema = z.object({
-  before: z
-    .string()
-    .max(64)
-    .refine((v) => !Number.isNaN(Date.parse(v)), 'before must be a date')
-    .optional(),
-})
+export const messagesQuerySchema = z
+  .object({
+    before: z
+      .string()
+      .max(64)
+      .refine((v) => !Number.isNaN(Date.parse(v)), 'before must be a date')
+      .optional(),
+    /**
+     * Fase 8.5 C4 (C25): el id del más antiguo que ya se tiene. Con `before`,
+     * el cursor es `(created_at, id)` y dos mensajes con la misma marca en el
+     * borde no se pierden. Sin él, `before` solo, como antes.
+     */
+    beforeId: uuidSchema.optional(),
+  })
+  .refine((q) => q.beforeId === undefined || q.before !== undefined, {
+    message: 'beforeId needs before',
+    path: ['beforeId'],
+  })
 
 /** POST /api/chat/[id]. Se guarda recortado; vacío no vale. */
 export const messageSendSchema = z.object({

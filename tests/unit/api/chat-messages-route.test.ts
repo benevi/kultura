@@ -18,7 +18,7 @@ const calls: { table: string; method: string; args: unknown[] }[] = []
 
 function chain(table: string, result: () => unknown) {
   const c: Record<string, unknown> = {}
-  for (const m of ['select', 'eq', 'lt', 'order', 'limit', 'update']) {
+  for (const m of ['select', 'eq', 'lt', 'or', 'order', 'limit', 'update']) {
     c[m] = vi.fn((...args: unknown[]) => {
       calls.push({ table, method: m, args })
       return c
@@ -99,6 +99,26 @@ describe('GET /api/chat/[id]', () => {
   it('leer no marca como leída (C22: lo hace el cliente con POST /read, una sola escritura)', async () => {
     await get()
     expect(calls.some((c) => c.method === 'update')).toBe(false)
+  })
+
+  it('?before=&beforeId= usa el cursor (created_at, id) y desempata por id (C25)', async () => {
+    messageRows = rowsDesc(2)
+    const before = '2026-01-01T00:00:50.000Z'
+    const beforeId = '55555555-5555-4555-8555-555555555555'
+    await get(`?before=${encodeURIComponent(before)}&beforeId=${beforeId}`)
+    const msgCalls = calls.filter((c) => c.table === 'messages')
+    expect(msgCalls).toContainEqual({
+      table: 'messages',
+      method: 'or',
+      args: [`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`],
+    })
+    expect(msgCalls.some((c) => c.method === 'lt')).toBe(false)
+    expect(msgCalls).toContainEqual({ table: 'messages', method: 'order', args: ['id', { ascending: false }] })
+  })
+
+  it('?beforeId= sin before o que no es uuid → 400', async () => {
+    expect((await get('?beforeId=55555555-5555-4555-8555-555555555555')).status).toBe(400)
+    expect((await get(`?before=${encodeURIComponent('2026-01-01T00:00:50.000Z')}&beforeId=abc`)).status).toBe(400)
   })
 
   it('?before= inválido → 400', async () => {

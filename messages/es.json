@@ -1230,7 +1230,19 @@
       "leaveBody": "Dejará de aparecer en tus Mensajes. Si @{username} también sale, se borra.",
       "leaveBodyLeft": "Dejará de aparecer en tus Mensajes y se borra.",
       "leaving": "Saliendo de la conversación…",
-      "leaveError": "No hemos podido salir de la conversación. Reintenta."
+      "leaveError": "No hemos podido salir de la conversación. Reintenta.",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "deleteMine": "Borrar tu mensaje de las {time}",
+      "reportContext": "@{username}, {time}",
+      "deleteTitle": "¿Borrar tu mensaje?",
+      "deleting": "Borrando el mensaje…",
+      "messageDeleted": "Mensaje borrado.",
+      "olderLoaded": "{count, plural, =0 {No hay mensajes anteriores} one {# mensaje anterior} other {# mensajes anteriores}}",
+      "olderError": "No hemos podido cargar los mensajes anteriores. Reintenta.",
+      "emptyConversation": "Aún no os habéis escrito. Saluda a @{username}.",
+      "emptyConversationLeft": "Aún no hay mensajes.",
+      "messagesError": "No hemos podido cargar los mensajes. Reintenta."
     }
   },
   "settings": {
