@@ -36,8 +36,12 @@ export function countryName(region: string, locale: string): string {
   }
 }
 
-/** Qué pasa: "T2 · E5 · «Nombre» · 17:30", "Estreno en cines en España"… */
-export function describeEvent(e: CalendarEvent, t: CalendarT, locale: string): string {
+/**
+ * Qué pasa: "T2 · E5 · «Nombre» · 17:30", "Estreno en cines en España"…
+ * Con `{ time: false }`, sin la hora (la página «Sala» la pone delante, en
+ * la zona del navegador: fase 8.5 Cal2).
+ */
+export function describeEvent(e: CalendarEvent, t: CalendarT, locale: string, opts: { time?: boolean } = {}): string {
   let label: string
   switch (e.kind) {
     case 'episode':
@@ -66,7 +70,7 @@ export function describeEvent(e: CalendarEvent, t: CalendarT, locale: string): s
         : t(e.time ? 'chapterNext' : 'chapterOut', { chapter: e.chapter ?? '' })
       break
   }
-  return e.time ? t('withTime', { label, time: e.time }) : label
+  return e.time && opts.time !== false ? t('withTime', { label, time: e.time }) : label
 }
 
 /** Cabecera de un día: "Hoy", "Mañana", "jueves, 29 de octubre". */

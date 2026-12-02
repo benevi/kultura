@@ -14,8 +14,10 @@
 //   neutro; parcial con `SalaNotice` de aviso y solo recortado con uno de
 //   información. Sin `role="status"`: llega pintado del servidor.
 // - Fuentes en 14 px con TMDB y RAWG enlazados (K21).
-// Las filas, el filtro y la promo del correo siguen siendo los de hoy (Cal2,
-// Cal3 y Cal4).
+// - Cada evento, una `SalaWorkCard` en fila (Cal2, `SalaCalendarEvent`): la
+//   tarjeta es el enlace, el título con su `lang` y el original debajo, y la
+//   hora en la zona del navegador (lo único con JS: `CalendarLocalTime`).
+// El filtro y la promo del correo siguen siendo los de hoy (Cal3 y Cal4).
 // ============================================================
 
 import { getTranslations } from 'next-intl/server'
@@ -26,10 +28,11 @@ import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaLink } from '@/components/sala/SalaLink'
 import { salaButtonClasses } from '@/components/sala/sala-button-classes'
 import { CLASES as LINK_CLASSES, TEXTO_SUELTO } from '@/components/sala/sala-link-classes'
-import { CalendarEmailPromo, CalendarFilterNav, EventRow, type FilterType } from '@/components/calendar/CalendarParts'
-import { dayParts, describeEvent, eventTitle, laterHeading, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
+import { CalendarEmailPromo, CalendarFilterNav, type FilterType } from '@/components/calendar/CalendarParts'
+import { dayParts, laterHeading, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
+import { SalaCalendarEvent } from './SalaCalendarEvent'
 
 export interface SalaCalendarProps {
   locale: 'es' | 'en'
@@ -54,9 +57,12 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
   const ok = calendar !== null && calendar.candidates > 0 && !failedAll
   const partial = ok && calendar.failed > 0
   const truncated = ok && calendar.checked < calendar.candidates
-  const row = (e: CalendarEvent) => (
-    <EventRow key={e.id} event={e} title={eventTitle(e, tc)} what={describeEvent(e, tc, locale)} typeLabel={tt(e.type)} />
-  )
+  const items = (events: CalendarEvent[], day: string | null) =>
+    events.map((e) => (
+      <li key={e.id} className="min-w-0">
+        <SalaCalendarEvent event={e} day={day} t={tc} tType={tt} locale={locale} />
+      </li>
+    ))
   const recentCount = sections.recent.reduce((n, g) => n + g.events.length, 0)
 
   return (
@@ -146,7 +152,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
                 <div className="mt-6 flex flex-col gap-8">
                   {sections.recent.map((g) => (
                     <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
-                      {g.events.map(row)}
+                      {items(g.events, g.day)}
                     </DayGroup>
                   ))}
                 </div>
@@ -161,7 +167,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
               </h2>
               {sections.upcoming.map((g) => (
                 <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
-                  {g.events.map(row)}
+                  {items(g.events, g.day)}
                 </DayGroup>
               ))}
             </section>
@@ -175,7 +181,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
               {sections.later.map((g) => (
                 <div key={g.heading.id} className="flex flex-col gap-3">
                   <h3 className="sala-type-label first-letter:uppercase">{laterHeading(g.heading, tc, locale)}</h3>
-                  <ul className="flex flex-col gap-3">{g.events.map(row)}</ul>
+                  <EventList>{items(g.events, null)}</EventList>
                 </div>
               ))}
             </section>
@@ -214,8 +220,21 @@ function DayGroup({
   return (
     <div className="flex flex-col gap-3">
       <CalendarDayHeading day={day} today={today} t={t} locale={locale} />
-      <ul className="flex flex-col gap-3">{children}</ul>
+      <EventList>{children}</EventList>
     </div>
+  )
+}
+
+/**
+ * Lista de eventos: sin panel por fila, con aire entre ellas. `role="list"`:
+ * con `list-style: none` Safari deja de anunciarla como lista. No es
+ * `SalaWorkList`: llega pintada del servidor y no hay carga que anunciar.
+ */
+function EventList({ children }: { children: React.ReactNode }) {
+  return (
+    <ul role="list" className="flex list-none flex-col gap-5">
+      {children}
+    </ul>
   )
 }
 

@@ -158,6 +158,55 @@ test.describe("con la cookie de prueba", () => {
       await expect(page.locator(MAIN).getByRole("region", { name: "Last 7 days" })).toBeVisible();
       await expectNoRawKeys(page);
     });
+
+    test("cada evento es una tarjeta: toda ella lleva a la ficha, el título con su idioma y el original debajo (Cal2)", async ({ page }) => {
+      await openCalendar(page);
+      const upcoming = page.locator(MAIN).getByRole("region", { name: t.upcoming });
+      // Traducido: el original debajo, fuera del enlace y marcado con su idioma.
+      const dragon = upcoming.getByRole("link", { name: "La casa del dragón", exact: true });
+      const dragonCard = upcoming.locator("[data-sala-card=row]").filter({ has: dragon });
+      await expect(dragonCard.locator('p[lang="en"]')).toHaveText("House of the Dragon");
+      await expect(dragon).not.toContainText("House of the Dragon");
+      // El título es el original (inglés en /es): `lang` en el título.
+      await expect(upcoming.getByRole("link", { name: "Stranger Things", exact: true }).locator('span[lang="en"]')).toHaveCount(1);
+      // K11: toda la tarjeta es el enlace (también el póster), de más de 24 px.
+      const box = (await dragonCard.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      const hit = await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.textContent ?? null,
+        [box.x + 8, box.y + box.height / 2]
+      );
+      expect(hit).toBe("La casa del dragón");
+      // Sin el panel ni el póster de hoy.
+      await expect(page.locator(MAIN).locator(".rounded-bento")).toHaveCount(0);
+      await expectNoBlockingViolations(page, "Calendario con «Sala», filas");
+    });
+
+    test.describe("en otra zona horaria", () => {
+      test.use({ timezoneId: "Asia/Tokyo" });
+
+      test("las horas, en la del navegador y con el día si cambia (Cal2)", async ({ page }) => {
+        await openCalendar(page);
+        const times = page.locator(MAIN).locator("time[data-calendar-time]");
+        // AniList y MangaDex dan la hora; si su disyuntor ya se ha abierto en
+        // esta ejecución no llegan (ver la cabecera) y no hay nada que mirar.
+        const n = await times.count();
+        test.info().annotations.push({ type: "horas", description: String(n) });
+        for (let i = 0; i < n; i++) {
+          const time = times.nth(i);
+          await expect(time).toHaveAttribute("data-calendar-time", "local");
+          await expect(time).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+          await expect(time).not.toContainText("Madrid");
+        }
+        // 23:30 en Madrid es la mañana siguiente en Tokio: se dice el día.
+        const frieren = page.locator(MAIN).locator("[data-sala-card=row]").filter({ hasText: "葬送のフリーレン" }).first();
+        if ((await frieren.count()) > 0) {
+          await expect(frieren.locator("time")).toHaveText(/^\S+ \d{1,2}, 07:30$/);
+          await expect(frieren.getByRole("link").locator('span[lang="ja"]')).toHaveCount(1);
+        }
+        await expectNoRawKeys(page);
+      });
+    });
   });
 
   test("calendario parcial y recortado: aviso con «Reintentar», sin región viva", async ({ context, baseURL, page }) => {

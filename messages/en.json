@@ -1472,6 +1472,7 @@
     "episodeOnly": "Episode {episode}",
     "withName": "{label} · “{name}”",
     "withTime": "{label} · {time} Madrid time",
+    "madridTime": "{time} Madrid time",
     "seasonPremiere": "Season {season} premiere",
     "seriesPremiere": "{type, select, manga {Starts publishing} anime {Anime premiere} other {Series premiere}}",
     "theatrical": "In theaters in {country}",

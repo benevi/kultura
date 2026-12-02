@@ -50,12 +50,24 @@ export function CalendarFilterNav({ filter, t, tType }: { filter: FilterType | n
   )
 }
 
-export function EventRow({ event, title, what, typeLabel }: { event: CalendarEvent; title: string; what: string; typeLabel: string }) {
+/** La ficha de la obra del evento. */
+export function eventHref(event: Pick<CalendarEvent, 'mediaId'>): string {
   const i = event.mediaId.indexOf('_')
-  const href = `/media/${event.mediaId.slice(0, i)}/${encodeURIComponent(event.mediaId.slice(i + 1))}`
-  // En la lista de enlaces del lector, «Sin título» (o dos obras con el mismo
-  // nombre) se distinguen por lo que pasa: «Sin título, Episodio 9».
-  const whatId = `cal-what-${event.id.replace(/[^\w:-]/g, '-')}`
+  return `/media/${event.mediaId.slice(0, i)}/${encodeURIComponent(event.mediaId.slice(i + 1))}`
+}
+
+/**
+ * `id` del texto de lo que pasa. En la lista de enlaces del lector, «Sin
+ * título» (o dos obras con el mismo nombre) se distinguen por lo que pasa:
+ * «Sin título, Episodio 9».
+ */
+export function eventWhatId(event: Pick<CalendarEvent, 'id'>): string {
+  return `cal-what-${event.id.replace(/[^\w:-]/g, '-')}`
+}
+
+export function EventRow({ event, title, what, typeLabel }: { event: CalendarEvent; title: string; what: string; typeLabel: string }) {
+  const href = eventHref(event)
+  const whatId = eventWhatId(event)
   return (
     <li className="flex gap-4 rounded-bento bg-surface-default p-3">
       {/* Portada de tamaño fijo con el gradiente siempre detrás (CLS 0). */}

@@ -147,8 +147,14 @@ function calendarResponse(url, init) {
       const id = Number(tv[1]);
       const ep = (off, s, e, name) => ({ air_date: madridDay(off), season_number: s, episode_number: e, name });
       const map = {
-        9100001: { next_episode_to_air: ep(0, 3, 4, "El príncipe pícaro"), last_episode_to_air: ep(-3, 3, 3, "Sangre y fuego") },
-        9100002: { next_episode_to_air: ep(1, 5, 7, "El abismo"), last_episode_to_air: ep(-6, 5, 6, null) },
+        // Cal2: el original sale de la misma respuesta (traducido → original debajo; igual → `lang` en el título).
+        9100001: {
+          original_name: "House of the Dragon",
+          original_language: "en",
+          next_episode_to_air: ep(0, 3, 4, "El príncipe pícaro"),
+          last_episode_to_air: ep(-3, 3, 3, "Sangre y fuego"),
+        },
+        9100002: { original_name: "Stranger Things", original_language: "en", next_episode_to_air: ep(1, 5, 7, "El abismo"), last_episode_to_air: ep(-6, 5, 6, null) },
         9100003: { next_episode_to_air: ep(9, 3, 1, null), last_episode_to_air: null, first_air_date: "2022-02-18" },
       };
       if (map[id]) return ok({ id, first_air_date: null, ...map[id] });
@@ -199,6 +205,7 @@ function calendarResponse(url, init) {
               id: 9400001,
               idMal: null,
               type: "ANIME",
+              title: { romaji: "Sousou no Frieren", native: "葬送のフリーレン" },
               status: "RELEASING",
               startDate: { year: 2026, month: 10, day: 1 },
               nextAiringEpisode: { airingAt: madridInstant(0, 23, 30), episode: 12 },
