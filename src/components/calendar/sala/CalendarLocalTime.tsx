@@ -18,6 +18,7 @@
 
 import * as React from 'react'
 import { CALENDAR_TIME_ZONE, dateInZone } from '@/lib/calendar/types'
+import { CALENDAR_TIME_CLASS } from './calendar-time'
 
 export interface CalendarLocalTimeProps {
   /** Instante ISO 8601. */
@@ -67,7 +68,7 @@ export function CalendarLocalTime({ at, day, locale, children, id, timeZone }: C
     setLocal(localTimeLabel(at, day, locale, timeZone))
   }, [at, day, locale, timeZone])
   return (
-    <time id={id} dateTime={at} data-calendar-time={local ? 'local' : 'madrid'} className="tabular-nums">
+    <time id={id} dateTime={at} data-calendar-time={local ? 'local' : 'madrid'} className={CALENDAR_TIME_CLASS}>
       {local ?? children}
     </time>
   )
@@ -96,7 +97,7 @@ export function CalendarZoneNote({ template, locale, timeZone }: { template: str
   }, [locale, timeZone])
   if (!zone) return null
   return (
-    <p data-calendar-zone-note="" className="max-w-prose text-sala-ink-secondary sala-type-small">
+    <p data-calendar-zone-note="" className="mt-2 max-w-prose text-sala-ink-secondary sala-type-small">
       {template.replace('{zone}', zone)}
     </p>
   )

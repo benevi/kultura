@@ -150,7 +150,19 @@ test.describe("con la cookie de prueba", () => {
       await expectNoHorizontalScroll(page, 320);
       const stops = await walkTab(page, 60);
       expect(stops.some((s) => s.tag === "summary")).toBe(true);
-      expect(stops.filter((s) => !s.visible || !s.indicator)).toEqual([]);
+      // El anillo de las tarjetas (Cal2) va en el `::after` del enlace, que cubre la tarjeta entera: se mide aparte.
+      const cards = await page.locator(`${MAIN} [data-sala-card] a`).allTextContents();
+      const bad = stops.filter((s) => !s.visible || (!s.indicator && !(s.tag === "a" && cards.includes(s.name))));
+      expect(bad, "paradas tapadas o sin foco visible").toEqual([]);
+      // Una de «Próximos días»: las de «Últimos 7 días» están plegadas.
+      const card = page.locator(`${MAIN} [data-sala-calendar-section=upcoming] [data-sala-card] a`).first();
+      await card.focus();
+      await expect(card).toBeFocused();
+      const ring = await card.evaluate((el) => {
+        const after = getComputedStyle(el, "::after");
+        return (after.outlineStyle !== "none" && parseFloat(after.outlineWidth) > 0) || (after.boxShadow !== "none" && after.boxShadow !== "");
+      });
+      expect(ring, "la tarjeta enfocada lleva su anillo").toBe(true);
     });
 
     test("en inglés, sin claves sin traducir", async ({ page }) => {
@@ -164,7 +176,8 @@ test.describe("con la cookie de prueba", () => {
       const upcoming = page.locator(MAIN).getByRole("region", { name: t.upcoming });
       // Traducido: el original debajo, fuera del enlace y marcado con su idioma.
       const dragon = upcoming.getByRole("link", { name: "La casa del dragón", exact: true });
-      const dragonCard = upcoming.locator("[data-sala-card=row]").filter({ has: dragon });
+      // `has` se busca dentro de cada tarjeta: el localizador va sin la cadena de `upcoming`.
+      const dragonCard = upcoming.locator("[data-sala-card=row]").filter({ has: page.getByRole("link", { name: "La casa del dragón", exact: true }) });
       await expect(dragonCard.locator('p[lang="en"]')).toHaveText("House of the Dragon");
       await expect(dragon).not.toContainText("House of the Dragon");
       // El título es el original (inglés en /es): `lang` en el título.

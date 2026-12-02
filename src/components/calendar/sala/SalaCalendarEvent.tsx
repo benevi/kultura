@@ -14,6 +14,7 @@ import { eventHref, eventWhatId } from '@/components/calendar/CalendarParts'
 import { describeEvent, eventTitle, type CalendarT } from '@/lib/calendar/format'
 import type { CalendarEvent } from '@/lib/calendar/types'
 import { CalendarLocalTime } from './CalendarLocalTime'
+import { CALENDAR_TIME_CLASS } from './calendar-time'
 
 export function SalaCalendarEvent({
   event,
@@ -57,7 +58,7 @@ export function SalaCalendarEvent({
                   {madrid}
                 </CalendarLocalTime>
               ) : (
-                <span id={timeId} className="tabular-nums">
+                <span id={timeId} className={CALENDAR_TIME_CLASS}>
                   {madrid}
                 </span>
               )}

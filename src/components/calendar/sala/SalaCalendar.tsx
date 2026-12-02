@@ -65,6 +65,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
       </li>
     ))
   const recentCount = sections.recent.reduce((n, g) => n + g.events.length, 0)
+  const hasTimes = [...sections.recent, ...sections.upcoming].some((g) => g.events.some((e) => e.at))
 
   return (
     // `id="main"`: el destino del enlace de salto ya en el HTML (con streaming, el
@@ -74,6 +75,8 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
       <header className="mb-6">
         <h1 className="sala-type-heading [overflow-wrap:anywhere]">{t('title')}</h1>
         <p className="mt-3 max-w-prose text-sala-ink-secondary sala-type-text">{t('intro')}</p>
+        {/* Fuera de la zona de Madrid y con horas: una vez para toda la página (también «Últimos 7 días»). */}
+        {hasTimes ? <CalendarZoneNote template={t('localZoneNote', { zone: '{zone}' })} locale={locale} /> : null}
       </header>
 
       {ok ? <CalendarFilterNav filter={filter} t={tc} tType={tt} /> : null}
@@ -135,7 +138,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
           }
         />
       ) : (
-        <div className="mt-4 flex flex-col gap-10 md:gap-12">
+        <div className="mt-4 flex flex-col gap-14 md:gap-16">
           {sections.recent.length > 0 ? (
             <section aria-labelledby="calendar-recent" data-sala-calendar-section="recent" className="flex flex-col gap-1">
               <h2 id="calendar-recent" className="sala-type-data">
@@ -150,7 +153,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
                   </span>
                   <span className="hidden underline decoration-2 underline-offset-4 group-open:inline">{t('recentHide')}</span>
                 </summary>
-                <div className="mt-6 flex flex-col gap-8">
+                <div className="mt-6 flex flex-col gap-10">
                   {sections.recent.map((g) => (
                     <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
                       {items(g.events, g.day)}
@@ -162,16 +165,10 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
           ) : null}
 
           {sections.upcoming.length > 0 ? (
-            <section aria-labelledby="calendar-upcoming" data-sala-calendar-section="upcoming" className="flex flex-col gap-8">
-              <div className="flex flex-col gap-2">
-                <h2 id="calendar-upcoming" className="sala-type-data">
-                  {t('upcoming')}
-                </h2>
-                {/* Solo fuera de la zona de Madrid y si hay horas: los días siguen siendo los de Madrid. */}
-                {sections.upcoming.some((g) => g.events.some((e) => e.at)) ? (
-                  <CalendarZoneNote template={t('localZoneNote', { zone: '{zone}' })} locale={locale} />
-                ) : null}
-              </div>
+            <section aria-labelledby="calendar-upcoming" data-sala-calendar-section="upcoming" className="flex flex-col gap-10">
+              <h2 id="calendar-upcoming" className="sala-type-data">
+                {t('upcoming')}
+              </h2>
               {sections.upcoming.map((g) => (
                 <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
                   {items(g.events, g.day)}
@@ -181,7 +178,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
           ) : null}
 
           {sections.later.length > 0 ? (
-            <section aria-labelledby="calendar-later" data-sala-calendar-section="later" className="flex flex-col gap-8">
+            <section aria-labelledby="calendar-later" data-sala-calendar-section="later" className="flex flex-col gap-10">
               <h2 id="calendar-later" className="sala-type-data">
                 {t('later')}
               </h2>
@@ -239,7 +236,7 @@ function DayGroup({
  */
 function EventList({ children }: { children: React.ReactNode }) {
   return (
-    <ul role="list" className="flex list-none flex-col gap-5">
+    <ul role="list" className="flex list-none flex-col gap-4">
       {children}
     </ul>
   )
