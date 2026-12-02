@@ -1207,7 +1207,14 @@
       "writeTo": "Write to @{username}",
       "noFriends": "You don't have any friends to write to yet.",
       "noFriendsHint": "You can only write to your friends.",
-      "goToFriends": "Go to Friends"
+      "goToFriends": "Go to Friends",
+      "searchFriends": "Search your friends",
+      "searchResults": "{count, plural, one {# friend} other {# friends}}",
+      "noMatches": "No friend is called “{query}”.",
+      "view": "View conversation",
+      "viewWith": "View the conversation with @{username}",
+      "openError": "We couldn't open the conversation with @{username}. Try again.",
+      "notFriendsRow": "@{username} is no longer your friend: you can only write to your friends."
     }
   },
   "settings": {

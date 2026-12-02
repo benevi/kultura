@@ -2,8 +2,9 @@
  * Mensajes con «Sala» (fase 8.5 C1): `h1` «Mensajes», las conversaciones
  * leídas en el servidor en una lista con nombre; por fila, el «@nombre» como
  * único enlace, la fecha en `<time>`, el último mensaje («Tú: …» si es tuyo)
- * y «Sin leer» en texto; «Nueva conversación» en un `SalaDialog` con los
- * amigos y «Escribir a @x». La red arranca con `SALA_CHAT=prueba` (`env.cjs`)
+ * y «Sin leer» en texto; «Nueva conversación» (C2) en un `SalaDialog` con los
+ * amigos: «Ver conversación» si ya la hay, «Escribir a @x» si no, el foco
+ * dentro y el error en la fila (el buscador, desde 8 amigos, en unitarios). La red arranca con `SALA_CHAT=prueba` (`env.cjs`)
  * y este spec entra con la cookie de prueba; con `SALA_CHAT=1` también pasa
  * (salvo el caso «sin cookie»).
  *
@@ -20,6 +21,8 @@ const { CONVERSATION_ID } = require("./fixtures.cjs");
 const CHAT = "[data-sala-chat]";
 const t = es.chat;
 const writeTo = (username: string) => t.sala.writeTo.replace("{username}", username);
+const viewWith = (username: string) => t.sala.viewWith.replace("{username}", username);
+const MARTA_ID = "00000000-0000-4000-8000-000000000006";
 
 async function salaCookie(context: BrowserContext, baseURL: string) {
   await context.addCookies([
@@ -105,19 +108,64 @@ test.describe("con la cookie de prueba", () => {
     });
   }
 
-  test("«Nueva conversación»: diálogo con los amigos, axe limpio y Esc devuelve el foco", async ({ page }) => {
+  test("«Nueva conversación»: diálogo con los amigos, foco dentro, axe limpio y Esc devuelve el foco", async ({ page }) => {
     await openChat(page);
     const opener = page.getByRole("button", { name: t.startChat });
     await opener.click();
     const dialog = page.getByRole("dialog", { name: t.sala.newTitle });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("button", { name: writeTo("lucia_lee") })).toBeVisible();
+    // Con `lucia_lee` ya hay conversación: «Ver conversación», que la abre.
+    const view = dialog.getByRole("link", { name: viewWith("lucia_lee") });
+    await expect(view).toHaveAttribute("href", `/es/chat/${CONVERSATION_ID}`);
+    await expect(dialog.getByRole("button", { name: writeTo("lucia_lee") })).toHaveCount(0);
+    // `marta_amiga` salió de la suya: «Escribir» (la reabre).
     await expect(dialog.getByRole("button", { name: writeTo("marta_amiga") })).toBeVisible();
+    // Con dos amigos no hay buscador; el foco, en la acción del primero.
+    await expect(dialog.getByRole("searchbox")).toHaveCount(0);
+    await expect(view).toBeFocused();
     await expectNoBlockingViolations(page, "Mensajes con «Sala», nueva conversación", '[role="dialog"]');
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();
   });
+
+  for (const width of [375, 1440]) {
+    test(`teclado a ${width} px en «Nueva conversación»: el foco no sale, pasa por todo y se ve`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openChat(page);
+      const opener = page.getByRole("button", { name: t.startChat });
+      await opener.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: t.sala.newTitle });
+      await expect(dialog.getByRole("link", { name: viewWith("lucia_lee") })).toBeFocused();
+      const names = new Set<string>();
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press("Tab");
+        const stop = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el) return null;
+          const style = getComputedStyle(el);
+          const indicator =
+            (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+            (style.boxShadow !== "none" && style.boxShadow !== "");
+          const r = el.getBoundingClientRect();
+          const visible = r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+          return {
+            inside: !!el.closest('[role="dialog"]'),
+            name: el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
+            indicator,
+            visible,
+          };
+        });
+        expect(stop?.inside, `Tab ${i + 1} sale del diálogo`).toBe(true);
+        expect(stop?.visible && stop?.indicator, `Tab ${i + 1} (${stop?.name}) sin foco visible`).toBe(true);
+        names.add(stop!.name);
+      }
+      for (const name of [viewWith("lucia_lee"), "@lucia_lee", writeTo("marta_amiga"), "@marta_amiga", es.common.close]) {
+        expect([...names].some((n) => n.includes(name)), `parada en «${name}»`).toBe(true);
+      }
+    });
+  }
 
   test("«Escribir a @x» abre la conversación con el idioma de la página", async ({ page }) => {
     const sent: unknown[] = [];
@@ -128,8 +176,29 @@ test.describe("con la cookie de prueba", () => {
     });
     await openChat(page);
     await page.getByRole("button", { name: t.startChat }).click();
-    await page.getByRole("dialog").getByRole("button", { name: writeTo("lucia_lee") }).click();
+    await page.getByRole("dialog").getByRole("button", { name: writeTo("marta_amiga") }).click();
     await expect(page).toHaveURL(new RegExp(`/es/chat/${CONVERSATION_ID}$`));
-    expect(sent).toEqual([{ targetUserId: "00000000-0000-4000-8000-000000000002" }]);
+    expect(sent).toEqual([{ targetUserId: MARTA_ID }]);
+  });
+
+  test("si abrir falla, el error queda en la fila, unido al botón; el foco no se mueve y axe sigue limpio", async ({ page }) => {
+    await page.route("**/api/chat", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal", message: "x" } }) });
+    });
+    await openChat(page);
+    await page.getByRole("button", { name: t.startChat }).click();
+    const dialog = page.getByRole("dialog", { name: t.sala.newTitle });
+    const write = dialog.getByRole("button", { name: writeTo("marta_amiga") });
+    await write.focus();
+    await page.keyboard.press("Enter");
+    const text = t.sala.openError.replace("{username}", "marta_amiga");
+    const row = dialog.getByRole("listitem").filter({ has: page.getByRole("button", { name: writeTo("marta_amiga") }) });
+    await expect(row.getByText(text)).toBeVisible();
+    await expect(write).toHaveAccessibleDescription(text);
+    await expect(write).toBeFocused();
+    await expect(write).toBeEnabled();
+    await expect(page).toHaveURL(/\/es\/chat$/);
+    await expectNoBlockingViolations(page, "Mensajes con «Sala», error al abrir", '[role="dialog"]');
   });
 });

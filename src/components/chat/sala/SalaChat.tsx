@@ -27,7 +27,7 @@
 import '@/styles/sala/tokens.css'
 import '@/styles/sala/fonts.css'
 
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
@@ -89,6 +89,13 @@ export function SalaChat({ conversations, friends }: SalaChatProps) {
   const router = useRouter()
   const listId = useId()
   const [creating, setCreating] = useState(false)
+  // Con quién ya tengo conversación: el diálogo ofrece «Ver conversación».
+  // Si el otro salió no cuenta (no se sabe quién es): «Escribir» la reabre.
+  const existing = useMemo(() => {
+    const byFriend: Record<string, string> = {}
+    for (const c of conversations ?? []) if (c.otherUser) byFriend[c.otherUser.id] = c.id
+    return byFriend
+  }, [conversations])
 
   const nueva = (
     <SalaButton variant="primary" onClick={() => setCreating(true)} data-sala-chat-new="">
@@ -180,7 +187,9 @@ export function SalaChat({ conversations, friends }: SalaChatProps) {
         )}
       </section>
 
-      {creating ? <SalaNewConversationDialog friends={friends} onClose={() => setCreating(false)} /> : null}
+      {creating ? (
+        <SalaNewConversationDialog friends={friends} existing={existing} onClose={() => setCreating(false)} />
+      ) : null}
     </main>
   )
 }
