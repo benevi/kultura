@@ -1242,7 +1242,17 @@
       "olderError": "No hemos podido cargar los mensajes anteriores. Reintenta.",
       "emptyConversation": "Aún no os habéis escrito. Saluda a @{username}.",
       "emptyConversationLeft": "Aún no hay mensajes.",
-      "messagesError": "No hemos podido cargar los mensajes. Reintenta."
+      "messagesError": "No hemos podido cargar los mensajes. Reintenta.",
+      "messageFor": "Mensaje para @{username}",
+      "counter": "{count, plural, one {# carácter de {max}} other {# caracteres de {max}}}",
+      "maxReached": "{max, plural, one {Has llegado al máximo de # carácter.} other {Has llegado al máximo de # caracteres.}}",
+      "sending": "Enviando…",
+      "notSent": "No se ha enviado.",
+      "retryMine": "Reintentar tu mensaje de las {time}",
+      "discard": "Descartar",
+      "discardMine": "Descartar tu mensaje de las {time}",
+      "cannotWrite": "Ya no podéis escribiros: solo se puede escribir entre amigos.",
+      "cannotWriteLeft": "La otra persona ha salido de la conversación: ya no se puede escribir aquí."
     }
   },
   "settings": {

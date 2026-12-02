@@ -4,8 +4,8 @@
 // KULTURA — Una conversación en «Sala» (fase 8.5 C3, bandera SALA_CHAT)
 //
 // El armazón: la cabecera de «Sala» (`SalaConversationHeader`), los mensajes
-// de «Sala» (`SalaMessageList`, C4) y el campo de escribir de hoy (los mismos
-// ganchos que `ConversationClient`), hasta C5.
+// de «Sala» (`SalaMessageList`, C4) y el campo de escribir de «Sala»
+// (`SalaComposer` y `useSalaSend`, C5).
 //
 // - A pantalla completa: el alto es la pantalla menos la cabecera fija
 //   (`--app-header-h`) y, en el móvil, la barra inferior. Sin el pie del
@@ -25,13 +25,13 @@ import { useUnreadChat } from '@/components/layout/UnreadChatProvider'
 import { PushOffer } from '@/components/push/PushOffer'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaNotice } from '@/components/sala/SalaNotice'
-import { MessageComposer } from '@/app/[locale]/(app)/chat/[id]/_components/MessageComposer'
 import { useScrollToBottom } from '@/app/[locale]/(app)/chat/[id]/_components/useScrollToBottom'
 import { useRealtimeMessages } from '@/app/[locale]/(app)/chat/[id]/_components/useRealtimeMessages'
-import { useSendMessage } from '@/app/[locale]/(app)/chat/[id]/_components/useSendMessage'
 import type { OtherUser } from '@/app/[locale]/(app)/chat/[id]/_components/conversation'
 import { SalaConversationHeader } from './SalaConversationHeader'
+import { SalaComposer } from './SalaComposer'
 import { SalaMessageList } from './SalaMessageList'
+import { useSalaSend } from './useSalaSend'
 import { useSalaMessages } from './useSalaMessages'
 
 export interface SalaConversationProps {
@@ -72,12 +72,14 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
 
   useRealtimeMessages({ conversationId, currentUserId, setMessages, scrollToBottom, isNearBottom, markConversationRead })
 
-  const { text, setText, sending, handleSend } = useSendMessage({
+  const onCannotMessage = useCallback(() => setCanSend(false), [])
+  const { text, setText, pending, send, retry, discard } = useSalaSend({
     conversationId,
     currentUserId,
+    messages,
     setMessages,
     scrollToBottom,
-    onCannotMessage: () => setCanSend(false),
+    onCannotMessage,
   })
 
   const removeMessage = useCallback((id: string) => setMessages((prev) => prev.filter((m) => m.id !== id)), [setMessages])
@@ -130,12 +132,21 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
           composerRef={composerRef}
           logRef={logRef}
           bottomRef={bottomRef}
+          pending={pending}
+          onRetry={retry}
+          onDiscard={discard}
         />
 
         <PushOffer placement="inline" />
 
         <div ref={composerRef}>
-          <MessageComposer canSend={canSend} text={text} onTextChange={setText} sending={sending} onSubmit={handleSend} />
+          <SalaComposer
+            canSend={canSend}
+            otherUsername={otherUser ? otherUser.username : null}
+            text={text}
+            onTextChange={setText}
+            onSend={send}
+          />
         </div>
       </div>
     </main>
