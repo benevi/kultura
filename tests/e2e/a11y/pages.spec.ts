@@ -45,6 +45,8 @@ const APP_PAGES = [
   `/es/groups/${GROUP_ID}`,
   "/es/chat",
   `/es/chat/${CONVERSATION_ID}`,
+  // Fase 8.5 Cal0a: sin red, ningún proveedor responde → estado «no hemos podido consultar las fechas».
+  "/es/calendar",
   "/es/notifications",
   "/es/settings",
   "/es/suggestions",
