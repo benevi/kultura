@@ -53,7 +53,9 @@ for (const sala of [false, true]) {
       await fakeMessages(page);
       await open(page, `/es/chat/${CONVERSATION_ID}`);
       const log = page.getByRole("log");
-      await expect(log.getByText("Mensaje número 30")).toBeVisible();
+      // `exact`: el texto de la burbuja; sin él también encaja su contenedor,
+      // que tras la medianoche se lee «Mensaje número 30» + «0:01».
+      await expect(log.getByText("Mensaje número 30", { exact: true })).toBeVisible();
 
       // La lista sí ha bajado (el último a la vista)…
       await expect
