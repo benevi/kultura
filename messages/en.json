@@ -1214,7 +1214,23 @@
       "view": "View conversation",
       "viewWith": "View the conversation with @{username}",
       "openError": "We couldn't open the conversation with @{username}. Try again.",
-      "notFriendsRow": "@{username} is no longer your friend: you can only write to your friends."
+      "notFriendsRow": "@{username} is no longer your friend: you can only write to your friends.",
+      "tabTitle": "@{username} · Messages",
+      "options": "Options",
+      "optionsWith": "Options for the conversation with @{username}",
+      "viewProfile": "View @{username}'s profile",
+      "block": "Block @{username}",
+      "blockTitle": "Block @{username}?",
+      "blocking": "Blocking…",
+      "blockedNotice": "You've blocked @{username}.",
+      "unblockInFriends": "You can unblock them in Friends.",
+      "leave": "Leave the conversation",
+      "leaveTitle": "Leave the conversation with @{username}?",
+      "leaveTitleLeft": "Leave the conversation?",
+      "leaveBody": "It will no longer appear in your Messages. If @{username} leaves too, it's deleted.",
+      "leaveBodyLeft": "It will no longer appear in your Messages and it's deleted.",
+      "leaving": "Leaving the conversation…",
+      "leaveError": "We couldn't leave the conversation. Try again."
     }
   },
   "settings": {

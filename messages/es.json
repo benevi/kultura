@@ -1214,7 +1214,23 @@
       "view": "Ver conversación",
       "viewWith": "Ver la conversación con @{username}",
       "openError": "No hemos podido abrir la conversación con @{username}. Reintenta.",
-      "notFriendsRow": "@{username} ya no es tu amigo: solo puedes escribir a tus amigos."
+      "notFriendsRow": "@{username} ya no es tu amigo: solo puedes escribir a tus amigos.",
+      "tabTitle": "@{username} · Mensajes",
+      "options": "Opciones",
+      "optionsWith": "Opciones de la conversación con @{username}",
+      "viewProfile": "Ver el perfil de @{username}",
+      "block": "Bloquear a @{username}",
+      "blockTitle": "¿Bloquear a @{username}?",
+      "blocking": "Bloqueando…",
+      "blockedNotice": "Has bloqueado a @{username}.",
+      "unblockInFriends": "Puedes desbloquearle en Amigos.",
+      "leave": "Salir de la conversación",
+      "leaveTitle": "¿Salir de la conversación con @{username}?",
+      "leaveTitleLeft": "¿Salir de la conversación?",
+      "leaveBody": "Dejará de aparecer en tus Mensajes. Si @{username} también sale, se borra.",
+      "leaveBodyLeft": "Dejará de aparecer en tus Mensajes y se borra.",
+      "leaving": "Saliendo de la conversación…",
+      "leaveError": "No hemos podido salir de la conversación. Reintenta."
     }
   },
   "settings": {
