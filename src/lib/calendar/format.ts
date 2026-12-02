@@ -12,6 +12,21 @@ function intlLocale(locale: string): string {
   return locale === 'en' ? 'en-GB' : 'es-ES'
 }
 
+/** "inglés", "Spanish"… del código de MangaDex ("en", "es-la"). */
+export function languageName(lang: string, locale: string): string {
+  const base = lang.toLowerCase().split('-')[0]
+  try {
+    return new Intl.DisplayNames([intlLocale(locale)], { type: 'language' }).of(base) ?? base
+  } catch {
+    return base
+  }
+}
+
+/** Título del evento, o «Sin título» si el catálogo no lo tiene. */
+export function eventTitle(e: Pick<CalendarEvent, 'title'>, t: CalendarT): string {
+  return e.title.trim() || t('untitled')
+}
+
 /** "España", "Estados Unidos"… en el idioma de quien lee. */
 export function countryName(region: string, locale: string): string {
   try {
@@ -46,7 +61,9 @@ export function describeEvent(e: CalendarEvent, t: CalendarT, locale: string): s
       label = t('release', { type: e.type })
       break
     case 'chapter':
-      label = t(e.time ? 'chapterNext' : 'chapterOut', { chapter: e.chapter ?? '' })
+      label = e.chapterLang
+        ? t(e.time ? 'chapterNextIn' : 'chapterOutIn', { chapter: e.chapter ?? '', language: languageName(e.chapterLang, locale) })
+        : t(e.time ? 'chapterNext' : 'chapterOut', { chapter: e.chapter ?? '' })
       break
   }
   return e.time ? t('withTime', { label, time: e.time }) : label

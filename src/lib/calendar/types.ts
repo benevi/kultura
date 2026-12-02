@@ -47,6 +47,11 @@ export interface CalendarEvent {
   episode?: number | null
   /** Capítulo de manga tal cual lo da MangaDex ("112", "112.5"). */
   chapter?: string | null
+  /**
+   * Idioma del capítulo (MangaDex, "en", "es-la") cuando NO es el de quien lee:
+   * la página y el correo lo dicen («Capítulo 112, en inglés»).
+   */
+  chapterLang?: string | null
   /** Nombre del episodio (TMDB), si lo hay. */
   episodeName?: string | null
   /** País del estreno de cine o digital (ISO 3166-1, "ES"). */

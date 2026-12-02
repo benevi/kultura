@@ -130,6 +130,13 @@ describe('/calendar', () => {
     expect(screen.getAllByTestId('poster')).toHaveLength(4)
   })
 
+  it('Cal0b: sin título en el catálogo, el enlace dice «Sin título» (no el id)', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, events: [ev({ mediaId: 'anime_12345', type: 'anime', title: '' })] })
+    await renderCalendar()
+    expect(screen.getByRole('link', { name: 'calendar.untitled' })).toHaveAttribute('href', '/media/anime/12345')
+    expect(screen.queryByText(/anime_12345/)).not.toBeInTheDocument()
+  })
+
   it('filtro por formato con enlaces (sin JS) y estado actual', async () => {
     await renderCalendar({ type: 'movie' })
     const nav = screen.getByRole('navigation', { name: 'calendar.filterLabel' })
