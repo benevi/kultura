@@ -84,10 +84,6 @@ export default async function CalendarPage({ params, searchParams }: Props) {
       : Promise.resolve(null),
   ])
   const tc = t as unknown as CalendarT
-  // Fase 8.5 Cal0c: a quien se dio de baja no se le insiste; con un alta
-  // pendiente, «Revisa tu correo». El registro solo se lee si hace falta.
-  const lastConsent = emailPromoNeedsEvent(emailPref) ? await readLastConsentEvent(supabase, user.id) : null
-  const emailPromo = emailPromoFor(emailPref, lastConsent)
 
   const events = (calendar?.events ?? []).filter((e) => !filter || e.type === filter)
   const sections = calendar ? sectionize(events, calendar.today) : { upcoming: [], later: [], recent: [] }
@@ -99,6 +95,13 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   // Recarga completa (no navegación de cliente): la página vuelve a pedirse y el
   // foco empieza de cero, en vez de quedarse en `body` si el enlace desaparece.
   const retryHref = `/${locale}/calendar${filter ? `?type=${filter}` : ''}`
+  // Fase 8.5 Cal0c: a quien se dio de baja no se le insiste; con un alta
+  // pendiente, «Revisa tu correo». Ni en error ni con la biblioteca vacía (no
+  // habría nada que mandar). El registro solo se lee si cambia la respuesta.
+  const promoPlace = calendar !== null && calendar.candidates > 0 && !failedAll
+  const lastConsent =
+    promoPlace && emailPromoNeedsEvent(emailPref) ? await readLastConsentEvent(supabase, user.id) : null
+  const emailPromo = promoPlace ? emailPromoFor(emailPref, lastConsent) : 'hidden'
 
   return (
     <main className="page-grid [&>*]:max-w-3xl py-8">
@@ -206,8 +209,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      {/* La promo no tapa un fallo y no sale con la biblioteca vacía: no habría nada que mandar. */}
-      {emailPromo !== 'hidden' && calendar && calendar.candidates > 0 && !failedAll ? (
+      {emailPromo !== 'hidden' ? (
         <aside
           aria-labelledby="calendar-email-promo"
           className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-bento bg-surface-default px-5 py-5 sm:px-6"
@@ -224,7 +226,12 @@ export default async function CalendarPage({ params, searchParams }: Props) {
             <KButton asChild variant="tonal" size="lg">
               <Link href="/settings#email">{t('emailPromoCta')}</Link>
             </KButton>
-          ) : null}
+          ) : (
+            // Pendiente: sin llamada a la acción, pero con salida (reenviar o anular).
+            <Link href="/settings#email" className={cn('text-sm font-semibold text-text-primary underline rounded-lg', FOCUS)}>
+              {t('emailPendingCta')}
+            </Link>
+          )}
         </aside>
       ) : null}
 

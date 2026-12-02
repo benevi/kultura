@@ -11,7 +11,7 @@ import { ACCOUNT_GRACE_DAYS } from '@/lib/account/identity'
 import { hasPasswordIdentity } from '@/lib/account/reauth'
 import { readRatingScale } from '@/lib/library/scale'
 import { weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
-import { isOptinPending, readWeeklyEmailPreference } from '@/lib/email/preferences'
+import { isWeeklyOptinPending, readWeeklyEmailPreference } from '@/lib/email/preferences'
 import { salaAjustesEnabled } from '@/lib/flags/sala'
 import { SalaSettingsLazy } from '@/components/settings/sala/SalaSettingsLazy'
 
@@ -87,8 +87,8 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
       ? {
           weekly: weeklyEmail.weekly,
           consentedAt: weeklyEmail.consentedAt,
-          // Enlace de confirmación enviado y aún vigente (7 días).
-          pending: isOptinPending(weeklyEmail.optinRequestedAt),
+          // Enlace de confirmación enviado, aún vigente (7 días) y no anulado después.
+          pending: isWeeklyOptinPending(weeklyEmail),
         }
       : null,
   }

@@ -1499,8 +1499,9 @@
     "emailPromoTitle": "Every Monday, that week's dates by email",
     "emailPromoBody": "Turn on the weekly digest in Settings. You can unsubscribe in one click.",
     "emailPromoCta": "Turn on in Settings",
-    "emailPendingTitle": "Check your email",
-    "emailPendingBody": "We've sent you a link to confirm the weekly digest (it expires in 7 days). You won't get anything until you click it.",
+    "emailPendingTitle": "Weekly digest: check your email",
+    "emailPendingBody": "We've emailed you a link to confirm it (check your spam folder too). It expires 7 days after sending, and you won't get anything until you click it.",
+    "emailPendingCta": "Resend or cancel in Settings",
     "source": "Dates from TMDB, AniList, RAWG and MangaDex. They may change."
   },
   "email": {

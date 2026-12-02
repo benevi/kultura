@@ -246,7 +246,7 @@ describe('/calendar', () => {
 
     it('tras una baja expresa: no se insiste (ni se ofrece ni se pide confirmar)', async () => {
       h.pref.mockResolvedValue({ ...off, unsubscribedAt: ago(48) })
-      h.lastEvent.mockResolvedValue({ action: 'opt_out', source: 'one_click' })
+      h.lastEvent.mockResolvedValue({ action: 'opt_out', source: 'one_click', createdAt: ago(48) })
       await renderCalendar()
       expect(screen.queryByRole('complementary')).toBeNull()
       expect(h.lastEvent).toHaveBeenCalledWith(expect.anything(), 'u1')
@@ -254,25 +254,27 @@ describe('/calendar', () => {
 
     it('baja que no pidió (cambió de dirección): se vuelve a ofrecer', async () => {
       h.pref.mockResolvedValue({ ...off, unsubscribedAt: ago(48) })
-      h.lastEvent.mockResolvedValue({ action: 'opt_out', source: 'email_changed' })
+      h.lastEvent.mockResolvedValue({ action: 'opt_out', source: 'email_changed', createdAt: ago(48) })
       await renderCalendar()
       expect(screen.getByRole('link', { name: 'calendar.emailPromoCta' })).toBeInTheDocument()
     })
 
-    it('alta pendiente: «Revisa tu correo», sin botón; el registro no se lee', async () => {
+    it('alta pendiente: «Revisa tu correo», sin «Activar» pero con salida a Ajustes; el registro no se lee', async () => {
       h.pref.mockResolvedValue({ ...off, optinRequestedAt: ago(1), unsubscribedAt: ago(48) })
       await renderCalendar()
       const promo = screen.getByRole('complementary', { name: 'calendar.emailPendingTitle' })
       expect(within(promo).getByText('calendar.emailPendingBody')).toBeInTheDocument()
-      expect(within(promo).queryByRole('link')).toBeNull()
+      expect(within(promo).queryByRole('link', { name: 'calendar.emailPromoCta' })).toBeNull()
+      expect(within(promo).getByRole('link', { name: 'calendar.emailPendingCta' })).toHaveAttribute('href', '/settings#email')
       expect(h.lastEvent).not.toHaveBeenCalled()
     })
 
-    it('sin nada en la biblioteca: no hay nada que mandar, no se ofrece', async () => {
-      h.pref.mockResolvedValue(off)
+    it('sin nada en la biblioteca: no hay nada que mandar, no se ofrece (ni se lee el registro)', async () => {
+      h.pref.mockResolvedValue({ ...off, unsubscribedAt: ago(48) })
       h.calendar.mockResolvedValue({ events: [], candidates: 0, checked: 0, failed: 0, today: TODAY })
       await renderCalendar()
       expect(screen.queryByRole('complementary')).toBeNull()
+      expect(h.lastEvent).not.toHaveBeenCalled()
     })
   })
 

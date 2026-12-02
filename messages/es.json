@@ -1496,11 +1496,12 @@
     "emptyBodyPartial": "De lo que hemos podido consultar, nada tiene fechas {days, plural, one {en el próximo día} other {en los próximos # días}}.",
     "emptyFilter": "Nada de este formato {days, plural, one {en el próximo día} other {en los próximos # días}}.",
     "libraryCta": "Ir a mi biblioteca",
-    "emailPromoTitle": "Cada lunes, lo de esa semana en tu correo",
+    "emailPromoTitle": "Cada lunes, las fechas de tu semana en tu correo",
     "emailPromoBody": "Activa el resumen semanal en Ajustes. Te puedes dar de baja con un clic.",
     "emailPromoCta": "Activar en Ajustes",
-    "emailPendingTitle": "Revisa tu correo",
-    "emailPendingBody": "Te hemos enviado un enlace para confirmar el resumen semanal (caduca en 7 días). Hasta que lo pulses no recibirás nada.",
+    "emailPendingTitle": "Resumen semanal: revisa tu correo",
+    "emailPendingBody": "Te hemos enviado un correo con un enlace para confirmarlo (míralo también en el spam). Caduca a los 7 días de enviarlo y, hasta que lo pulses, no recibirás nada.",
+    "emailPendingCta": "Reenviar o anular en Ajustes",
     "source": "Fechas de TMDB, AniList, RAWG y MangaDex. Pueden cambiar."
   },
   "email": {

@@ -38,15 +38,34 @@ export function isOptinPending(requestedAt: string | null, now: number = Date.no
 export interface ConsentEvent {
   action: 'opt_in' | 'opt_out'
   source: string
+  createdAt: string
+}
+
+/**
+ * Alta pendiente: enlace pedido después de la última baja (o anulación) y aún
+ * vigente. Lo usan Ajustes y el Calendario.
+ */
+export function isWeeklyOptinPending(pref: WeeklyEmailPreference | null, now: number = Date.now()): boolean {
+  if (!pref || pref.weekly || !pref.optinRequestedAt) return false
+  return isOptinPending(pref.optinRequestedAt, now) && requestedAfterUnsubscribe(pref)
+}
+
+function requestedAfterUnsubscribe(pref: WeeklyEmailPreference): boolean {
+  const unsubscribedAt = pref.unsubscribedAt ?? null
+  if (!pref.optinRequestedAt) return false
+  return !unsubscribedAt || Date.parse(pref.optinRequestedAt) > Date.parse(unsubscribedAt)
 }
 
 /**
  * Qué ofrece el Calendario del correo (fase 8.5 Cal0c):
  *   - 'offer'   la invitación a activarlo en Ajustes;
- *   - 'pending' hay un enlace de confirmación vigente: «Revisa tu correo», sin botón;
+ *   - 'pending' hay un enlace de confirmación vigente: «Revisa tu correo»;
  *   - 'hidden'  ya lo recibe, o dijo que no (baja expresa o alta pendiente anulada).
- * Una baja que no pidió la persona (cambió de dirección, `email_changed`) no
- * cuenta como «no»: se vuelve a ofrecer.
+ * Lo último que hizo la persona manda: si volvió a pedirlo tras la baja y el
+ * enlace caducó, se le ofrece otra vez. Una baja que no pidió (cambió de
+ * dirección, `email_changed`) tampoco cuenta como «no», salvo que después
+ * anulara el alta nueva: esa anulación mueve `unsubscribed_at` sin dejar
+ * registro, y entonces la baja ya no es la del registro.
  */
 export type EmailPromo = 'offer' | 'pending' | 'hidden'
 
@@ -56,21 +75,22 @@ export function emailPromoFor(
   now: number = Date.now()
 ): EmailPromo {
   if (!pref || pref.weekly) return 'hidden'
+  if (isWeeklyOptinPending(pref, now)) return 'pending'
   const unsubscribedAt = pref.unsubscribedAt ?? null
-  const requested = pref.optinRequestedAt
-  // Pedida después de la última baja y aún vigente.
-  if (requested && isOptinPending(requested, now) && (!unsubscribedAt || Date.parse(requested) > Date.parse(unsubscribedAt))) {
-    return 'pending'
-  }
-  if (unsubscribedAt) {
-    return lastEvent?.action === 'opt_out' && lastEvent.source === 'email_changed' ? 'offer' : 'hidden'
-  }
-  return 'offer'
+  if (!unsubscribedAt || requestedAfterUnsubscribe(pref)) return 'offer'
+  const fromEmailChange =
+    lastEvent?.action === 'opt_out' &&
+    lastEvent.source === 'email_changed' &&
+    // Misma transacción (`now()`): la baja es exactamente la del registro.
+    Math.abs(Date.parse(lastEvent.createdAt) - Date.parse(unsubscribedAt)) < 1000
+  return fromEmailChange ? 'offer' : 'hidden'
 }
 
-/** ¿La promo necesita saber el último registro? Solo si hubo una baja y no hay alta pendiente. */
+/** ¿La promo necesita saber el último registro? Solo si hubo una baja y no hay nada posterior. */
 export function emailPromoNeedsEvent(pref: WeeklyEmailPreference | null, now: number = Date.now()): boolean {
-  return emailPromoFor(pref, { action: 'opt_out', source: 'email_changed' }, now) !== emailPromoFor(pref, null, now)
+  if (!pref?.unsubscribedAt) return false
+  const probe = { action: 'opt_out', source: 'email_changed', createdAt: pref.unsubscribedAt } as const
+  return emailPromoFor(pref, probe, now) !== emailPromoFor(pref, null, now)
 }
 
 /** El último alta o baja de la persona (RLS: solo los suyos); `null` si no hay o falla. */
@@ -80,15 +100,15 @@ export async function readLastConsentEvent(
 ): Promise<ConsentEvent | null> {
   const { data, error } = await supabase
     .from('email_consent_events')
-    .select('action, source')
+    .select('action, source, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
   if (error || !data) return null
-  const row = data as { action?: string; source?: string }
-  if (row.action !== 'opt_in' && row.action !== 'opt_out') return null
-  return { action: row.action, source: row.source ?? '' }
+  const row = data as { action?: string; source?: string; created_at?: string }
+  if ((row.action !== 'opt_in' && row.action !== 'opt_out') || !row.created_at) return null
+  return { action: row.action, source: row.source ?? '', createdAt: row.created_at }
 }
 
 /** La preferencia de la persona; `null` si falla la lectura. */
