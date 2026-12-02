@@ -372,12 +372,15 @@ function onSuccess(provider: ProviderId, probe: boolean): void {
   state.failures = [];
 }
 
-function onFailure(provider: ProviderId, probe: boolean, e: unknown): void {
+function onFailure(provider: ProviderId, probe: boolean, e: unknown, opts: ProviderFetchOptions = {}): void {
   const state = circuitFor(provider);
   if (probe) state.probeInFlight = false;
   // Cancelada por quien llama: no se sabe nada del proveedor. Si era la
   // prueba, solo se libera (sigue half-open y la siguiente petición prueba).
   if (e instanceof ProviderError && e.kind === "aborted") return;
+  // Plazo corto propio de quien llama (Cal0d): tampoco dice que esté caído.
+  // Igual que una cancelación: no suma y, si era la prueba, solo la libera.
+  if (opts.timeoutCountsForCircuit === false && e instanceof ProviderError && e.kind === "timeout") return;
   if (!isProviderHealthFailure(e)) {
     // Respuesta normal (404…): si era la prueba, el proveedor está vivo.
     if (probe) state.halfOpen = false;
@@ -662,6 +665,13 @@ export interface ProviderFetchOptions {
    * el circuit breaker ni se cachea.
    */
   signal?: AbortSignal;
+  /**
+   * Fase 8.5 Cal0d: `false` = agotar ESTE plazo no cuenta para el circuit
+   * breaker. Para quien pide un plazo más corto que el general por su propia
+   * prisa (el calendario, 2,5 s): que su impaciencia no cierre el proveedor a
+   * toda la app. Las caídas de verdad (5xx, red, 429…) sí cuentan.
+   */
+  timeoutCountsForCircuit?: boolean;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -832,7 +842,7 @@ async function guarded<T>(
     onSuccess(provider, probe);
     return value;
   } catch (e) {
-    onFailure(provider, probe, e);
+    onFailure(provider, probe, e, opts);
     throw e;
   }
 }
