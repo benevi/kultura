@@ -15,7 +15,7 @@
  * 54329 por defecto). Lo arranca `playwright.a11y.config.ts`.
  */
 const http = require("node:http");
-const { tables, user, USER_ID } = require("./fixtures.cjs");
+const { tables, user, USER_ID, CONVERSATION_LEFT_ID, CONVERSATION_EMPTY_ID } = require("./fixtures.cjs");
 
 /**
  * Fase 8.5 G0c: salir de un grupo borra la fila de `group_members`. Así se ve
@@ -271,7 +271,9 @@ function rest(req, res, url, reqBody) {
     }
     const rpc = {
       can_read_library: () => true,
-      can_send_message: () => true,
+      // Fase 8.5 C5: no se puede escribir donde el otro salió (marta) ni
+      // donde hay un bloqueo (bruno), como en la base.
+      can_send_message: () => ![CONVERSATION_LEFT_ID, CONVERSATION_EMPTY_ID].includes(args.p_conversation_id),
       deletion_preview: () => ({ groups: [{ name: "Club de cine", successor: null }], lists: [] }),
       has_block_with: () => hasBlockWith(args.p_other),
       discover_groups: () => discoverGroups(args),

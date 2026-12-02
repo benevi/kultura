@@ -1242,7 +1242,17 @@
       "olderError": "We couldn't load the earlier messages. Try again.",
       "emptyConversation": "You haven't written to each other yet. Say hi to @{username}.",
       "emptyConversationLeft": "No messages yet.",
-      "messagesError": "We couldn't load the messages. Try again."
+      "messagesError": "We couldn't load the messages. Try again.",
+      "messageFor": "Message for @{username}",
+      "counter": "{count, plural, one {# character of {max}} other {# characters of {max}}}",
+      "maxReached": "{max, plural, one {You have reached the limit of # character.} other {You have reached the limit of # characters.}}",
+      "sending": "Sending…",
+      "notSent": "Not sent.",
+      "retryMine": "Retry your message from {time}",
+      "discard": "Discard",
+      "discardMine": "Discard your message from {time}",
+      "cannotWrite": "You can no longer message each other: you can only message friends.",
+      "cannotWriteLeft": "The other person has left the conversation: you can no longer write here."
     }
   },
   "settings": {

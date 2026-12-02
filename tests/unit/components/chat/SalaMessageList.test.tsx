@@ -251,4 +251,38 @@ describe('SalaMessageList (C4)', () => {
     expect(screen.queryByText(/emptyConversation/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'chat.loadOlder' })).toBeNull()
   })
+
+  it('lo que se envía dice «Enviando…»; lo que no se envió, «No se ha enviado» con Reintentar y Descartar con nombre propio (C5)', () => {
+    const onRetry = vi.fn()
+    renderList({
+      messages: [
+        msg('temp-1', { sender_id: ME, created_at: local(2, 11, 0) }),
+        msg('temp-2', { sender_id: ME, created_at: local(2, 11, 5) }),
+      ],
+      pending: { 'temp-1': 'sending', 'temp-2': 'failed' },
+      onRetry,
+    })
+    const [sending, failed] = items()
+    expect(within(sending).getByText('chat.sala.sending')).toBeTruthy()
+    expect(within(sending).queryByRole('button')).toBeNull()
+    expect(within(failed).getByText('chat.sala.notSent')).toBeTruthy()
+    const retry = within(failed).getByRole('button', { name: 'chat.sala.retryMine(11:05)' })
+    expect(retry.textContent).toContain('chat.retry')
+    expect(within(failed).getByRole('button', { name: 'chat.sala.discardMine(11:05)' }).textContent).toContain('chat.sala.discard')
+    fireEvent.click(retry)
+    expect(onRetry).toHaveBeenCalledWith('temp-2')
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'campo' }))
+  })
+
+  it('Descartar: el foco va al mensaje siguiente o, si no hay, al campo', () => {
+    const onDiscard = vi.fn()
+    renderList({
+      messages: [msg('temp-1', { sender_id: ME, created_at: local(2, 11, 0) }), msg('e', { created_at: local(2, 11, 3) })],
+      pending: { 'temp-1': 'failed' },
+      onDiscard,
+    })
+    fireEvent.click(within(items()[0]).getByRole('button', { name: /discardMine/ }))
+    expect(onDiscard).toHaveBeenCalledWith('temp-1')
+    expect(document.activeElement).toBe(items()[1])
+  })
 })
