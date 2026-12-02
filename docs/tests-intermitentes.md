@@ -6,7 +6,9 @@ Revisado el 15-11-2026 con los fallos del CI desde el 7-11 (`gh run list --workf
 
 ## En cuarentena
 
-Ninguno.
+| Test | Fallo | Motivo | Fecha límite |
+| --- | --- | --- | --- |
+| `tests/e2e/a11y/sala-descubrir.spec.ts:335` · movimiento reducido: los esqueletos de carga, quietos | `animationName` vacío en vez de `none`. En el CI de #374 (2-12, `escritorio-1440`; el PR solo toca el Calendario) y antes en local (3 de 12 con `--repeat-each 6`, también en `master`) | El mismo síntoma que `sala-inicio.spec.ts:179` (#365): el esqueleto que el test encuentra ya no está cuando lo mide, porque algo repinta Descubrir mientras hidrata. Hay que encontrar qué (probablemente un contexto que cambia con prisa, como el globo de «Social») y aplicarlo en `startTransition`. Saltado con `test.skip`. | 16-12-2026 |
 
 ## Arreglados
 
@@ -38,4 +40,3 @@ Ninguno.
 | `tests/unit/progress/library-route-progress.test.ts` | 21-11 (en local, con la suite completa) | Un `Test timed out in 5000ms` y un fallo de comparación que viene de él; solo pasa (12 de 12). Mismo patrón que `home-progress-columns`: probar el import en `beforeAll`. |
 | `tests/unit/library/route.test.ts` y `tests/unit/diary/library-route.test.ts` | 20-11 (en local, con un build a la vez) | `Test timed out in 5000ms`; solos pasan. Mismo patrón de import pesado dentro del test. |
 | `tests/unit/import/tmdb-find.test.ts` | 20-11 (en local) | Visto una vez durante la 8.4; sin reproducir. |
-| `tests/e2e/a11y/sala-descubrir.spec.ts:333` · movimiento reducido: los esqueletos de carga, quietos (`movil-390`) | 2-12 (en local, con la rama de C5 y también con `master` a78f521a: 3 de 12 con `--repeat-each 6`) | `animationName` vacío en vez de `none`: el mismo síntoma que el de `sala-inicio.spec.ts:179` (arreglado en #365), el esqueleto que el test encontró ya no está cuando lo mide. No lo toca C5 (solo el chat). En el CI no ha fallado todavía; si falla, pasa a cuarentena con fecha y se busca qué repinta Descubrir al hidratar. |
