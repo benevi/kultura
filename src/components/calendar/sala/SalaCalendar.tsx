@@ -33,6 +33,7 @@ import { dayParts, laterHeading, type CalendarSections, type CalendarT } from '@
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
 import { SalaCalendarEvent } from './SalaCalendarEvent'
+import { CalendarZoneNote } from './CalendarLocalTime'
 
 export interface SalaCalendarProps {
   locale: 'es' | 'en'
@@ -162,9 +163,15 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
 
           {sections.upcoming.length > 0 ? (
             <section aria-labelledby="calendar-upcoming" data-sala-calendar-section="upcoming" className="flex flex-col gap-8">
-              <h2 id="calendar-upcoming" className="sala-type-data">
-                {t('upcoming')}
-              </h2>
+              <div className="flex flex-col gap-2">
+                <h2 id="calendar-upcoming" className="sala-type-data">
+                  {t('upcoming')}
+                </h2>
+                {/* Solo fuera de la zona de Madrid y si hay horas: los días siguen siendo los de Madrid. */}
+                {sections.upcoming.some((g) => g.events.some((e) => e.at)) ? (
+                  <CalendarZoneNote template={t('localZoneNote', { zone: '{zone}' })} locale={locale} />
+                ) : null}
+              </div>
               {sections.upcoming.map((g) => (
                 <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
                   {items(g.events, g.day)}

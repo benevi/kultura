@@ -27,8 +27,8 @@ const clean = (v: string | null | undefined) => (typeof v === 'string' && v.trim
 
 /**
  * `titleLang` y `originalTitle` de los eventos de una obra. `titleLang` solo
- * si el título que se enseña es el original, el nativo o el romaji (y no es
- * del idioma de la página), o si su escritura no deja dudas (hangul, kana).
+ * si el título que se enseña es el original o el nativo (y no es del idioma
+ * de la página), o si su escritura no deja dudas (hangul, kana).
  */
 export function calendarNames(
   c: Pick<CalendarCandidate, 'type' | 'title'>,
@@ -45,7 +45,9 @@ export function calendarNames(
   let lang: string | null
   if (nativeTitle && nativeTitle === title) lang = nativeTitleLang(nativeTitle)
   else if (originalTitle && originalTitle === title)
-    lang = bcp47(originalLanguage) ?? scriptLang(title) ?? (japaneseSource && nativeTitle ? 'ja-Latn' : null)
+    // El romaji de AniList no se marca: los lectores de pantalla solo miran
+    // «ja» y lo leerían con voz japonesa, letra a letra. La de la página lo lee bien.
+    lang = japaneseSource && nativeTitle ? null : (bcp47(originalLanguage) ?? scriptLang(title))
   else lang = scriptLang(title)
   const pageLang = locale.split('-')[0].toLowerCase()
 

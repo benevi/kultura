@@ -21,10 +21,15 @@ describe('calendarNames', () => {
     })
   })
 
-  it('el título que se enseña es el romaji: ja-Latn y el nativo debajo', () => {
+  it('el título que se enseña es el romaji: sin lang (la voz japonesa lo leería letra a letra) y el nativo debajo', () => {
     expect(calendarNames({ type: 'anime', title: 'Sousou no Frieren' }, { originalTitle: 'Sousou no Frieren', nativeTitle: '葬送のフリーレン' }, 'es')).toEqual({
-      titleLang: 'ja-Latn',
       originalTitle: { text: '葬送のフリーレン', lang: 'ja' },
+    })
+  })
+
+  it('manhwa de AniList (nativo en hangul): el original debajo en coreano, el romaji sin lang', () => {
+    expect(calendarNames({ type: 'manga', title: 'Na Honjaman Level Up' }, { originalTitle: 'Na Honjaman Level Up', nativeTitle: '나 혼자만 레벨업' }, 'es')).toEqual({
+      originalTitle: { text: '나 혼자만 레벨업', lang: 'ko' },
     })
   })
 
@@ -76,11 +81,16 @@ describe('los parse* añaden nombres e instante', () => {
       nextAiringEpisode: { airingAt: 1797759000, episode: 1160 },
     }
     const [e] = parseAniList(candidate('anime_al-21', 'in_progress', 'One Piece'), raw, WINDOW)
-    expect(e).toMatchObject({ time: '10:30', at: '2026-12-20T09:30:00.000Z', titleLang: 'ja-Latn' })
+    expect(e).toMatchObject({ time: '10:30', at: '2026-12-20T09:30:00.000Z', originalTitle: { text: 'ONE PIECE', lang: null } })
+    expect(e.titleLang).toBeUndefined()
   })
 
   it('MangaDex: el instante solo en el capítulo que aún no ha salido', () => {
     const events = parseMangaDexFeed(candidate('manga_a1c7c817-4e59-43b7-9365-09675a149a6f'), mangadexFeed, WINDOW)
-    for (const e of events) expect(Boolean(e.at)).toBe(Boolean(e.time))
+    expect(events.length).toBeGreaterThan(0)
+    for (const e of events) {
+      if (e.time) expect(e.at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/)
+      else expect(e.at ?? null).toBeNull()
+    }
   })
 })

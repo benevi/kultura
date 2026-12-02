@@ -1473,6 +1473,7 @@
     "withName": "{label} · “{name}”",
     "withTime": "{label} · {time} Madrid time",
     "madridTime": "{time} Madrid time",
+    "localZoneNote": "Times are in your time zone ({zone}); days follow Madrid time.",
     "seasonPremiere": "Season {season} premiere",
     "seriesPremiere": "{type, select, manga {Starts publishing} anime {Anime premiere} other {Series premiere}}",
     "theatrical": "In theaters in {country}",

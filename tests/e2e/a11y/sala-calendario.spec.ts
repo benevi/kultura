@@ -185,25 +185,31 @@ test.describe("con la cookie de prueba", () => {
     test.describe("en otra zona horaria", () => {
       test.use({ timezoneId: "Asia/Tokyo" });
 
-      test("las horas, en la del navegador y con el día si cambia (Cal2)", async ({ page }) => {
+      test("las horas, en la del navegador y con el día si cambia; una nota dice que los días siguen en Madrid (Cal2)", async ({ page }) => {
         await openCalendar(page);
-        const times = page.locator(MAIN).locator("time[data-calendar-time]");
+        const main = page.locator(MAIN);
+        const times = main.locator("time[data-calendar-time]");
         // AniList y MangaDex dan la hora; si su disyuntor ya se ha abierto en
-        // esta ejecución no llegan (ver la cabecera) y no hay nada que mirar.
+        // esta ejecución no llegan (ver la cabecera). Sin horas no hay nada
+        // que mirar: se dice, no se da por bueno en silencio.
         const n = await times.count();
-        test.info().annotations.push({ type: "horas", description: String(n) });
+        test.skip(n === 0, "sin eventos con hora: disyuntor de AniList y MangaDex abierto en esta ejecución");
         for (let i = 0; i < n; i++) {
           const time = times.nth(i);
           await expect(time).toHaveAttribute("data-calendar-time", "local");
           await expect(time).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
           await expect(time).not.toContainText("Madrid");
         }
+        const note = main.locator("[data-calendar-zone-note]");
+        await expect(note).toHaveCount(1);
+        await expect(note).toContainText("Madrid");
         // 23:30 en Madrid es la mañana siguiente en Tokio: se dice el día.
-        const frieren = page.locator(MAIN).locator("[data-sala-card=row]").filter({ hasText: "葬送のフリーレン" }).first();
+        const frieren = main.locator("[data-sala-card=row]").filter({ hasText: "葬送のフリーレン" }).first();
         if ((await frieren.count()) > 0) {
           await expect(frieren.locator("time")).toHaveText(/^\S+ \d{1,2}, 07:30$/);
           await expect(frieren.getByRole("link").locator('span[lang="ja"]')).toHaveCount(1);
         }
+        await expectNoBlockingViolations(page, "Calendario con «Sala», otra zona horaria");
         await expectNoRawKeys(page);
       });
     });

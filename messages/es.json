@@ -1473,6 +1473,7 @@
     "withName": "{label} · «{name}»",
     "withTime": "{label} · {time} (hora de Madrid)",
     "madridTime": "{time} (hora de Madrid)",
+    "localZoneNote": "Las horas están en tu zona horaria ({zone}); los días, en hora de Madrid.",
     "seasonPremiere": "Estreno de la temporada {season}",
     "seriesPremiere": "{type, select, manga {Empieza a publicarse} anime {Estreno del anime} other {Estreno de la serie}}",
     "theatrical": "En cines en {country}",

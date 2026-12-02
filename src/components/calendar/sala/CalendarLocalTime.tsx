@@ -12,11 +12,12 @@
 // misma hora dicha de otra forma.
 //
 // Los encabezados de día siguen siendo los de Madrid (los decide el
-// servidor). Sin `at` (calendarios guardados antes de Cal2) se queda la de
-// Madrid.
+// servidor): fuera de esa zona, `CalendarZoneNote` lo dice una vez. Sin `at`
+// (calendarios guardados antes de Cal2) se queda la de Madrid.
 // ============================================================
 
 import * as React from 'react'
+import { CALENDAR_TIME_ZONE, dateInZone } from '@/lib/calendar/types'
 
 export interface CalendarLocalTimeProps {
   /** Instante ISO 8601. */
@@ -26,6 +27,15 @@ export interface CalendarLocalTimeProps {
   locale: string
   /** Lo que se ve antes de montar: la hora de Madrid con su etiqueta. */
   children: React.ReactNode
+  /** Para `aria-describedby` de la tarjeta: la hora se oye al llegar al enlace. */
+  id?: string
+  /** Zona a mano (tests). Por defecto, la del navegador. */
+  timeZone?: string
+}
+
+/** La zona del navegador («Asia/Tokyo»). */
+function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
 function intlLocale(locale: string): string {
@@ -37,8 +47,7 @@ export function localTimeLabel(at: string, day: string, locale: string, timeZone
   const instant = new Date(at)
   if (Number.isNaN(instant.getTime())) return null
   try {
-    const localDay = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant)
-    const sameDay = localDay === day
+    const sameDay = dateInZone(instant, timeZone ?? browserTimeZone()) === day
     return new Intl.DateTimeFormat(intlLocale(locale), {
       timeZone,
       hour: '2-digit',
@@ -51,15 +60,44 @@ export function localTimeLabel(at: string, day: string, locale: string, timeZone
   }
 }
 
-export function CalendarLocalTime({ at, day, locale, children }: CalendarLocalTimeProps) {
+export function CalendarLocalTime({ at, day, locale, children, id, timeZone }: CalendarLocalTimeProps) {
   const [local, setLocal] = React.useState<string | null>(null)
   React.useEffect(() => {
     // Después de hidratar: el primer pintado es igual que el del servidor.
-    setLocal(localTimeLabel(at, day, locale))
-  }, [at, day, locale])
+    setLocal(localTimeLabel(at, day, locale, timeZone))
+  }, [at, day, locale, timeZone])
   return (
-    <time dateTime={at} data-calendar-time={local ? 'local' : 'madrid'} className="tabular-nums">
+    <time id={id} dateTime={at} data-calendar-time={local ? 'local' : 'madrid'} className="tabular-nums">
       {local ?? children}
     </time>
+  )
+}
+
+/** Nombre de la zona en el idioma de la página («hora estándar de Japón»), o su id. */
+export function zoneName(timeZone: string, locale: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat(intlLocale(locale), { timeZone, timeZoneName: 'longGeneric' }).formatToParts(new Date())
+    return parts.find((p) => p.type === 'timeZoneName')?.value ?? timeZone
+  } catch {
+    return timeZone
+  }
+}
+
+/**
+ * Fuera de la zona de Madrid, una nota (una por página): las horas están en
+ * la de quien mira y los días, en la de Madrid. En Madrid, nada. `template`
+ * llega traducido del servidor con `{zone}` sin rellenar.
+ */
+export function CalendarZoneNote({ template, locale, timeZone }: { template: string; locale: string; timeZone?: string }) {
+  const [zone, setZone] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    const tz = timeZone ?? browserTimeZone()
+    setZone(tz && tz !== CALENDAR_TIME_ZONE ? zoneName(tz, locale) : null)
+  }, [locale, timeZone])
+  if (!zone) return null
+  return (
+    <p data-calendar-zone-note="" className="max-w-prose text-sala-ink-secondary sala-type-small">
+      {template.replace('{zone}', zone)}
+    </p>
   )
 }

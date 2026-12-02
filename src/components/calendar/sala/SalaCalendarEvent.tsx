@@ -30,6 +30,7 @@ export function SalaCalendarEvent({
   locale: string
 }) {
   const whatId = eventWhatId(event)
+  const timeId = `${whatId}-time`
   const madrid = event.time ? t('madridTime', { time: event.time }) : null
   const original = event.originalTitle?.text.trim() ? event.originalTitle : null
   return (
@@ -45,17 +46,20 @@ export function SalaCalendarEvent({
       poster={event.poster}
       ratio="2/3"
       headingLevel="none"
-      aria-describedby={whatId}
+      // Al llegar al enlace se oye cuándo y qué: «Frieren, enlace, 07:30, Episodio 9».
+      aria-describedby={madrid ? `${timeId} ${whatId}` : whatId}
       detail={
         <p>
           {madrid ? (
             <>
               {event.at && day ? (
-                <CalendarLocalTime at={event.at} day={day} locale={locale}>
+                <CalendarLocalTime id={timeId} at={event.at} day={day} locale={locale}>
                   {madrid}
                 </CalendarLocalTime>
               ) : (
-                <span className="tabular-nums">{madrid}</span>
+                <span id={timeId} className="tabular-nums">
+                  {madrid}
+                </span>
               )}
               <span aria-hidden="true"> · </span>
               <span className="sr-only">, </span>

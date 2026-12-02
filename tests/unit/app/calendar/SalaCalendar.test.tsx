@@ -285,8 +285,11 @@ describe('filas de «Sala» (Cal2)', () => {
     const time = container.querySelector('time[datetime="2026-12-14T22:30:00.000Z"]')!
     expect(time).not.toBeNull()
     expect(time).toHaveClass('tabular-nums')
+    // El enlace se describe con la hora y lo que pasa, en ese orden.
     const link = screen.getByRole('link', { name: 'Frieren' })
-    expect(document.getElementById(link.getAttribute('aria-describedby')!)!.textContent).toBe('calendar.episodeOnly(9)')
+    const [timeId, whatId] = link.getAttribute('aria-describedby')!.split(' ')
+    expect(document.getElementById(timeId)).toBe(time)
+    expect(document.getElementById(whatId)!.textContent).toBe('calendar.episodeOnly(9)')
   })
 
   it('sin instante (calendario guardado antes de Cal2): la hora de Madrid con su etiqueta', async () => {
