@@ -254,7 +254,9 @@ describe.skipIf(!configured)("RLS — ataques rechazados", () => {
       expect(anon.error, `anon → ${fn}`).not.toBeNull();
       expect(signedIn.error, `authenticated → ${fn}`).not.toBeNull();
     }
-  });
+    // Diez llamadas seguidas a `kultura-test`: con la red lenta pasan de 5 s
+    // (docs/tests-intermitentes.md).
+  }, 30_000);
 
   it("un miembro no publica en su grupo saltándose la API (saneamiento 4.6)", async () => {
     expect(await isMember(attackerGroup, attacker.id)).toBe(true);
