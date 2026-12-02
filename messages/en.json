@@ -1252,7 +1252,12 @@
       "discard": "Discard",
       "discardMine": "Discard your message from {time}",
       "cannotWrite": "You can no longer message each other: you can only message friends.",
-      "cannotWriteLeft": "The other person has left the conversation: you can no longer write here."
+      "cannotWriteLeft": "The other person has left the conversation: you can no longer write here.",
+      "incoming": "@{username} wrote: {content}",
+      "newMessages": "{count, plural, one {# new message} other {# new messages}}",
+      "messageRemoved": "A message was deleted.",
+      "notSentAnnounce": "Your message was not sent.",
+      "connectionLost": "Offline: new messages will arrive when the connection is back."
     }
   },
   "settings": {

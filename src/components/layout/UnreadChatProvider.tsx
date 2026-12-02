@@ -13,18 +13,25 @@ import { createContext, useContext, useState, useEffect, useRef, useCallback, st
 import { usePathname } from '@/i18n/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { fetchUnreadCount, markChatRead } from '@/lib/chat/client'
+import { joinWithAuth } from '@/lib/supabase/join-with-auth'
+
+/** Un mensaje ajeno que acaba de llegar, en cualquier conversación. */
+export type IncomingListener = (message: { conversation_id: string; sender_id: string }) => void
 
 interface UnreadChatContextValue {
   unreadCount: number
   refreshUnread: () => Promise<void>
   /** Marca la conversación como leída (POST /api/chat/[id]/read) y refetchea el badge. */
   markConversationRead: (conversationId: string) => Promise<void>
+  /** Avisa de cada mensaje ajeno que llega (fase 8.5 C6, C26). Devuelve la baja. */
+  subscribeIncoming: (listener: IncomingListener) => () => void
 }
 
 const UnreadChatContext = createContext<UnreadChatContextValue>({
   unreadCount: 0,
   refreshUnread: async () => {},
   markConversationRead: async () => {},
+  subscribeIncoming: () => () => {},
 })
 
 export function useUnreadChat(): UnreadChatContextValue {
@@ -42,6 +49,7 @@ export function UnreadChatProvider({ userId, children }: Props) {
   // Ref para leer el pathname actual dentro del callback realtime sin resuscribir.
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
+  const incomingRef = useRef(new Set<IncomingListener>())
 
   const refreshUnread = useCallback(async () => {
     try {
@@ -69,75 +77,36 @@ export function UnreadChatProvider({ userId, children }: Props) {
   // Count inicial
   useEffect(() => { refreshUnread() }, [refreshUnread])
 
-  // Suscripción realtime global.
-  //
-  // El JWT tiene que estar aplicado al socket ANTES del phx_join: el join
-  // usa el token CACHEADO (socket.accessTokenValue), un canal que se une
-  // como anon queda SUBSCRIBED pero WALRUS descarta todos los eventos, y un
-  // access_token enviado después NO re-autoriza la suscripción
-  // postgres_changes ya creada. Además supabase-js solo propaga el token en
-  // SIGNED_IN/TOKEN_REFRESHED (nunca en INITIAL_SESSION, la sesión
-  // restaurada de cookies). Por tanto: (1) no suscribir hasta TENER token,
-  // (2) await de setAuth antes de subscribe, (3) onAuthStateChange
-  // (INITIAL_SESSION incluido) como fuente de token + refresco continuo.
+  // Suscripción realtime global, con el token aplicado antes de unirse
+  // (`joinWithAuth`, C12: el porqué está allí).
   useEffect(() => {
     const supabase = createClient()
-    let channel: ReturnType<typeof supabase.channel> | null = null
-    let disposed = false
-    let subscribing = false
-
-    const subscribeWithToken = async (token: string) => {
-      if (disposed) return
-      if (channel || subscribing) {
-        // Canal ya creado (o creándose): solo mantener el token del socket al día.
-        if (channel) await supabase.realtime.setAuth(token)
-        return
-      }
-      subscribing = true
-      await supabase.realtime.setAuth(token)
-      if (disposed) {
-        subscribing = false
-        return
-      }
-
-      channel = supabase
-        .channel(`unread-messages:${userId}`)
-        .on(
-          'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'messages' },
-          (payload) => {
-            const msg = payload.new as { conversation_id: string; sender_id: string }
-            if (msg.sender_id === userId) return
-            // Conversación abierta: ConversationClient la marca leída; no cuenta.
-            if (pathnameRef.current === `/chat/${msg.conversation_id}`) return
-            refreshUnread()
-          }
-        )
-        .subscribe()
-      subscribing = false
-    }
-
-    // Fuente 1: eventos de auth (INITIAL_SESSION incluido). Registrado antes
-    // de cualquier subscribe para no perder el primer evento con sesión.
-    const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) subscribeWithToken(session.access_token)
-    })
-
-    // Fuente 2: sesión ya disponible en el momento del mount (por si
-    // INITIAL_SESSION disparó antes de registrar el listener).
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) subscribeWithToken(session.access_token)
-    })
-
-    return () => {
-      disposed = true
-      authSub.unsubscribe()
-      if (channel) supabase.removeChannel(channel)
-    }
+    return joinWithAuth(supabase, () =>
+      supabase.channel(`unread-messages:${userId}`).on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        (payload) => {
+          const msg = payload.new as { conversation_id: string; sender_id: string }
+          if (msg.sender_id === userId) return
+          // Fase 8.5 C6 (C26): la lista de conversaciones se entera.
+          for (const listener of incomingRef.current) listener(msg)
+          // Conversación abierta: la conversación la marca leída; no cuenta.
+          if (pathnameRef.current === `/chat/${msg.conversation_id}`) return
+          refreshUnread()
+        }
+      )
+    )
   }, [userId, refreshUnread])
 
+  const subscribeIncoming = useCallback((listener: IncomingListener) => {
+    incomingRef.current.add(listener)
+    return () => {
+      incomingRef.current.delete(listener)
+    }
+  }, [])
+
   return (
-    <UnreadChatContext.Provider value={{ unreadCount, refreshUnread, markConversationRead }}>
+    <UnreadChatContext.Provider value={{ unreadCount, refreshUnread, markConversationRead, subscribeIncoming }}>
       {children}
     </UnreadChatContext.Provider>
   )

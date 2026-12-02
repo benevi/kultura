@@ -7,6 +7,7 @@
 
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { useEffect } from 'react'
 
 let mockPathname = '/home'
 vi.mock('@/i18n/navigation', () => ({
@@ -206,5 +207,28 @@ describe('UnreadChatProvider', () => {
     await waitFor(() => expect(capturedHandler).not.toBeNull())
     unmount()
     expect(mockRemoveChannel).toHaveBeenCalled()
+  })
+
+  it('avisa a quien escucha de cada mensaje ajeno (fase 8.5 C6, C26), también el de la conversación abierta', async () => {
+    stubCount(0)
+    const heard: string[] = []
+    function Listener() {
+      const { subscribeIncoming } = useUnreadChat()
+      useEffect(() => subscribeIncoming((m) => heard.push(m.conversation_id)), [subscribeIncoming])
+      return null
+    }
+    mockPathname = '/chat/conv-open'
+    render(
+      <UnreadChatProvider userId="me">
+        <Listener />
+      </UnreadChatProvider>
+    )
+    await waitFor(() => expect(capturedHandler).not.toBeNull())
+    act(() => {
+      capturedHandler!({ new: { conversation_id: 'conv-2', sender_id: 'other' } })
+      capturedHandler!({ new: { conversation_id: 'conv-open', sender_id: 'other' } })
+      capturedHandler!({ new: { conversation_id: 'conv-3', sender_id: 'me' } })
+    })
+    expect(heard).toEqual(['conv-2', 'conv-open'])
   })
 })

@@ -33,10 +33,29 @@ export const messagesQuerySchema = z
      * borde no se pierden. Sin él, `before` solo, como antes.
      */
     beforeId: uuidSchema.optional(),
+    /**
+     * Fase 8.5 C6 (C11): los que llegaron DESPUÉS del más nuevo que ya se
+     * tiene, para recuperar lo perdido al volver a la pestaña o reconectar.
+     * Cursor `(created_at, id)`, en orden cronológico. No va con `before`.
+     */
+    after: z
+      .string()
+      .max(64)
+      .refine((v) => !Number.isNaN(Date.parse(v)), 'after must be a date')
+      .optional(),
+    afterId: uuidSchema.optional(),
   })
   .refine((q) => q.beforeId === undefined || q.before !== undefined, {
     message: 'beforeId needs before',
     path: ['beforeId'],
+  })
+  .refine((q) => q.afterId !== undefined === (q.after !== undefined), {
+    message: 'after and afterId go together',
+    path: ['afterId'],
+  })
+  .refine((q) => q.after === undefined || q.before === undefined, {
+    message: 'after or before, not both',
+    path: ['after'],
   })
 
 /** POST /api/chat/[id]. Se guarda recortado; vacío no vale. */

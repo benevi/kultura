@@ -30,9 +30,11 @@ interface Options {
   scrollToBottom: () => void
   /** El servidor dice que ya no se puede escribir (F-11). */
   onCannotMessage: () => void
+  /** Un envío ha fallado (fase 8.5 C6: se anuncia fuera del log, que ya no habla solo). */
+  onFailed?: () => void
 }
 
-export function useSalaSend({ conversationId, currentUserId, messages, setMessages, scrollToBottom, onCannotMessage }: Options) {
+export function useSalaSend({ conversationId, currentUserId, messages, setMessages, scrollToBottom, onCannotMessage, onFailed }: Options) {
   const [text, setText] = useState('')
   const [pending, setPending] = useState<Record<string, SendState>>({})
   const seq = useRef(0)
@@ -57,12 +59,13 @@ export function useSalaSend({ conversationId, currentUserId, messages, setMessag
         offerPushInContext('chat')
       } catch (err) {
         mark(tempId, 'failed')
+        onFailed?.()
         if (err instanceof ApiError && err.code === 'forbidden' && err.message === CHAT_ERRORS.cannotMessage) {
           onCannotMessage()
         }
       }
     },
-    [conversationId, mark, onCannotMessage, setMessages]
+    [conversationId, mark, onCannotMessage, onFailed, setMessages]
   )
 
   /** Envía el borrador. Devuelve `false` si no había nada que enviar. */

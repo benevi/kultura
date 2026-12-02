@@ -51,6 +51,9 @@ const CUJ_ENV = {
   // Banderas de v2 cuyas migraciones ya están en local: se prueba ese camino
   // (progreso por formato F-27 y nota /10 F-24), no el de compatibilidad.
   // Bloquear, denunciar y moderar grupos (F-11): los E2E sociales los recorren.
+  // Mensajes en «Sala» (fase 8.5 C6): con la cookie de prueba, el CUJ de
+  // tiempo real recorre también la conversación de «Sala»; sin ella, la de hoy.
+  SALA_CHAT: "prueba",
   NEXT_TELEMETRY_DISABLED: "1",
   // `fetch` sin red (ver offline-fetch.cjs): localhost pasa tal cual; TMDB,
   // datos fijos con búsqueda que filtra; el resto, 503.

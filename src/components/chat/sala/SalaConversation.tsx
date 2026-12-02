@@ -5,7 +5,10 @@
 //
 // El armazón: la cabecera de «Sala» (`SalaConversationHeader`), los mensajes
 // de «Sala» (`SalaMessageList`, C4) y el campo de escribir de «Sala»
-// (`SalaComposer` y `useSalaSend`, C5).
+// (`SalaComposer` y `useSalaSend`, C5), con el tiempo real de «Sala»
+// (`useSalaRealtime`, C6): lo que llega se anuncia corto o, si lees arriba,
+// «N mensajes nuevos»; lo que el otro borra desaparece; si se pierde la
+// conexión se dice, y al volver se recupera lo que faltaba.
 //
 // - A pantalla completa: el alto es la pantalla menos la cabecera fija
 //   (`--app-header-h`) y, en el móvil, la barra inferior. Sin el pie del
@@ -26,13 +29,13 @@ import { PushOffer } from '@/components/push/PushOffer'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaNotice } from '@/components/sala/SalaNotice'
 import { useScrollToBottom } from '@/app/[locale]/(app)/chat/[id]/_components/useScrollToBottom'
-import { useRealtimeMessages } from '@/app/[locale]/(app)/chat/[id]/_components/useRealtimeMessages'
-import type { OtherUser } from '@/app/[locale]/(app)/chat/[id]/_components/conversation'
+import type { Message, OtherUser } from '@/app/[locale]/(app)/chat/[id]/_components/conversation'
 import { SalaConversationHeader } from './SalaConversationHeader'
 import { SalaComposer } from './SalaComposer'
 import { SalaMessageList } from './SalaMessageList'
 import { useSalaSend } from './useSalaSend'
 import { useSalaMessages } from './useSalaMessages'
+import { useSalaRealtime } from './useSalaRealtime'
 
 export interface SalaConversationProps {
   conversationId: string
@@ -60,7 +63,6 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
     setMessages,
     loading,
     loadError,
-    announce,
     hasMore,
     loadingOlder,
     olderError,
@@ -70,9 +72,64 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
     loadOlder,
   } = useSalaMessages({ conversationId, scrollToBottom, markConversationRead })
 
-  useRealtimeMessages({ conversationId, currentUserId, setMessages, scrollToBottom, isNearBottom, markConversationRead })
+  // Avisos para la región de estado (C6) y mensajes del otro sin ver ([Q6]).
+  const [notice, setNotice] = useState<{ text: string; seq: number } | null>(null)
+  const say = useCallback((text: string) => setNotice((prev) => ({ text, seq: (prev?.seq ?? 0) + 1 })), [])
+  const [unseen, setUnseen] = useState<{ count: number; firstId: string } | null>(null)
+  const unseenRef = useRef(unseen)
+  unseenRef.current = unseen
+
+  const onArrived = useCallback(
+    (arrived: Message[], follow: boolean) => {
+      if (follow) {
+        const [first] = arrived
+        say(
+          arrived.length === 1 && otherUser
+            ? t('sala.incoming', { username: otherUser.username, content: first.content })
+            : t('sala.newMessages', { count: arrived.length })
+        )
+        return
+      }
+      const prev = unseenRef.current
+      const next = { count: (prev?.count ?? 0) + arrived.length, firstId: prev?.firstId ?? arrived[0].id }
+      unseenRef.current = next
+      setUnseen(next)
+      say(t('sala.newMessages', { count: next.count }))
+    },
+    [otherUser, say, t]
+  )
+
+  const onRemoved = useCallback(
+    (id: string) => {
+      // Si el foco estaba en el que se va, al siguiente o al campo de escribir.
+      const item = logRef.current?.querySelector<HTMLElement>(`[data-sala-message="${CSS.escape(id)}"]`)
+      if (item && item.contains(document.activeElement)) {
+        const items = Array.from(logRef.current?.querySelectorAll<HTMLElement>('[data-sala-message]') ?? [])
+        const next = items[items.indexOf(item) + 1]
+        ;(next ?? composerRef.current?.querySelector<HTMLElement>('textarea, input'))?.focus()
+      }
+      setUnseen((prev) => (prev && prev.firstId === id ? null : prev))
+      say(t('sala.messageRemoved'))
+    },
+    [logRef, say, t]
+  )
+
+  const { connection } = useSalaRealtime({
+    conversationId,
+    currentUserId,
+    otherUser,
+    messages,
+    ready: !loading && !loadError,
+    setMessages,
+    onArrived,
+    onRemoved,
+    isNearBottom,
+    scrollToBottom,
+    markConversationRead,
+  })
 
   const onCannotMessage = useCallback(() => setCanSend(false), [])
+  const onFailed = useCallback(() => say(t('sala.notSentAnnounce')), [say, t])
   const { text, setText, pending, send, retry, discard } = useSalaSend({
     conversationId,
     currentUserId,
@@ -80,6 +137,7 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
     setMessages,
     scrollToBottom,
     onCannotMessage,
+    onFailed,
   })
 
   const removeMessage = useCallback((id: string) => setMessages((prev) => prev.filter((m) => m.id !== id)), [setMessages])
@@ -122,7 +180,6 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
           messages={messages}
           loading={loading}
           loadError={loadError}
-          announce={announce}
           hasMore={hasMore}
           loadingOlder={loadingOlder}
           olderError={olderError}
@@ -135,7 +192,18 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
           pending={pending}
           onRetry={retry}
           onDiscard={discard}
+          notice={notice}
+          unseen={unseen}
+          onSeen={() => setUnseen(null)}
         />
+
+        {connection === 'lost' ? (
+          <div className="px-4 pb-2" data-sala-chat-connection="lost">
+            <SalaNotice tone="warning" live="polite">
+              {t('sala.connectionLost')}
+            </SalaNotice>
+          </div>
+        ) : null}
 
         <PushOffer placement="inline" />
 

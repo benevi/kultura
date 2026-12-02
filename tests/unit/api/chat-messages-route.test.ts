@@ -18,7 +18,7 @@ const calls: { table: string; method: string; args: unknown[] }[] = []
 
 function chain(table: string, result: () => unknown) {
   const c: Record<string, unknown> = {}
-  for (const m of ['select', 'eq', 'lt', 'or', 'order', 'limit', 'update']) {
+  for (const m of ['select', 'eq', 'lt', 'gt', 'or', 'order', 'limit', 'update']) {
     c[m] = vi.fn((...args: unknown[]) => {
       calls.push({ table, method: m, args })
       return c
@@ -114,6 +114,36 @@ describe('GET /api/chat/[id]', () => {
     })
     expect(msgCalls.some((c) => c.method === 'lt')).toBe(false)
     expect(msgCalls).toContainEqual({ table: 'messages', method: 'order', args: ['id', { ascending: false }] })
+  })
+
+  it('?after=&afterId= pide los más nuevos en orden cronológico con el cursor (C6)', async () => {
+    messageRows = [
+      { id: 'n1', content: 'a', sender_id: 'u-2', created_at: '2026-01-01T00:01:00.000Z' },
+      { id: 'n2', content: 'b', sender_id: 'u-2', created_at: '2026-01-01T00:02:00.000Z' },
+    ]
+    const after = '2026-01-01T00:00:50.000Z'
+    const afterId = '55555555-5555-4555-8555-555555555555'
+    const { status, json } = await get(`?after=${encodeURIComponent(after)}&afterId=${afterId}`)
+    expect(status).toBe(200)
+    expect((json.messages as { id: string }[]).map((m) => m.id)).toEqual(['n1', 'n2'])
+    expect(json.hasMore).toBe(false)
+    const msgCalls = calls.filter((c) => c.table === 'messages')
+    expect(msgCalls).toContainEqual({
+      table: 'messages',
+      method: 'or',
+      args: [`created_at.gt.${after},and(created_at.eq.${after},id.gt.${afterId})`],
+    })
+    expect(msgCalls).toContainEqual({ table: 'messages', method: 'order', args: ['created_at', { ascending: true }] })
+    expect(msgCalls).toContainEqual({ table: 'messages', method: 'order', args: ['id', { ascending: true }] })
+  })
+
+  it('?after= sin afterId, afterId sin after o con before → 400', async () => {
+    const at = encodeURIComponent('2026-01-01T00:00:50.000Z')
+    const id = '55555555-5555-4555-8555-555555555555'
+    expect((await get(`?after=${at}`)).status).toBe(400)
+    expect((await get(`?afterId=${id}`)).status).toBe(400)
+    expect((await get(`?after=${at}&afterId=${id}&before=${at}`)).status).toBe(400)
+    expect((await get(`?after=ayer&afterId=${id}`)).status).toBe(400)
   })
 
   it('?beforeId= sin before o que no es uuid → 400', async () => {

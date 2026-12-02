@@ -20,6 +20,10 @@
 //   pulsar). Si no se pudieron leer los amigos, lo dice ahí (C21: antes la
 //   página entera fallaba).
 //
+// - En vivo (fase 8.5 C6, C26): cuando llega un mensaje ajeno, la lista se
+//   vuelve a leer en el servidor (`router.refresh`): la fila sube y dice
+//   «Sin leer» sin recargar. El aviso sale del canal del globo de no leídos.
+//
 // Solo se carga con `next/dynamic` (`SalaChatLazy`): con la bandera apagada
 // Mensajes no descarga su código ni sus hojas.
 // ============================================================
@@ -27,11 +31,12 @@
 import '@/styles/sala/tokens.css'
 import '@/styles/sala/fonts.css'
 
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
 import { cn } from '@/lib/utils/index'
+import { useUnreadChat } from '@/components/layout/UnreadChatProvider'
 import { Avatar } from '@/components/ui/Avatar'
 import { SalaBlockState } from '@/components/sala/SalaBlockState'
 import { SalaButton } from '@/components/sala/SalaButton'
@@ -89,6 +94,9 @@ export function SalaChat({ conversations, friends }: SalaChatProps) {
   const router = useRouter()
   const listId = useId()
   const [creating, setCreating] = useState(false)
+  const { subscribeIncoming } = useUnreadChat()
+  // C26: un mensaje nuevo reordena y marca la lista sin recargar.
+  useEffect(() => subscribeIncoming(() => router.refresh()), [subscribeIncoming, router])
   // Con quién ya tengo conversación: el diálogo ofrece «Ver conversación».
   // Si el otro salió no cuenta (no se sabe quién es): «Escribir» la reabre.
   const existing = useMemo(() => {

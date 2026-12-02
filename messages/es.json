@@ -1252,7 +1252,12 @@
       "discard": "Descartar",
       "discardMine": "Descartar tu mensaje de las {time}",
       "cannotWrite": "Ya no podéis escribiros: solo se puede escribir entre amigos.",
-      "cannotWriteLeft": "La otra persona ha salido de la conversación: ya no se puede escribir aquí."
+      "cannotWriteLeft": "La otra persona ha salido de la conversación: ya no se puede escribir aquí.",
+      "incoming": "@{username}: {content}",
+      "newMessages": "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}",
+      "messageRemoved": "Se ha borrado un mensaje.",
+      "notSentAnnounce": "Tu mensaje no se ha enviado.",
+      "connectionLost": "Sin conexión: los mensajes nuevos llegarán cuando vuelva."
     }
   },
   "settings": {
