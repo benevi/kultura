@@ -1191,7 +1191,24 @@
     "loadOlder": "Ver mensajes anteriores",
     "logLabelFallback": "Mensajes de la conversación",
     "backToChats": "Volver a mensajes",
-    "messageLabel": "Mensaje"
+    "messageLabel": "Mensaje",
+    "sala": {
+      "listTitle": "Tus conversaciones",
+      "mine": "Tú: {content}",
+      "unread": "Sin leer",
+      "otherLeft": "Ya no está en la conversación",
+      "noMessages": "Aún no os habéis escrito.",
+      "emptyTitle": "Aún no tienes conversaciones",
+      "emptyHint": "Escribe a un amigo para empezar una.",
+      "loadError": "No hemos podido cargar tus conversaciones. Reintenta.",
+      "friendsError": "No hemos podido cargar tus amigos. Reintenta.",
+      "newTitle": "¿A quién quieres escribir?",
+      "write": "Escribir",
+      "writeTo": "Escribir a @{username}",
+      "noFriends": "Aún no tienes amigos a los que escribir.",
+      "noFriendsHint": "Solo puedes escribir a tus amigos.",
+      "goToFriends": "Ir a Amigos"
+    }
   },
   "settings": {
     "title": "Ajustes",

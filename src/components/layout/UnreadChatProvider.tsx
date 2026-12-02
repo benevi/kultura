@@ -9,7 +9,7 @@
 // refetchea el count (no incremento local: robusto ante carreras).
 // ============================================================
 
-import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useRef, useCallback, startTransition } from 'react'
 import { usePathname } from '@/i18n/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { fetchUnreadCount, markChatRead } from '@/lib/chat/client'
@@ -46,7 +46,12 @@ export function UnreadChatProvider({ userId, children }: Props) {
   const refreshUnread = useCallback(async () => {
     try {
       const { count } = await fetchUnreadCount()
-      setUnreadCount(count)
+      // En una transición (fase 8.5 C1): la cuenta suele llegar mientras React
+      // aún hidrata la página. Un cambio urgente del contexto obligaba a tirar
+      // el HTML del servidor de los `Suspense` sin hidratar y pintarlos otra
+      // vez en el cliente (a quien tenía mensajes sin leer, Inicio se repintaba
+      // entero). Como transición, React acaba de hidratar y luego la aplica.
+      startTransition(() => setUnreadCount(count))
     } catch {
       // silencioso: el badge conserva el último valor conocido
     }
