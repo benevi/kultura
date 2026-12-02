@@ -156,10 +156,13 @@ describe('lectura de la biblioteca', () => {
       { media_id: 'raro', status: 'pending', updated_at: '1', media: null },
       { media_id: 'podcast_1', status: 'pending', updated_at: '1', media: null },
       { media_id: 'tv_3', status: 'completed', updated_at: '1', media: null },
+      // Sin título en el catálogo: vacío (la vista pone «Sin título»), nunca el id (K18).
+      { media_id: 'anime_5', status: 'pending', updated_at: '0', media: { title: '  ', poster: null } },
     ]
     expect(toCandidates(rows)).toEqual([
       { mediaId: 'tv_2', type: 'tv', externalId: '2', title: 'Serie', poster: 'https://image.tmdb.org/p.jpg', status: 'in_progress' },
       { mediaId: 'movie_1', type: 'movie', externalId: '1', title: 'Peli', poster: null, status: 'pending' },
+      { mediaId: 'anime_5', type: 'anime', externalId: '5', title: '', poster: null, status: 'pending' },
     ])
   })
 

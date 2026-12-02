@@ -47,6 +47,11 @@ export interface CalendarEvent {
   episode?: number | null
   /** Capítulo de manga tal cual lo da MangaDex ("112", "112.5"). */
   chapter?: string | null
+  /**
+   * Idioma del capítulo (MangaDex, "en", "es-la") cuando NO es el de quien lee:
+   * la página y el correo lo dicen («Capítulo 112, en inglés»).
+   */
+  chapterLang?: string | null
   /** Nombre del episodio (TMDB), si lo hay. */
   episodeName?: string | null
   /** País del estreno de cine o digital (ISO 3166-1, "ES"). */
@@ -164,5 +169,7 @@ export function compareEvents(a: CalendarEvent, b: CalendarEvent): number {
   const ta = a.time ?? ''
   const tb = b.time ?? ''
   if (ta !== tb) return ta < tb ? -1 : 1
+  // Los «Sin título» (título vacío) al final del día, no los primeros.
+  if (!a.title !== !b.title) return a.title ? -1 : 1
   return a.title.localeCompare(b.title)
 }

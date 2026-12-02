@@ -193,14 +193,31 @@ describe('MangaDex', () => {
     const events = parseMangaDexFeed(candidate('manga_a1b2c3d4-0000-4000-8000-000000000000'), mangadexFeed, WINDOW)
     expect(events).toEqual([
       // 1170 salió en inglés el 12 y en español el 13: cuenta el español.
-      expect.objectContaining({ kind: 'chapter', chapter: '1170', date: '2026-12-13', time: null }),
-      expect.objectContaining({ kind: 'chapter', chapter: '1171', date: '2026-12-19', time: '16:00' }),
+      expect.objectContaining({ kind: 'chapter', chapter: '1170', date: '2026-12-13', time: null, chapterLang: null }),
+      expect.objectContaining({ kind: 'chapter', chapter: '1171', date: '2026-12-19', time: '16:00', chapterLang: null }),
     ])
   })
 
-  it('en inglés prefiere el inglés', () => {
+  it('en inglés prefiere el inglés; si solo está en español, lo dice', () => {
     const events = parseMangaDexFeed(candidate('manga_x'), mangadexFeed, { ...WINDOW, locale: 'en' })
-    expect(events[0]).toMatchObject({ chapter: '1170', date: '2026-12-12' })
+    expect(events[0]).toMatchObject({ chapter: '1170', date: '2026-12-12', chapterLang: null })
+    expect(events[1]).toMatchObject({ chapter: '1171', chapterLang: 'es-la' })
+  })
+
+  it('solo en inglés: el capítulo dice el idioma', () => {
+    const onlyEn = { data: [mangadexFeed.data[0]] }
+    expect(parseMangaDexFeed(candidate('manga_x'), onlyEn, WINDOW)).toEqual([
+      expect.objectContaining({ chapter: '1170', date: '2026-12-12', chapterLang: 'en' }),
+    ])
+  })
+
+  it('manga pendiente: sin capítulos sueltos (solo «Empieza a publicarse», de AniList)', () => {
+    expect(parseMangaDexFeed(candidate('manga_x', 'pending'), mangadexFeed, WINDOW)).toEqual([])
+  })
+
+  it('capítulo sin idioma: no se inventa uno', () => {
+    const noLang = { data: [{ attributes: { chapter: '9', readableAt: '2026-12-13T10:00:00+00:00' } }] }
+    expect(parseMangaDexFeed(candidate('manga_x'), noLang, WINDOW)).toEqual([expect.objectContaining({ chapter: '9', chapterLang: null })])
   })
 
   it('capítulos viejos (más de 7 días): nada', () => {
@@ -225,6 +242,11 @@ describe('planFor: qué se consulta según el id', () => {
     ['tv_abc', null],
   ])('%s', (id, plan) => {
     expect(planFor(candidate(id))).toEqual(plan)
+  })
+
+  it('Cal0b: manga pendiente con id de MangaDex: no se consulta (no gasta presupuesto)', () => {
+    expect(planFor(candidate('manga_a1b2c3d4-0000-4000-8000-000000000000', 'pending'))).toBeNull()
+    expect(planFor(candidate('manga_al-30013', 'pending'))).toMatchObject({ source: 'anilist' })
   })
 })
 

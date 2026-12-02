@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest'
 import { createTranslator } from 'next-intl'
 import es from '../../../messages/es.json'
 import en from '../../../messages/en.json'
-import { dayHeading, describeEvent, laterHeading, sectionize, type CalendarT } from '@/lib/calendar/format'
+import { dayHeading, describeEvent, eventTitle, languageName, laterHeading, sectionize, type CalendarT } from '@/lib/calendar/format'
 import { addDays, compareEvents, dateInZone, isoWeek, isoWeekday, type CalendarEvent } from '@/lib/calendar/types'
 import { buildWeeklyEmail, escapeHtml, WEEKLY_EMAIL_MAX_ITEMS } from '@/lib/email/weekly-template'
 import { TODAY } from './fixtures'
@@ -48,19 +48,39 @@ describe('fechas', () => {
 describe('describeEvent', () => {
   it.each([
     [ev({ season: 3, episode: 3, episodeName: 'Kilómetro cero' }), 'T3 · E3 · «Kilómetro cero»', 'S3 · E3 · “Kilómetro cero”'],
-    [ev({ type: 'anime', episode: 1160, season: null, time: '10:30' }), 'Episodio 1160 · 10:30', 'Episode 1160 · 10:30'],
+    [ev({ type: 'anime', episode: 1160, season: null, time: '10:30' }), 'Episodio 1160 · 10:30 (hora de Madrid)', 'Episode 1160 · 10:30 Madrid time'],
     [ev({ kind: 'season_premiere', season: 5 }), 'Estreno de la temporada 5', 'Season 5 premiere'],
     [ev({ kind: 'series_premiere' }), 'Estreno de la serie', 'Series premiere'],
     [ev({ kind: 'series_premiere', type: 'manga' }), 'Empieza a publicarse', 'Starts publishing'],
     [ev({ kind: 'theatrical', type: 'movie', region: 'ES' }), 'En cines en España', 'In theaters in Spain'],
     [ev({ kind: 'digital', type: 'movie', region: 'US' }), 'En digital en Estados Unidos', 'On digital in United States'],
     [ev({ kind: 'release', type: 'game' }), 'Lanzamiento', 'Release'],
-    [ev({ kind: 'release', type: 'movie' }), 'Estreno', 'Premiere'],
-    [ev({ kind: 'chapter', type: 'manga', chapter: '1170' }), 'Capítulo 1170 disponible', 'Chapter 1170 is out'],
-    [ev({ kind: 'chapter', type: 'manga', chapter: '1171', time: '16:00' }), 'Capítulo 1171 · 16:00', 'Chapter 1171 · 16:00'],
+    // Sin fechas para el país (K17): la general de TMDB se dice general.
+    [ev({ kind: 'release', type: 'movie' }), 'Estreno (fecha general)', 'Premiere (general date)'],
+    [ev({ kind: 'chapter', type: 'manga', chapter: '1170' }), 'Capítulo 1170, ya disponible', 'Chapter 1170 is out'],
+    [ev({ kind: 'chapter', type: 'manga', chapter: '1171', time: '16:00' }), 'Capítulo 1171 · 16:00 (hora de Madrid)', 'Chapter 1171 · 16:00 Madrid time'],
+    // Capítulo en otro idioma (Q4): se dice cuál.
+    [ev({ kind: 'chapter', type: 'manga', chapter: '1170', chapterLang: 'en' }), 'Capítulo 1170 en inglés, ya disponible', 'Chapter 1170 in English is out'],
+    [
+      ev({ kind: 'chapter', type: 'manga', chapter: '1171', time: '16:00', chapterLang: 'es-la' }),
+      'Capítulo 1171 en español · 16:00 (hora de Madrid)',
+      'Chapter 1171 in Spanish · 16:00 Madrid time',
+    ],
   ])('%#', (event, esText, enText) => {
     expect(describeEvent(event, tEs, 'es')).toBe(esText)
     expect(describeEvent(event, tEn, 'en')).toBe(enText)
+  })
+})
+
+describe('título de reserva e idioma', () => {
+  it('sin título en el catálogo: «Sin título», nunca el id', () => {
+    expect(eventTitle(ev({ title: '' }), tEs)).toBe('Sin título')
+    expect(eventTitle(ev({ title: '  ' }), tEn)).toBe('Untitled')
+    expect(eventTitle(ev({ title: 'Frieren' }), tEs)).toBe('Frieren')
+  })
+  it('nombre del idioma en el de quien lee', () => {
+    expect(languageName('en', 'es')).toBe('inglés')
+    expect(languageName('es-la', 'en')).toBe('Spanish')
   })
 })
 
@@ -95,6 +115,11 @@ describe('cabeceras y secciones', () => {
     expect(s.recent.map((g) => g.day)).toEqual(['2026-12-12', '2026-12-07'])
     expect(s.later.map((g) => g.events[0].id)).toEqual(['h', 'g', 'f'])
   })
+
+  it('Cal0b: a igual día y hora, los «Sin título» al final', () => {
+    const sorted = [ev({ id: 'x', title: '' }), ev({ id: 'z', title: 'Zeta' }), ev({ id: 'a', title: 'Alfa' })].sort(compareEvents)
+    expect(sorted.map((e) => e.id)).toEqual(['a', 'z', 'x'])
+  })
 })
 
 describe('correo semanal', () => {
@@ -118,6 +143,12 @@ describe('correo semanal', () => {
     expect(mail.text).toContain(base.calendarUrl)
     expect(mail.text).toContain(`Darte de baja con un clic: ${base.unsubscribeUrl}`)
     expect(buildWeeklyEmail({ ...base, locale: 'en', events: base.events.slice(0, 1) }).subject).toBe('This week on KULTURA: 1 update')
+  })
+
+  it('Cal0b: sin título, «Sin título» también en el correo', () => {
+    const mail = buildWeeklyEmail({ ...base, locale: 'es', events: [ev({ mediaId: 'anime_9', title: '', type: 'anime', episode: 4 })] })
+    expect(mail.text).toContain('Sin título: Episodio 4')
+    expect(mail.text).not.toContain('anime_9')
   })
 
   it('HTML accesible: idioma, maquetación con role=presentation, un h1 y sin imágenes remotas', () => {

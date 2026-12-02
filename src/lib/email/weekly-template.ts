@@ -14,7 +14,7 @@
 import { createTranslator } from 'next-intl'
 import es from '../../../messages/es.json'
 import en from '../../../messages/en.json'
-import { describeEvent, shortDay, type CalendarT } from '@/lib/calendar/format'
+import { describeEvent, eventTitle, shortDay, type CalendarT } from '@/lib/calendar/format'
 import type { CalendarEvent } from '@/lib/calendar/types'
 
 /** Líneas como máximo en el cuerpo; el resto, "y N más en tu calendario". */
@@ -62,7 +62,7 @@ export function buildWeeklyEmail(input: WeeklyEmailInput): WeeklyEmail {
   const rest = input.events.length - shown.length
   const rows = shown.map((e) => ({
     day: e.date ? shortDay(e.date, input.locale) : '',
-    title: oneLine(e.title),
+    title: oneLine(eventTitle(e, tc)),
     what: oneLine(describeEvent(e, tc, input.locale)),
   }))
   const username = oneLine(input.username)

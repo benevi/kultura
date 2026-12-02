@@ -55,7 +55,9 @@ export function toCandidates(rows: LibraryRow[]): CalendarCandidate[] {
       mediaId: row.media_id,
       type: type as MediaType,
       externalId: row.media_id.slice(i + 1),
-      title: media?.title?.trim() || row.media_id,
+      // Sin título en el catálogo: vacío, y la página y el correo ponen «Sin título»
+      // (antes salía el id, «anime_12345»).
+      title: media?.title?.trim() || '',
       poster: media?.poster ?? null,
       status: row.status as CalendarStatus,
     })
@@ -135,7 +137,7 @@ export async function getUserCalendar(
       if (result.failed > 0) throw new PartialCalendar(result)
       return result
     },
-    ['calendar-v1', userId, fingerprint(candidates), locale, region, today, String(daysAhead)],
+    ['calendar-v2', userId, fingerprint(candidates), locale, region, today, String(daysAhead)],
     { revalidate: CALENDAR_USER_REVALIDATE_SECONDS, tags: [`calendar:${userId}`] }
   )
   try {

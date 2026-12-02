@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils/index'
 import { isDemoUser } from '@/lib/demo'
 import { createLogger } from '@/lib/logger'
 import { getUserCalendar } from '@/lib/calendar/data'
-import { dayHeading, describeEvent, laterHeading, sectionize, type CalendarT } from '@/lib/calendar/format'
+import { dayHeading, describeEvent, eventTitle, laterHeading, sectionize, type CalendarT } from '@/lib/calendar/format'
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import { weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
 import { readWeeklyEmailPreference } from '@/lib/email/preferences'
@@ -169,7 +169,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
               {sections.upcoming.map((g) => (
                 <DayGroup key={g.day} heading={dayHeading(g.day, calendar.today, tc, locale)} dateTime={g.day}>
                   {g.events.map((e) => (
-                    <EventRow key={e.id} event={e} what={describeEvent(e, tc, locale)} typeLabel={tType(e.type)} />
+                    <EventRow key={e.id} event={e} title={eventTitle(e, tc)} what={describeEvent(e, tc, locale)} typeLabel={tType(e.type)} />
                   ))}
                 </DayGroup>
               ))}
@@ -181,7 +181,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
               {sections.recent.map((g) => (
                 <DayGroup key={g.day} heading={dayHeading(g.day, calendar.today, tc, locale)} dateTime={g.day}>
                   {g.events.map((e) => (
-                    <EventRow key={e.id} event={e} what={describeEvent(e, tc, locale)} typeLabel={tType(e.type)} />
+                    <EventRow key={e.id} event={e} title={eventTitle(e, tc)} what={describeEvent(e, tc, locale)} typeLabel={tType(e.type)} />
                   ))}
                 </DayGroup>
               ))}
@@ -193,7 +193,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
               {sections.later.map((g) => (
                 <DayGroup key={g.heading.id} heading={laterHeading(g.heading, tc, locale)}>
                   {g.events.map((e) => (
-                    <EventRow key={e.id} event={e} what={describeEvent(e, tc, locale)} typeLabel={tType(e.type)} />
+                    <EventRow key={e.id} event={e} title={eventTitle(e, tc)} what={describeEvent(e, tc, locale)} typeLabel={tType(e.type)} />
                   ))}
                 </DayGroup>
               ))}
@@ -247,15 +247,18 @@ function DayGroup({ heading, dateTime, children }: { heading: string; dateTime?:
   )
 }
 
-function EventRow({ event, what, typeLabel }: { event: CalendarEvent; what: string; typeLabel: string }) {
+function EventRow({ event, title, what, typeLabel }: { event: CalendarEvent; title: string; what: string; typeLabel: string }) {
   const i = event.mediaId.indexOf('_')
   const href = `/media/${event.mediaId.slice(0, i)}/${encodeURIComponent(event.mediaId.slice(i + 1))}`
+  // En la lista de enlaces del lector, «Sin título» (o dos obras con el mismo
+  // nombre) se distinguen por lo que pasa: «Sin título, Episodio 9».
+  const whatId = `cal-what-${event.id.replace(/[^\w:-]/g, '-')}`
   return (
     <li className="flex gap-4 rounded-bento bg-surface-default p-3">
       {/* Portada de tamaño fijo con el gradiente siempre detrás (CLS 0). */}
       <PosterFrame
         seed={event.mediaId}
-        title={event.title}
+        title={title}
         poster={event.poster}
         sizes="48px"
         radius="sm"
@@ -264,10 +267,16 @@ function EventRow({ event, what, typeLabel }: { event: CalendarEvent; what: stri
         className="h-[72px] w-12 shrink-0"
       />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-        <Link href={href} className={cn('font-body font-semibold text-text-primary hover:underline rounded-lg self-start', FOCUS)}>
-          {event.title}
+        <Link
+          href={href}
+          aria-describedby={whatId}
+          className={cn('font-body font-semibold text-text-primary hover:underline rounded-lg self-start', FOCUS)}
+        >
+          {title}
         </Link>
-        <p className="text-sm text-text-secondary">{what}</p>
+        <p id={whatId} className="text-sm text-text-secondary">
+          {what}
+        </p>
         <p className="text-xs text-text-tertiary">{typeLabel}</p>
       </div>
     </li>

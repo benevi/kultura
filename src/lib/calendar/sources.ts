@@ -304,19 +304,27 @@ export function parseAniList(c: CalendarCandidate, raw: AniListCalendarMedia, w:
 
 // ── MangaDex: capítulos ────────────────────────────────────────────────────
 
+/** ¿El idioma del capítulo es el de quien lee? ("es-la" cuenta como "es"). */
+function sameLanguage(lang: string, locale: string): boolean {
+  return lang.toLowerCase().split('-')[0] === (locale === 'en' ? 'en' : 'es')
+}
+
 /** Idiomas de capítulo que se miran, por orden de preferencia. */
 export function mangadexLanguages(locale: string): string[] {
   return locale === 'en' ? ['en', 'es', 'es-la'] : ['es', 'es-la', 'en']
 }
 
 export function parseMangaDexFeed(c: CalendarCandidate, raw: MangaDexFeed, w: CalendarWindow): CalendarEvent[] {
+  // Fase 8.5 Cal0b: los capítulos sueltos solo de lo que estás leyendo. De un
+  // manga pendiente interesa cuándo empieza (AniList), no el capítulo 210.
+  if (c.status !== 'in_progress') return []
   const langs = mangadexLanguages(w.locale)
   const rank = (lang: string | undefined) => {
     const i = langs.indexOf(lang ?? '')
     return i === -1 ? langs.length : i
   }
   // Un capítulo sale en varios idiomas: se queda el del idioma preferido.
-  const byChapter = new Map<string, { chapter: string; at: Date; rank: number }>()
+  const byChapter = new Map<string, { chapter: string; at: Date; rank: number; lang: string | null }>()
   for (const item of raw.data) {
     const a = item.attributes
     const chapter = a.chapter?.trim()
@@ -326,7 +334,7 @@ export function parseMangaDexFeed(c: CalendarCandidate, raw: MangaDexFeed, w: Ca
     if (Number.isNaN(at.getTime())) continue
     const r = rank(a.translatedLanguage)
     const prev = byChapter.get(chapter)
-    if (!prev || r < prev.rank) byChapter.set(chapter, { chapter, at, rank: r })
+    if (!prev || r < prev.rank) byChapter.set(chapter, { chapter, at, rank: r, lang: a.translatedLanguage ?? null })
   }
 
   const chapters = [...byChapter.values()]
@@ -342,7 +350,13 @@ export function parseMangaDexFeed(c: CalendarCandidate, raw: MangaDexFeed, w: Ca
     if (!ch) continue
     const date = dateInZone(ch.at)
     if (!inWindow(date, w)) continue
-    out.push(event(c, 'chapter', ch.chapter, date, 'day', { chapter: ch.chapter, time: ch.at > w.now ? timeInZone(ch.at) : null }))
+    out.push(
+      event(c, 'chapter', ch.chapter, date, 'day', {
+        chapter: ch.chapter,
+        time: ch.at > w.now ? timeInZone(ch.at) : null,
+        chapterLang: ch.lang && !sameLanguage(ch.lang, w.locale) ? ch.lang : null,
+      })
+    )
   }
   return out
 }
@@ -373,7 +387,9 @@ export function planFor(c: CalendarCandidate): SourcePlan | null {
       if (isAniListId(id)) return { source: 'anilist', id: fromAniListRef(id), by: 'id', mediaType: 'ANIME' }
       return NUMERIC.test(id) ? { source: 'anilist', id: Number(id), by: 'mal', mediaType: 'ANIME' } : null
     case 'manga':
-      if (isMangaDexId(id)) return { source: 'mangadex', id }
+      // MangaDex solo da capítulos sueltos, y esos solo de lo que estás leyendo
+      // (Cal0b): un pendiente con id de MangaDex no gasta petición.
+      if (isMangaDexId(id)) return c.status === 'in_progress' ? { source: 'mangadex', id } : null
       if (isAniListId(id)) return { source: 'anilist', id: fromAniListRef(id), by: 'id', mediaType: 'MANGA' }
       return NUMERIC.test(id) ? { source: 'anilist', id: Number(id), by: 'mal', mediaType: 'MANGA' } : null
     default:
