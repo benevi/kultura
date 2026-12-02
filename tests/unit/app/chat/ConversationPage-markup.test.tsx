@@ -157,3 +157,60 @@ describe('/chat/[id] sin «Sala» (SALA_CHAT apagada): marcado de hoy', () => {
     await expect(renderPage()).rejects.toThrow('NEXT_NOT_FOUND')
   })
 })
+
+describe('/chat/[id] con «Sala» (SALA_CHAT=1)', () => {
+  beforeEach(() => {
+    process.env.SALA_CHAT = '1'
+  })
+
+  it('la conversación de «Sala» con lo leído en el servidor', async () => {
+    expect(await renderPage()).toBe('<div data-sala-stub="conversation"></div>')
+    expect(state.sala).toEqual({ conversationId: 'c1', otherUser: LUCIA, currentUserId: 'u1', canSend: true, blocked: false })
+  })
+
+  it('si yo le he bloqueado, lo sabe desde el servidor (C19, [Q3])', async () => {
+    state.s = { ...state.s, blockedByMe: true, canSend: false }
+    await renderPage()
+    expect(state.sala).toMatchObject({ canSend: false, blocked: true })
+  })
+
+  it('el otro salió: sin otro y sin bloqueo', async () => {
+    state.s = { ...state.s, other: null, canSend: false, blockedByMe: true }
+    await renderPage()
+    expect(state.sala).toMatchObject({ otherUser: null, canSend: false, blocked: false })
+  })
+
+  it('si `can_send_message` falla, se deja escribir', async () => {
+    state.s = { ...state.s, canSend: 'error' }
+    await renderPage()
+    expect(state.sala).toMatchObject({ canSend: true })
+  })
+
+  it('la pestaña dice con quién hablas (C7)', async () => {
+    expect(await generateMetadata({ params: params() })).toEqual({ title: 'chat.sala.tabTitle(lucia_lee)' })
+  })
+
+  it('la pestaña, «Mensajes» si el otro salió o no eres miembro', async () => {
+    state.s = { ...state.s, other: null }
+    expect(await generateMetadata({ params: params() })).toEqual({ title: 'chat.title' })
+    state.s = { ...state.s, other: LUCIA, member: false }
+    expect(await generateMetadata({ params: params() })).toEqual({ title: 'chat.title' })
+  })
+
+  it('loading.tsx pinta el esqueleto de «Sala» con el aviso de carga', async () => {
+    const html = renderToStaticMarkup((await ConversationLoading()) as ReactElement)
+    expect(html).toBe(
+      '<div data-sala-stub="skeleton" data-props="{&quot;loadingLabel&quot;:&quot;chat.openingConversation&quot;}"></div>'
+    )
+  })
+
+  it('sin sesión, a /login con vuelta a la conversación', async () => {
+    state.s = { ...state.s, user: null }
+    await expect(renderPage('en')).rejects.toThrow('NEXT_REDIRECT /en/login?next=%2Fen%2Fchat%2Fc1')
+  })
+
+  it('si no eres miembro, 404', async () => {
+    state.s = { ...state.s, member: false }
+    await expect(renderPage()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})

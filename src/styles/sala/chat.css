@@ -1,0 +1,12 @@
+/*
+ * KULTURA — Mensajes en «Sala» (fase 8.5 C3, bandera SALA_CHAT).
+ * [Q12] Una conversación va a pantalla completa, como cualquier app de
+ * mensajes: sin el pie del armazón (`AppFooter`, hermano del contenedor de la
+ * página en `AppChromeFrame`). Solo mientras está puesta la conversación (o su
+ * esqueleto): en la lista `/chat` y en el resto de la app el pie sigue, con
+ * los enlaces legales. La conversación no muestra datos de TMDB, RAWG ni
+ * Steam: no hay nada que atribuir aquí (revisado con kultura-legal-privacidad).
+ */
+:has(> [data-sala-chat-full]) + footer {
+  display: none;
+}

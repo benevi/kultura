@@ -96,9 +96,9 @@ describe('GET /api/chat/[id]', () => {
     expect(calls.some((c) => c.method === 'update')).toBe(false)
   })
 
-  it('al abrir sí marca como leída', async () => {
+  it('leer no marca como leída (C22: lo hace el cliente con POST /read, una sola escritura)', async () => {
     await get()
-    expect(calls.some((c) => c.table === 'conversation_members' && c.method === 'update')).toBe(true)
+    expect(calls.some((c) => c.method === 'update')).toBe(false)
   })
 
   it('?before= inválido → 400', async () => {

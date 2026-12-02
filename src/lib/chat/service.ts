@@ -151,7 +151,7 @@ export async function openConversation(
     return failure('forbidden', { message: CHAT_ERRORS.notFriends })
   }
   if (error || !data) {
-    log.error('Failed to create conversation', { rpcError: error, userId, targetUserId })
+    log.error('Failed to create conversation', { code: error?.code, message: error?.message })
     return failure('internal', { message: 'Failed to create conversation' })
   }
   return success({ conversationId: data as string })
@@ -195,15 +195,9 @@ export async function readMessages(
   const hasMore = page.length > CHAT_PAGE_SIZE
   const messages = page.slice(0, CHAT_PAGE_SIZE).reverse()
 
-  // Leído solo al abrir (no al pedir mensajes viejos). No se espera.
-  if (before === undefined) {
-    supabase
-      .from('conversation_members')
-      .update({ last_read_at: new Date().toISOString() })
-      .eq('conversation_id', conversationId)
-      .eq('user_id', userId)
-      .then(() => {})
-  }
+  // Leer no marca leído (C22): lo hace el cliente con `markChatRead` al
+  // cargar, una sola escritura y esperando a que acabe antes de recalcular el
+  // globo (antes se marcaba aquí también, sin esperar).
   return success({ messages, hasMore, currentUserId: userId })
 }
 

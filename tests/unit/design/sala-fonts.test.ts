@@ -223,9 +223,13 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
     // - `SalaChat` (fase 8.5, C1): Mensajes, por `next/dynamic` y solo con la
     //   bandera `SALA_CHAT` encendida; `SalaChatSkeleton`, el esqueleto de su
     //   `loading.tsx`, igual.
+    // - `SalaConversation` (fase 8.5, C3): una conversación, igual; y
+    //   `SalaConversationSkeleton`, su esqueleto.
     expect(importers.sort()).toEqual([
       "src/components/chat/sala/SalaChat.tsx",
       "src/components/chat/sala/SalaChatSkeleton.tsx",
+      "src/components/chat/sala/SalaConversation.tsx",
+      "src/components/chat/sala/SalaConversationSkeleton.tsx",
       "src/components/discover/sala/SalaDiscoverView.tsx",
       "src/components/friends/sala/SalaFriends.tsx",
       "src/components/friends/sala/SalaFriendsSkeleton.tsx",

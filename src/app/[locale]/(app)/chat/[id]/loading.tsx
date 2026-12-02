@@ -8,9 +8,13 @@
 // conversación…») para no repetir el mismo dos veces. El pulso solo con
 // `motion-safe`.
 import { getTranslations } from 'next-intl/server'
+import { salaChatEnabled } from '@/lib/flags/sala'
+import { SalaConversationSkeletonLazy } from '@/components/chat/sala/SalaConversationSkeletonLazy'
 
 export default async function ConversationLoading() {
   const t = await getTranslations('chat')
+  // Fase 8.5 C3: con `SALA_CHAT`, el esqueleto de «Sala».
+  if (await salaChatEnabled()) return <SalaConversationSkeletonLazy loadingLabel={t('openingConversation')} />
   return (
     <main aria-busy="true" className="page-grid max-md:px-0 [&>*]:max-w-2xl">
       <p role="status" className="sr-only">{t('openingConversation')}</p>
