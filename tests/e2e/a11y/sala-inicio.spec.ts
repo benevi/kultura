@@ -186,8 +186,11 @@ test.describe("con «Sala»", () => {
       await json(route, NEWS);
     });
     await page.goto("/es/home", { waitUntil: "domcontentloaded" });
-    const skeleton = page.locator(`${ROW("news-0")} [data-sala-card-skeleton]`).first();
-    await expect(skeleton).toBeAttached();
+    // El que se ve: con el streaming, el primero del DOM puede ser el del
+    // segmento oculto `<div hidden id="S:0">` que React coloca o descarta al
+    // llegar (mismo caso que sala-descubrir.spec.ts, #376).
+    const skeleton = page.locator(`${ROW("news-0")} [data-sala-card-skeleton]:visible`).first();
+    await expect(skeleton).toBeVisible();
     expect(await skeleton.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
     await expect(page.locator(`${ROW("news-0")} [data-sala-list-status]`)).toHaveText(es.home.sala.loading.replace("{title}", es.home.trends));
     release();
