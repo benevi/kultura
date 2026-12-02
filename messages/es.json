@@ -1476,7 +1476,7 @@
     "seriesPremiere": "{type, select, manga {Empieza a publicarse} anime {Estreno del anime} other {Estreno de la serie}}",
     "theatrical": "En cines en {country}",
     "digital": "En digital en {country}",
-    "release": "{type, select, game {Lanzamiento} movie {Estreno (fecha general)} other {Estreno}}",
+    "release": "{type, select, game {Lanzamiento} movie {Estreno (sin fecha en tu país)} other {Estreno}}",
     "chapterOut": "Capítulo {chapter}, ya disponible",
     "chapterNext": "Capítulo {chapter}",
     "chapterOutIn": "Capítulo {chapter} en {language}, ya disponible",
@@ -1496,9 +1496,11 @@
     "emptyBodyPartial": "De lo que hemos podido consultar, nada tiene fechas {days, plural, one {en el próximo día} other {en los próximos # días}}.",
     "emptyFilter": "Nada de este formato {days, plural, one {en el próximo día} other {en los próximos # días}}.",
     "libraryCta": "Ir a mi biblioteca",
-    "emailPromoTitle": "Esto mismo, cada lunes en tu correo",
+    "emailPromoTitle": "Cada lunes, lo de esa semana en tu correo",
     "emailPromoBody": "Activa el resumen semanal en Ajustes. Te puedes dar de baja con un clic.",
     "emailPromoCta": "Activar en Ajustes",
+    "emailPendingTitle": "Revisa tu correo",
+    "emailPendingBody": "Te hemos enviado un enlace para confirmar el resumen semanal (caduca en 7 días). Hasta que lo pulses no recibirás nada.",
     "source": "Fechas de TMDB, AniList, RAWG y MangaDex. Pueden cambiar."
   },
   "email": {

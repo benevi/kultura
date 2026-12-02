@@ -11,15 +11,10 @@ import { ACCOUNT_GRACE_DAYS } from '@/lib/account/identity'
 import { hasPasswordIdentity } from '@/lib/account/reauth'
 import { readRatingScale } from '@/lib/library/scale'
 import { weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
-import { readWeeklyEmailPreference } from '@/lib/email/preferences'
-import { OPTIN_TOKEN_TTL_SECONDS } from '@/lib/email/unsubscribe-token'
+import { isOptinPending, readWeeklyEmailPreference } from '@/lib/email/preferences'
 import { salaAjustesEnabled } from '@/lib/flags/sala'
 import { SalaSettingsLazy } from '@/components/settings/sala/SalaSettingsLazy'
 
-function isOptinPending(requestedAt: string | null): boolean {
-  if (!requestedAt) return false
-  return Date.now() - new Date(requestedAt).getTime() < OPTIN_TOKEN_TTL_SECONDS * 1000
-}
 import type { Metadata } from 'next'
 
 /**

@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   after: vi.fn(),
   markReturn: vi.fn(),
   pref: vi.fn(),
+  lastEvent: vi.fn(),
 }))
 
 vi.mock('next-intl/server', () => ({
@@ -34,7 +35,11 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
 vi.mock('@/lib/calendar/data', () => ({ getUserCalendar: h.calendar }))
-vi.mock('@/lib/email/preferences', () => ({ readWeeklyEmailPreference: h.pref }))
+vi.mock('@/lib/email/preferences', async (orig) => ({
+  ...(await orig<typeof import('@/lib/email/preferences')>()),
+  readWeeklyEmailPreference: h.pref,
+  readLastConsentEvent: h.lastEvent,
+}))
 vi.mock('@/lib/email/digest', async (orig) => ({
   ...(await orig<typeof import('@/lib/email/digest')>()),
   markWeeklyReturn: h.markReturn,
@@ -228,6 +233,47 @@ describe('/calendar', () => {
     h.pref.mockResolvedValue({ weekly: true, consentVersion: 'v', consentedAt: 'x' })
     const { container } = await renderCalendar()
     expect(within(container).queryByRole('link', { name: 'calendar.emailPromoCta' })).toBeNull()
+  })
+
+  describe('Cal0c: la promo del correo', () => {
+    const now = Date.now()
+    const ago = (h: number) => new Date(now - h * 3_600_000).toISOString()
+    const off = { weekly: false, consentVersion: 'v', consentedAt: null, optinRequestedAt: null, confirmedEmailHash: null }
+    beforeEach(() => {
+      Object.assign(process.env, { WEEKLY_EMAIL: '1', RESEND_API_KEY: 're', EMAIL_FROM: 'K <a@b.c>', EMAIL_TOKEN_SECRET: 'z'.repeat(40) })
+      h.lastEvent.mockResolvedValue(null)
+    })
+
+    it('tras una baja expresa: no se insiste (ni se ofrece ni se pide confirmar)', async () => {
+      h.pref.mockResolvedValue({ ...off, unsubscribedAt: ago(48) })
+      h.lastEvent.mockResolvedValue({ action: 'opt_out', source: 'one_click' })
+      await renderCalendar()
+      expect(screen.queryByRole('complementary')).toBeNull()
+      expect(h.lastEvent).toHaveBeenCalledWith(expect.anything(), 'u1')
+    })
+
+    it('baja que no pidió (cambió de dirección): se vuelve a ofrecer', async () => {
+      h.pref.mockResolvedValue({ ...off, unsubscribedAt: ago(48) })
+      h.lastEvent.mockResolvedValue({ action: 'opt_out', source: 'email_changed' })
+      await renderCalendar()
+      expect(screen.getByRole('link', { name: 'calendar.emailPromoCta' })).toBeInTheDocument()
+    })
+
+    it('alta pendiente: «Revisa tu correo», sin botón; el registro no se lee', async () => {
+      h.pref.mockResolvedValue({ ...off, optinRequestedAt: ago(1), unsubscribedAt: ago(48) })
+      await renderCalendar()
+      const promo = screen.getByRole('complementary', { name: 'calendar.emailPendingTitle' })
+      expect(within(promo).getByText('calendar.emailPendingBody')).toBeInTheDocument()
+      expect(within(promo).queryByRole('link')).toBeNull()
+      expect(h.lastEvent).not.toHaveBeenCalled()
+    })
+
+    it('sin nada en la biblioteca: no hay nada que mandar, no se ofrece', async () => {
+      h.pref.mockResolvedValue(off)
+      h.calendar.mockResolvedValue({ events: [], candidates: 0, checked: 0, failed: 0, today: TODAY })
+      await renderCalendar()
+      expect(screen.queryByRole('complementary')).toBeNull()
+    })
   })
 
   it('si el calendario falla del todo: su h2, qué hacer y «Reintentar» (no pantalla de error), sin la promo del correo', async () => {

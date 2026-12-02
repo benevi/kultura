@@ -1476,7 +1476,7 @@
     "seriesPremiere": "{type, select, manga {Starts publishing} anime {Anime premiere} other {Series premiere}}",
     "theatrical": "In theaters in {country}",
     "digital": "On digital in {country}",
-    "release": "{type, select, game {Release} movie {Premiere (general date)} other {Premiere}}",
+    "release": "{type, select, game {Release} movie {Release (no date in your country)} other {Premiere}}",
     "chapterOut": "Chapter {chapter} is out",
     "chapterNext": "Chapter {chapter}",
     "chapterOutIn": "Chapter {chapter} in {language} is out",
@@ -1496,9 +1496,11 @@
     "emptyBodyPartial": "Of what we could check, nothing has dates {days, plural, one {in the next day} other {in the next # days}}.",
     "emptyFilter": "Nothing in this format {days, plural, one {in the next day} other {in the next # days}}.",
     "libraryCta": "Go to my library",
-    "emailPromoTitle": "Get this every Monday by email",
+    "emailPromoTitle": "Every Monday, that week's dates by email",
     "emailPromoBody": "Turn on the weekly digest in Settings. You can unsubscribe in one click.",
     "emailPromoCta": "Turn on in Settings",
+    "emailPendingTitle": "Check your email",
+    "emailPendingBody": "We've sent you a link to confirm the weekly digest (it expires in 7 days). You won't get anything until you click it.",
     "source": "Dates from TMDB, AniList, RAWG and MangaDex. They may change."
   },
   "email": {

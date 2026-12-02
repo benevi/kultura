@@ -11,6 +11,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { WEEKLY_EMAIL_CONSENT_VERSION } from './consent'
+import { OPTIN_TOKEN_TTL_SECONDS } from './unsubscribe-token'
 
 /** Entre dos enlaces de confirmación a la misma persona (que no se use para llenarle el buzón). */
 export const OPTIN_COOLDOWN_MS = 10 * 60_000
@@ -23,6 +24,71 @@ export interface WeeklyEmailPreference {
   optinRequestedAt: string | null
   /** Huella de la dirección que confirmó el alta (emailFingerprint). */
   confirmedEmailHash: string | null
+  /** Última baja (o alta pendiente anulada); `null` si nunca o si volvió a confirmar. */
+  unsubscribedAt?: string | null
+}
+
+/** Enlace de confirmación enviado y aún vigente (7 días). */
+export function isOptinPending(requestedAt: string | null, now: number = Date.now()): boolean {
+  if (!requestedAt) return false
+  return now - new Date(requestedAt).getTime() < OPTIN_TOKEN_TTL_SECONDS * 1000
+}
+
+/** Último registro de alta o baja (`email_consent_events`), o `null`. */
+export interface ConsentEvent {
+  action: 'opt_in' | 'opt_out'
+  source: string
+}
+
+/**
+ * Qué ofrece el Calendario del correo (fase 8.5 Cal0c):
+ *   - 'offer'   la invitación a activarlo en Ajustes;
+ *   - 'pending' hay un enlace de confirmación vigente: «Revisa tu correo», sin botón;
+ *   - 'hidden'  ya lo recibe, o dijo que no (baja expresa o alta pendiente anulada).
+ * Una baja que no pidió la persona (cambió de dirección, `email_changed`) no
+ * cuenta como «no»: se vuelve a ofrecer.
+ */
+export type EmailPromo = 'offer' | 'pending' | 'hidden'
+
+export function emailPromoFor(
+  pref: WeeklyEmailPreference | null,
+  lastEvent: ConsentEvent | null,
+  now: number = Date.now()
+): EmailPromo {
+  if (!pref || pref.weekly) return 'hidden'
+  const unsubscribedAt = pref.unsubscribedAt ?? null
+  const requested = pref.optinRequestedAt
+  // Pedida después de la última baja y aún vigente.
+  if (requested && isOptinPending(requested, now) && (!unsubscribedAt || Date.parse(requested) > Date.parse(unsubscribedAt))) {
+    return 'pending'
+  }
+  if (unsubscribedAt) {
+    return lastEvent?.action === 'opt_out' && lastEvent.source === 'email_changed' ? 'offer' : 'hidden'
+  }
+  return 'offer'
+}
+
+/** ¿La promo necesita saber el último registro? Solo si hubo una baja y no hay alta pendiente. */
+export function emailPromoNeedsEvent(pref: WeeklyEmailPreference | null, now: number = Date.now()): boolean {
+  return emailPromoFor(pref, { action: 'opt_out', source: 'email_changed' }, now) !== emailPromoFor(pref, null, now)
+}
+
+/** El último alta o baja de la persona (RLS: solo los suyos); `null` si no hay o falla. */
+export async function readLastConsentEvent(
+  supabase: Pick<SupabaseClient, 'from'>,
+  userId: string
+): Promise<ConsentEvent | null> {
+  const { data, error } = await supabase
+    .from('email_consent_events')
+    .select('action, source')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error || !data) return null
+  const row = data as { action?: string; source?: string }
+  if (row.action !== 'opt_in' && row.action !== 'opt_out') return null
+  return { action: row.action, source: row.source ?? '' }
 }
 
 /** La preferencia de la persona; `null` si falla la lectura. */
@@ -32,7 +98,7 @@ export async function readWeeklyEmailPreference(
 ): Promise<WeeklyEmailPreference | null> {
   const { data, error } = await supabase
     .from('email_preferences')
-    .select('weekly_digest, consent_version, consented_at, optin_requested_at, confirmed_email_hash')
+    .select('weekly_digest, consent_version, consented_at, optin_requested_at, confirmed_email_hash, unsubscribed_at')
     .eq('user_id', userId)
     .maybeSingle()
   if (error) return null
@@ -42,6 +108,7 @@ export async function readWeeklyEmailPreference(
     consented_at?: string | null
     optin_requested_at?: string | null
     confirmed_email_hash?: string | null
+    unsubscribed_at?: string | null
   } | null
   return {
     weekly: row?.weekly_digest === true,
@@ -49,6 +116,7 @@ export async function readWeeklyEmailPreference(
     consentedAt: row?.consented_at ?? null,
     optinRequestedAt: row?.optin_requested_at ?? null,
     confirmedEmailHash: row?.confirmed_email_hash ?? null,
+    unsubscribedAt: row?.unsubscribed_at ?? null,
   }
 }
 

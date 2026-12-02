@@ -26,7 +26,7 @@ import { getUserCalendar } from '@/lib/calendar/data'
 import { dayHeading, describeEvent, eventTitle, laterHeading, sectionize, type CalendarT } from '@/lib/calendar/format'
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import { weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
-import { readWeeklyEmailPreference } from '@/lib/email/preferences'
+import { emailPromoFor, emailPromoNeedsEvent, readLastConsentEvent, readWeeklyEmailPreference } from '@/lib/email/preferences'
 import { markWeeklyReturn, weeklyPeriodFromCampaign } from '@/lib/email/digest'
 
 const log = createLogger('calendar/page')
@@ -84,6 +84,10 @@ export default async function CalendarPage({ params, searchParams }: Props) {
       : Promise.resolve(null),
   ])
   const tc = t as unknown as CalendarT
+  // Fase 8.5 Cal0c: a quien se dio de baja no se le insiste; con un alta
+  // pendiente, «Revisa tu correo». El registro solo se lee si hace falta.
+  const lastConsent = emailPromoNeedsEvent(emailPref) ? await readLastConsentEvent(supabase, user.id) : null
+  const emailPromo = emailPromoFor(emailPref, lastConsent)
 
   const events = (calendar?.events ?? []).filter((e) => !filter || e.type === filter)
   const sections = calendar ? sectionize(events, calendar.today) : { upcoming: [], later: [], recent: [] }
@@ -202,21 +206,25 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      {/* La promo no tapa un fallo: sin calendario no hay «esto mismo» que ofrecer. */}
-      {emailPref && !emailPref.weekly && calendar && !failedAll ? (
+      {/* La promo no tapa un fallo y no sale con la biblioteca vacía: no habría nada que mandar. */}
+      {emailPromo !== 'hidden' && calendar && calendar.candidates > 0 && !failedAll ? (
         <aside
           aria-labelledby="calendar-email-promo"
           className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-bento bg-surface-default px-5 py-5 sm:px-6"
         >
           <div className="flex flex-col gap-1 min-w-0 max-w-md">
             <h2 id="calendar-email-promo" className="font-display text-lg font-bold text-text-primary">
-              {t('emailPromoTitle')}
+              {emailPromo === 'pending' ? t('emailPendingTitle') : t('emailPromoTitle')}
             </h2>
-            <p className="text-sm text-text-secondary">{t('emailPromoBody')}</p>
+            <p className="text-sm text-text-secondary">
+              {emailPromo === 'pending' ? t('emailPendingBody') : t('emailPromoBody')}
+            </p>
           </div>
-          <KButton asChild variant="tonal" size="lg">
-            <Link href="/settings#email">{t('emailPromoCta')}</Link>
-          </KButton>
+          {emailPromo === 'offer' ? (
+            <KButton asChild variant="tonal" size="lg">
+              <Link href="/settings#email">{t('emailPromoCta')}</Link>
+            </KButton>
+          ) : null}
         </aside>
       ) : null}
 
