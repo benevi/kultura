@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server'
+import { salaCalendarioEnabled } from '@/lib/flags/sala'
+import { SalaCalendarSkeleton } from '@/components/calendar/sala/SalaCalendarSkeleton'
 
 /**
  * Esqueleto del calendario mientras se consultan las fechas (la primera carga
@@ -7,6 +9,8 @@ import { getTranslations } from 'next-intl/server'
  */
 export default async function CalendarLoading() {
   const t = await getTranslations('calendar')
+  // Fase 8.5 Cal1: con `SALA_CALENDARIO` encendida, el esqueleto de «Sala».
+  if (await salaCalendarioEnabled()) return <SalaCalendarSkeleton loadingLabel={t('loading')} />
   return (
     <main className="page-grid [&>*]:max-w-3xl py-8" aria-busy="true">
       <p role="status" className="sr-only">{t('loading')}</p>

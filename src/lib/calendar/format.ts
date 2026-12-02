@@ -71,19 +71,29 @@ export function describeEvent(e: CalendarEvent, t: CalendarT, locale: string): s
 
 /** Cabecera de un día: "Hoy", "Mañana", "jueves, 29 de octubre". */
 export function dayHeading(day: string, today: string, t: CalendarT, locale: string): string {
+  const { relative, date } = dayParts(day, today, t, locale)
+  return relative ?? date
+}
+
+/**
+ * Cabecera de un día en dos partes (fase 8.5 Cal1, «Sala»): «Hoy», «Mañana» o
+ * «Ayer» (`relative`, `null` los demás días) y la fecha entera, siempre
+ * ("lunes, 14 de diciembre"). La página la pinta con «Hoy» destacado y la
+ * fecha al lado; el correo sigue con `dayHeading`.
+ */
+export function dayParts(day: string, today: string, t: CalendarT, locale: string): { relative: string | null; date: string } {
   const diff = daysBetween(today, day)
-  if (diff === 0) return t('today')
-  if (diff === 1) return t('tomorrow')
-  if (diff === -1) return t('yesterday')
+  const relative = diff === 0 ? t('today') : diff === 1 ? t('tomorrow') : diff === -1 ? t('yesterday') : null
   const [y, m, d] = day.split('-').map(Number)
   const sameYear = day.slice(0, 4) === today.slice(0, 4)
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  const date = new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     ...(sameYear ? {} : { year: 'numeric' }),
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)))
+  return { relative, date }
 }
 
 /** Fecha corta para el correo: "lun 21 dic" / "Mon 21 Dec". */

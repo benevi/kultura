@@ -1502,7 +1502,11 @@
     "emailPendingTitle": "Resumen semanal: revisa tu correo",
     "emailPendingBody": "Te hemos enviado un correo con un enlace para confirmarlo (míralo también en el spam). Caduca a los 7 días de enviarlo y, hasta que lo pulses, no recibirás nada.",
     "emailPendingCta": "Reenviar o anular en Ajustes",
-    "source": "Fechas de TMDB, AniList, RAWG y MangaDex. Pueden cambiar."
+    "source": "Fechas de TMDB, AniList, RAWG y MangaDex. Pueden cambiar.",
+    "recentTitle": "Últimos 7 días",
+    "recentShow": "{count, plural, one {Ver la novedad} other {Ver las # novedades}}",
+    "recentHide": "Ocultar las novedades",
+    "sourceLinked": "Fechas de <tmdb>TMDB</tmdb>, AniList, <rawg>RAWG</rawg> y MangaDex. Pueden cambiar."
   },
   "email": {
     "weekly": {

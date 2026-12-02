@@ -47,6 +47,9 @@ const APP_PAGES = [
   `/es/chat/${CONVERSATION_ID}`,
   // Fase 8.5 Cal0a: sin red, ningún proveedor responde → estado «no hemos podido consultar las fechas».
   "/es/calendar",
+  // Fase 8.5 Cal1: en inglés y con filtro (la persona y el estado son los mismos).
+  "/en/calendar",
+  "/es/calendar?type=anime",
   "/es/notifications",
   "/es/settings",
   "/es/suggestions",

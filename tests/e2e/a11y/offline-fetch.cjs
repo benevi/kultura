@@ -5,12 +5,15 @@
  * Sustituye `fetch` del proceso de Node ANTES de que Next lo envuelva:
  * - localhost (el Supabase simulado y la propia app) pasa tal cual;
  * - TMDB responde con los datos fijos de `fixtures.cjs`;
+ * - los proveedores del calendario responden las fechas de los títulos de
+ *   `calendar-fixtures.cjs` (fase 8.5 Cal1);
  * - cualquier otro host (RAWG, AniList, Anthropic…) devuelve 503 al
  *   instante, que la app ya trata como "proveedor caído".
  * Ninguna petición sale a Internet: el job no depende de terceros ni de su
  * latencia, y cada ejecución pinta lo mismo.
  */
 const { tmdbResponse } = require("./fixtures.cjs");
+const { calendarResponse } = require("./calendar-fixtures.cjs");
 
 const realFetch = globalThis.fetch;
 const LOCAL = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -36,6 +39,9 @@ globalThis.fetch = async function offlineFetch(input, init) {
     return realFetch(input, init);
   }
   if (LOCAL.has(url.hostname)) return realFetch(input, init);
+  // Fase 8.5 Cal1: las fechas de los títulos de las personas del calendario.
+  const calendar = calendarResponse(url, init);
+  if (calendar) return json(calendar.status, calendar.body);
   if (url.hostname === "api.themoviedb.org") {
     const body = tmdbResponse(url.pathname);
     return body ? json(200, body) : json(404, { status_code: 34 });

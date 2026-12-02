@@ -1,0 +1,259 @@
+// ============================================================
+// KULTURA — /calendar en «Sala» (fase 8.5 Cal1, SALA_CALENDARIO=1).
+// Orden de las secciones («Últimos 7 días» arriba y plegado), encabezados
+// (h1, h2 por sección, h3 por día en <time>, «Hoy» y «Mañana» destacados),
+// estados con las piezas de «Sala» (sin role=status ni alert: llega pintado
+// del servidor), fuentes enlazadas y el esqueleto de loading.tsx.
+// ============================================================
+
+import { render, screen, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { ReactElement } from 'react'
+import type { CalendarEvent, CalendarResult } from '@/lib/calendar/types'
+
+const h = vi.hoisted(() => ({
+  user: { id: 'u1', email: 'ana@example.com', email_confirmed_at: '2026-12-01T00:00:00Z', app_metadata: {} } as {
+    id: string
+    email: string
+    email_confirmed_at: string | null
+    app_metadata: Record<string, unknown>
+  } | null,
+  calendar: vi.fn(),
+  pref: vi.fn(),
+}))
+
+vi.mock('next-intl/server', () => ({
+  getTranslations: async (ns: string) => {
+    const t = (key: string, values?: Record<string, unknown>) =>
+      `${ns}.${key}${values ? `(${Object.values(values).join(',')})` : ''}`
+    // Las etiquetas del texto enriquecido se pintan con su función, en orden.
+    t.rich = (key: string, tags: Record<string, (chunks: string) => unknown>) => [
+      `${ns}.${key}:`,
+      ...Object.entries(tags).map(([name, fn]) => <span key={name}>{fn(name.toUpperCase()) as ReactElement}</span>),
+    ]
+    return t
+  },
+}))
+vi.mock('next-intl', () => ({
+  useTranslations: (ns: string) => (key: string) => `${ns}.${key}`,
+  useLocale: () => 'es',
+}))
+vi.mock('next/navigation', () => ({ redirect: vi.fn((to: string) => { throw new Error(`redirect:${to}`) }) }))
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: vi.fn() }))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: h.user }, error: null }) } }),
+}))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
+vi.mock('@/lib/calendar/data', () => ({ getUserCalendar: h.calendar }))
+vi.mock('@/lib/email/preferences', async (orig) => ({
+  ...(await orig<typeof import('@/lib/email/preferences')>()),
+  readWeeklyEmailPreference: h.pref,
+  readLastConsentEvent: vi.fn(async () => null),
+}))
+vi.mock('@/lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }) }))
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+vi.mock('@/components/media/PosterImage', () => ({ PosterImage: () => <span data-testid="poster" /> }))
+// Las hojas de «Sala» llegan por next/dynamic: aquí, nada.
+vi.mock('@/components/layout/sala/SalaChromeAssets', () => ({ SalaChromeAssets: () => null }))
+
+import CalendarPage from '@/app/[locale]/(app)/calendar/page'
+import CalendarLoading from '@/app/[locale]/(app)/calendar/loading'
+
+const TODAY = '2026-12-14'
+function ev(over: Partial<CalendarEvent>): CalendarEvent {
+  return {
+    id: `${over.mediaId ?? 'tv_1'}:${over.kind ?? 'episode'}:${over.date}`,
+    mediaId: 'tv_1',
+    type: 'tv',
+    title: 'Serie',
+    poster: null,
+    status: 'in_progress',
+    kind: 'episode',
+    date: TODAY,
+    precision: 'day',
+    season: 1,
+    episode: 2,
+    ...over,
+  }
+}
+const EVENTS: CalendarEvent[] = [
+  ev({ mediaId: 'manga_x', type: 'manga', kind: 'chapter', chapter: '1170', title: 'One Piece', date: '2026-12-09' }),
+  ev({ mediaId: 'tv_2', title: 'Stranger Things', date: '2026-12-13' }),
+  ev({ mediaId: 'tv_3', title: 'Dark', date: '2026-12-13' }),
+  ev({ mediaId: 'tv_1', title: 'The Last of Us', date: TODAY }),
+  ev({ mediaId: 'anime_al-2', type: 'anime', title: 'Frieren', date: '2026-12-15', season: null, episode: 9 }),
+  ev({ mediaId: 'movie_9', type: 'movie', kind: 'theatrical', region: 'ES', title: 'Vengadores', date: '2026-12-18', status: 'pending' }),
+  ev({ mediaId: 'game_8', type: 'game', kind: 'release', title: 'GTA VI', date: '2027-01-01', precision: 'year', status: 'pending' }),
+]
+const RESULT: CalendarResult = { events: EVENTS, candidates: 7, checked: 7, failed: 0, today: TODAY }
+
+async function renderCalendar(query: Record<string, string> = {}) {
+  const page = (await CalendarPage({ params: Promise.resolve({ locale: 'es' }), searchParams: Promise.resolve(query) })) as ReactElement
+  // La página devuelve `<SalaCalendar>`, componente de servidor asíncrono: se resuelve aquí.
+  const Sala = page.type as (props: unknown) => Promise<ReactElement>
+  return render(await Sala(page.props))
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  process.env.SALA_CALENDARIO = '1'
+  h.user = { id: 'u1', email: 'ana@example.com', email_confirmed_at: '2026-12-01T00:00:00Z', app_metadata: {} }
+  h.calendar.mockResolvedValue(RESULT)
+  h.pref.mockResolvedValue(null)
+})
+afterEach(() => {
+  delete process.env.SALA_CALENDARIO
+})
+
+describe('/calendar en «Sala»', () => {
+  it('h1 de «Sala» y las secciones en orden: últimos 7 días, próximos días, más adelante', async () => {
+    const { container } = await renderCalendar()
+    const main = container.querySelector('main[data-sala-calendar]')!
+    expect(main).not.toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('calendar.title')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sala-type-heading')
+    const order = [...main.querySelectorAll('[data-sala-calendar-section]')].map((s) => s.getAttribute('data-sala-calendar-section'))
+    expect(order).toEqual(['recent', 'upcoming', 'later'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((x) => x.textContent)).toEqual([
+      'calendar.recentTitle',
+      'calendar.upcoming',
+      'calendar.later',
+    ])
+    for (const h2 of screen.getAllByRole('heading', { level: 2 })) expect(h2).toHaveClass('sala-type-data')
+  })
+
+  it('«Últimos 7 días» llega plegado, con el número de fechas en el resumen', async () => {
+    await renderCalendar()
+    const recent = screen.getByRole('region', { name: 'calendar.recentTitle' })
+    const details = recent.querySelector('details')!
+    expect(details).not.toBeNull()
+    expect(details.open).toBe(false)
+    const summary = details.querySelector('summary')!
+    expect(summary).toHaveTextContent('calendar.recentShow(3)')
+    // Lo de dentro existe (sin JS que lo pida después): un h3 por día, de lo más reciente a lo más antiguo.
+    expect(within(details).getAllByRole('heading', { level: 3, hidden: true }).map((x) => x.querySelector('time')?.getAttribute('dateTime'))).toEqual([
+      '2026-12-13',
+      '2026-12-09',
+    ])
+    expect(within(details).getByText('One Piece')).toBeInTheDocument()
+  })
+
+  it('días en <time>, con «Hoy» y «Mañana» destacados y la fecha entera al lado', async () => {
+    await renderCalendar()
+    const upcoming = screen.getByRole('region', { name: 'calendar.upcoming' })
+    const days = within(upcoming).getAllByRole('heading', { level: 3 })
+    expect(days.map((d) => d.textContent)).toEqual([
+      'calendar.today, lunes, 14 de diciembre',
+      'calendar.tomorrow, martes, 15 de diciembre',
+      'viernes, 18 de diciembre',
+    ])
+    expect(days.map((d) => d.querySelector('time')?.getAttribute('dateTime'))).toEqual(['2026-12-14', '2026-12-15', '2026-12-18'])
+    expect(days.map((d) => d.getAttribute('data-sala-calendar-day'))).toEqual(['soon', 'soon', null])
+    expect(within(days[0]).getByText('calendar.today')).toHaveClass('bg-sala-ink', 'text-sala-background')
+    // «Ayer» no se destaca: lo destacado es lo que llega.
+    const recent = screen.getByRole('region', { name: 'calendar.recentTitle' })
+    const yesterday = within(recent).getAllByRole('heading', { level: 3, hidden: true })[0]
+    expect(yesterday).toHaveTextContent('calendar.yesterday, domingo, 13 de diciembre')
+    expect(yesterday).not.toHaveAttribute('data-sala-calendar-day')
+    // Más adelante, sin día: sin <time>.
+    const later = screen.getByRole('region', { name: 'calendar.later' })
+    expect(within(later).getByRole('heading', { level: 3 })).toHaveTextContent('calendar.inYear(2027)')
+  })
+
+  it('sin «Últimos 7 días» si no hay nada en la última semana', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, events: EVENTS.filter((e) => e.date === null || e.date >= TODAY) })
+    const { container } = await renderCalendar()
+    expect(container.querySelector('details')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((x) => x.textContent)).toEqual(['calendar.upcoming', 'calendar.later'])
+  })
+
+  it('fuentes en 14 px, con TMDB y RAWG enlazados (otra pestaña)', async () => {
+    const { container } = await renderCalendar()
+    const sources = container.querySelector('[data-sala-calendar-sources]')!
+    expect(sources).toHaveClass('sala-type-small', 'text-sala-ink-secondary')
+    expect(within(sources as HTMLElement).getByRole('link', { name: /TMDB/ })).toHaveAttribute('href', 'https://www.themoviedb.org/')
+    expect(within(sources as HTMLElement).getByRole('link', { name: /RAWG/ })).toHaveAttribute('href', 'https://rawg.io/')
+    expect(within(sources as HTMLElement).getByRole('link', { name: /TMDB/ })).toHaveAttribute('target', '_blank')
+  })
+
+  it('parcial: aviso con «Reintentar» (recarga completa) y sin papel de región viva', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, failed: 1, candidates: 60, checked: 40 })
+    const { container } = await renderCalendar({ type: 'movie' })
+    const notice = container.querySelector('[data-sala-notice]')!
+    expect(notice).toHaveAttribute('data-sala-notice', 'warning')
+    expect(notice).toHaveTextContent('calendar.partial(1)')
+    expect(notice).toHaveTextContent('calendar.truncated(40,60)')
+    expect(within(notice as HTMLElement).getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar?type=movie')
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('solo recortado: aviso de información, sin «Reintentar»', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, candidates: 60, checked: 40 })
+    const { container } = await renderCalendar()
+    expect(container.querySelector('[data-sala-notice]')).toHaveAttribute('data-sala-notice', 'info')
+    expect(screen.queryByRole('link', { name: 'calendar.retry' })).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('error al cargar: bloque de error con h2 y «Reintentar», sin filtro, fuentes ni promo', async () => {
+    h.calendar.mockRejectedValue(new Error('user_media'))
+    const { container } = await renderCalendar()
+    expect(container.querySelector('[data-sala-block-state]')).toHaveAttribute('data-sala-block-state', 'error')
+    expect(screen.getByRole('heading', { level: 2, name: 'calendar.loadErrorTitle' })).toBeInTheDocument()
+    expect(screen.getByText('calendar.retryLater')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar')
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(container.querySelector('[data-sala-calendar-sources]')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('ningún título consultado: error, no «nada a la vista»', async () => {
+    h.calendar.mockResolvedValue({ events: [], candidates: 2, checked: 2, failed: 2, today: TODAY })
+    const { container } = await renderCalendar({ type: 'game' })
+    expect(container.querySelector('[data-sala-block-state]')).toHaveAttribute('data-sala-block-state', 'error')
+    expect(screen.getByRole('heading', { level: 2, name: 'calendar.failedAllTitle' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar?type=game')
+    expect(screen.queryByText('calendar.emptyTitle')).toBeNull()
+    expect(container.querySelector('[data-sala-notice]')).toBeNull()
+  })
+
+  it('biblioteca vacía y «nada a la vista»: bloques neutros con su enlace', async () => {
+    h.calendar.mockResolvedValue({ events: [], candidates: 0, checked: 0, failed: 0, today: TODAY })
+    const empty = await renderCalendar()
+    expect(empty.container.querySelector('[data-sala-block-state]')).toHaveAttribute('data-sala-block-state', 'neutral')
+    expect(screen.getByRole('link', { name: 'calendar.emptyLibraryCta' })).toHaveAttribute('href', '/discover')
+    expect(empty.container.querySelector('[data-sala-calendar-sources]')).toBeNull()
+    empty.unmount()
+
+    h.calendar.mockResolvedValue({ events: [], candidates: 3, checked: 3, failed: 1, today: TODAY })
+    await renderCalendar()
+    expect(screen.getByRole('heading', { level: 2, name: 'calendar.emptyTitle' })).toBeInTheDocument()
+    expect(screen.getByText('calendar.emptyBodyPartial(90)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'calendar.libraryCta' })).toHaveAttribute('href', '/library')
+  })
+})
+
+describe('esqueleto de «Sala» (loading.tsx)', () => {
+  it('rótulo, filtro, un día y cuatro filas; la carga se anuncia una vez', async () => {
+    const { container } = render((await CalendarLoading()) as ReactElement)
+    const main = container.querySelector('main[data-sala-calendar-skeleton]')!
+    expect(main).not.toHaveAttribute('aria-busy')
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status')).toHaveTextContent('calendar.loading')
+    expect(main.querySelectorAll('[data-sala-card-skeleton="row"]')).toHaveLength(4)
+  })
+
+  it('con SALA_CALENDARIO=0, el de hoy', async () => {
+    process.env.SALA_CALENDARIO = '0'
+    const { container } = render((await CalendarLoading()) as ReactElement)
+    expect(container.querySelector('[data-sala-calendar-skeleton]')).toBeNull()
+  })
+})

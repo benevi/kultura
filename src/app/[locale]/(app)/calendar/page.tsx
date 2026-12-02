@@ -17,23 +17,28 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { Link } from '@/i18n/navigation'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { IconCalendar } from '@/components/icons'
-import { PosterFrame } from '@/components/media/PosterFrame'
 import { KButton } from '@/components/ui/KButton'
 import { cn } from '@/lib/utils/index'
 import { isDemoUser } from '@/lib/demo'
 import { createLogger } from '@/lib/logger'
 import { getUserCalendar } from '@/lib/calendar/data'
 import { dayHeading, describeEvent, eventTitle, laterHeading, sectionize, type CalendarT } from '@/lib/calendar/format'
-import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
+import { CALENDAR_DAYS_AHEAD, type CalendarResult } from '@/lib/calendar/types'
 import { weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
 import { emailPromoFor, emailPromoNeedsEvent, readLastConsentEvent, readWeeklyEmailPreference } from '@/lib/email/preferences'
 import { markWeeklyReturn, weeklyPeriodFromCampaign } from '@/lib/email/digest'
+import { salaCalendarioEnabled } from '@/lib/flags/sala'
+import {
+  CalendarEmailPromo,
+  CalendarFilterNav,
+  EventRow,
+  FILTER_TYPES,
+  FOCUS,
+  type FilterType,
+} from '@/components/calendar/CalendarParts'
+import { SalaCalendar } from '@/components/calendar/sala/SalaCalendar'
 
 const log = createLogger('calendar/page')
-
-/** Formatos con fechas en el calendario, en el orden del filtro. */
-const FILTER_TYPES = ['tv', 'anime', 'movie', 'game', 'manga'] as const
-type FilterType = (typeof FILTER_TYPES)[number]
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -48,9 +53,6 @@ export async function generateMetadata(): Promise<Metadata> {
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
-
-const FOCUS =
-  'focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring'
 
 export default async function CalendarPage({ params, searchParams }: Props) {
   const { locale: rawLocale } = await params
@@ -72,7 +74,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   const filter: FilterType | null = FILTER_TYPES.includes(rawType as FilterType) ? (rawType as FilterType) : null
 
   const config = weeklyEmailConfig()
-  const [t, tType, calendar, emailPref] = await Promise.all([
+  const [t, tType, calendar, emailPref, sala] = await Promise.all([
     getTranslations('calendar'),
     getTranslations('discoverFilters.typeBadge'),
     getUserCalendar(supabase, user.id, locale).catch((err): CalendarResult | null => {
@@ -82,6 +84,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
     !isDemoUser(user) && weeklyEmailAllowedFor(config, user)
       ? readWeeklyEmailPreference(supabase, user.id)
       : Promise.resolve(null),
+    salaCalendarioEnabled(),
   ])
   const tc = t as unknown as CalendarT
 
@@ -103,37 +106,28 @@ export default async function CalendarPage({ params, searchParams }: Props) {
     promoPlace && emailPromoNeedsEvent(emailPref) ? await readLastConsentEvent(supabase, user.id) : null
   const emailPromo = promoPlace ? emailPromoFor(emailPref, lastConsent) : 'hidden'
 
+  // Fase 8.5 Cal1: con `SALA_CALENDARIO` encendida, el Calendario en «Sala».
+  // Los mismos datos y los mismos estados; cambian el orden y la forma.
+  if (sala) {
+    return (
+      <SalaCalendar
+        locale={locale}
+        calendar={calendar}
+        sections={sections}
+        filter={filter}
+        failedAll={failedAll}
+        retryHref={retryHref}
+        emailPromo={emailPromo}
+      />
+    )
+  }
+
   return (
     <main className="page-grid [&>*]:max-w-3xl py-8">
       <PageHeading icon={IconCalendar}>{t('title')}</PageHeading>
       <p className="-mt-4 mb-6 text-sm text-text-secondary max-w-prose">{t('intro')}</p>
 
-      {calendar && calendar.candidates > 0 && !failedAll ? (
-        <nav aria-label={t('filterLabel')} className="mb-6 -mx-4 px-4 overflow-x-auto">
-          <ul className="flex gap-2 w-max">
-            {[null, ...FILTER_TYPES].map((type) => {
-              const active = type === filter
-              return (
-                <li key={type ?? 'all'}>
-                  <Link
-                    href={type ? `/calendar?type=${type}` : '/calendar'}
-                    aria-current={active ? 'true' : undefined}
-                    className={cn(
-                      'inline-flex items-center min-h-11 px-4 rounded-pill text-sm font-body font-semibold whitespace-nowrap transition-colors',
-                      FOCUS,
-                      active
-                        ? 'bg-accent-positive text-on-accent-positive'
-                        : 'bg-surface-elevated text-text-secondary hover:text-text-primary'
-                    )}
-                  >
-                    {type ? tType(type) : t('filterAll')}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-      ) : null}
+      {calendar && calendar.candidates > 0 && !failedAll ? <CalendarFilterNav filter={filter} t={tc} tType={tType as unknown as CalendarT} /> : null}
 
       {/* Sin `role="status"`: llega pintado del servidor y no se anunciaría. */}
       {calendar && !failedAll && (calendar.failed > 0 || calendar.checked < calendar.candidates) ? (
@@ -209,31 +203,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      {emailPromo !== 'hidden' ? (
-        <aside
-          aria-labelledby="calendar-email-promo"
-          className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-bento bg-surface-default px-5 py-5 sm:px-6"
-        >
-          <div className="flex flex-col gap-1 min-w-0 max-w-md">
-            <h2 id="calendar-email-promo" className="font-display text-lg font-bold text-text-primary">
-              {emailPromo === 'pending' ? t('emailPendingTitle') : t('emailPromoTitle')}
-            </h2>
-            <p className="text-sm text-text-secondary">
-              {emailPromo === 'pending' ? t('emailPendingBody') : t('emailPromoBody')}
-            </p>
-          </div>
-          {emailPromo === 'offer' ? (
-            <KButton asChild variant="tonal" size="lg">
-              <Link href="/settings#email">{t('emailPromoCta')}</Link>
-            </KButton>
-          ) : (
-            // Pendiente: sin llamada a la acción, pero con salida (reenviar o anular).
-            <Link href="/settings#email" className={cn('text-sm font-semibold text-text-primary underline rounded-lg', FOCUS)}>
-              {t('emailPendingCta')}
-            </Link>
-          )}
-        </aside>
-      ) : null}
+      {emailPromo !== 'hidden' ? <CalendarEmailPromo promo={emailPromo} t={tc} /> : null}
 
       {calendar && calendar.candidates > 0 ? <p className="mt-8 text-xs text-text-tertiary">{t('source')}</p> : null}
     </main>
@@ -259,42 +229,6 @@ function DayGroup({ heading, dateTime, children }: { heading: string; dateTime?:
       </h3>
       <ul className="flex flex-col gap-3">{children}</ul>
     </div>
-  )
-}
-
-function EventRow({ event, title, what, typeLabel }: { event: CalendarEvent; title: string; what: string; typeLabel: string }) {
-  const i = event.mediaId.indexOf('_')
-  const href = `/media/${event.mediaId.slice(0, i)}/${encodeURIComponent(event.mediaId.slice(i + 1))}`
-  // En la lista de enlaces del lector, «Sin título» (o dos obras con el mismo
-  // nombre) se distinguen por lo que pasa: «Sin título, Episodio 9».
-  const whatId = `cal-what-${event.id.replace(/[^\w:-]/g, '-')}`
-  return (
-    <li className="flex gap-4 rounded-bento bg-surface-default p-3">
-      {/* Portada de tamaño fijo con el gradiente siempre detrás (CLS 0). */}
-      <PosterFrame
-        seed={event.mediaId}
-        title={title}
-        poster={event.poster}
-        sizes="48px"
-        radius="sm"
-        initials={false}
-        zoom={false}
-        className="h-[72px] w-12 shrink-0"
-      />
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-        <Link
-          href={href}
-          aria-describedby={whatId}
-          className={cn('font-body font-semibold text-text-primary hover:underline rounded-lg self-start', FOCUS)}
-        >
-          {title}
-        </Link>
-        <p id={whatId} className="text-sm text-text-secondary">
-          {what}
-        </p>
-        <p className="text-xs text-text-tertiary">{typeLabel}</p>
-      </div>
-    </li>
   )
 }
 

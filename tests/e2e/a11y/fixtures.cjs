@@ -8,6 +8,8 @@
  * Así cada ejecución pinta exactamente lo mismo y no hay flakes de red.
  */
 
+const { calendarTables } = require("./calendar-fixtures.cjs");
+
 const USER_ID = "00000000-0000-4000-8000-000000000001";
 const FRIEND_ID = "00000000-0000-4000-8000-000000000002";
 const LIST_ID = "00000000-0000-4000-8000-0000000000a1";
@@ -638,6 +640,14 @@ const tables = {
     },
   ],
 };
+
+// Fase 8.5 Cal1: las personas del calendario, con su biblioteca (`calendar-fixtures.cjs`).
+{
+  const cal = calendarTables();
+  tables.users.push(...cal.users);
+  tables.user_media.push(...cal.user_media);
+  tables.media.push(...cal.media);
+}
 
 module.exports = {
   USER_ID,
