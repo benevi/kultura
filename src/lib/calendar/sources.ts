@@ -387,7 +387,9 @@ export function planFor(c: CalendarCandidate): SourcePlan | null {
       if (isAniListId(id)) return { source: 'anilist', id: fromAniListRef(id), by: 'id', mediaType: 'ANIME' }
       return NUMERIC.test(id) ? { source: 'anilist', id: Number(id), by: 'mal', mediaType: 'ANIME' } : null
     case 'manga':
-      if (isMangaDexId(id)) return { source: 'mangadex', id }
+      // MangaDex solo da capítulos sueltos, y esos solo de lo que estás leyendo
+      // (Cal0b): un pendiente con id de MangaDex no gasta petición.
+      if (isMangaDexId(id)) return c.status === 'in_progress' ? { source: 'mangadex', id } : null
       if (isAniListId(id)) return { source: 'anilist', id: fromAniListRef(id), by: 'id', mediaType: 'MANGA' }
       return NUMERIC.test(id) ? { source: 'anilist', id: Number(id), by: 'mal', mediaType: 'MANGA' } : null
     default:

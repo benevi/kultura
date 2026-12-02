@@ -133,7 +133,10 @@ describe('/calendar', () => {
   it('Cal0b: sin título en el catálogo, el enlace dice «Sin título» (no el id)', async () => {
     h.calendar.mockResolvedValue({ ...RESULT, events: [ev({ mediaId: 'anime_12345', type: 'anime', title: '' })] })
     await renderCalendar()
-    expect(screen.getByRole('link', { name: 'calendar.untitled' })).toHaveAttribute('href', '/media/anime/12345')
+    const link = screen.getByRole('link', { name: 'calendar.untitled' })
+    expect(link).toHaveAttribute('href', '/media/anime/12345')
+    // En la lista de enlaces del lector se distingue por lo que pasa.
+    expect(link).toHaveAccessibleDescription('calendar.episodeOnly(2)')
     expect(screen.queryByText(/anime_12345/)).not.toBeInTheDocument()
   })
 

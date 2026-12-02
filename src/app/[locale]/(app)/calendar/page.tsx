@@ -250,6 +250,9 @@ function DayGroup({ heading, dateTime, children }: { heading: string; dateTime?:
 function EventRow({ event, title, what, typeLabel }: { event: CalendarEvent; title: string; what: string; typeLabel: string }) {
   const i = event.mediaId.indexOf('_')
   const href = `/media/${event.mediaId.slice(0, i)}/${encodeURIComponent(event.mediaId.slice(i + 1))}`
+  // En la lista de enlaces del lector, «Sin título» (o dos obras con el mismo
+  // nombre) se distinguen por lo que pasa: «Sin título, Episodio 9».
+  const whatId = `cal-what-${event.id.replace(/[^\w:-]/g, '-')}`
   return (
     <li className="flex gap-4 rounded-bento bg-surface-default p-3">
       {/* Portada de tamaño fijo con el gradiente siempre detrás (CLS 0). */}
@@ -264,10 +267,16 @@ function EventRow({ event, title, what, typeLabel }: { event: CalendarEvent; tit
         className="h-[72px] w-12 shrink-0"
       />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-        <Link href={href} className={cn('font-body font-semibold text-text-primary hover:underline rounded-lg self-start', FOCUS)}>
+        <Link
+          href={href}
+          aria-describedby={whatId}
+          className={cn('font-body font-semibold text-text-primary hover:underline rounded-lg self-start', FOCUS)}
+        >
           {title}
         </Link>
-        <p className="text-sm text-text-secondary">{what}</p>
+        <p id={whatId} className="text-sm text-text-secondary">
+          {what}
+        </p>
         <p className="text-xs text-text-tertiary">{typeLabel}</p>
       </div>
     </li>

@@ -115,6 +115,11 @@ describe('cabeceras y secciones', () => {
     expect(s.recent.map((g) => g.day)).toEqual(['2026-12-12', '2026-12-07'])
     expect(s.later.map((g) => g.events[0].id)).toEqual(['h', 'g', 'f'])
   })
+
+  it('Cal0b: a igual día y hora, los «Sin título» al final', () => {
+    const sorted = [ev({ id: 'x', title: '' }), ev({ id: 'z', title: 'Zeta' }), ev({ id: 'a', title: 'Alfa' })].sort(compareEvents)
+    expect(sorted.map((e) => e.id)).toEqual(['a', 'z', 'x'])
+  })
 })
 
 describe('correo semanal', () => {
