@@ -137,7 +137,7 @@ export async function getUserCalendar(
       if (result.failed > 0) throw new PartialCalendar(result)
       return result
     },
-    ['calendar-v2', userId, fingerprint(candidates), locale, region, today, String(daysAhead)],
+    ['calendar-v3', userId, fingerprint(candidates), locale, region, today, String(daysAhead)],
     { revalidate: CALENDAR_USER_REVALIDATE_SECONDS, tags: [`calendar:${userId}`] }
   )
   try {

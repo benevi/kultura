@@ -43,6 +43,16 @@ export interface CalendarEvent {
   precision: DatePrecision
   /** HH:MM en `CALENDAR_TIME_ZONE` cuando el proveedor da la hora (AniList). */
   time?: string | null
+  /**
+   * El instante (ISO 8601) cuando hay `time` (fase 8.5 Cal2): la página lo
+   * pasa a la hora y el día del navegador. Los calendarios guardados antes no
+   * lo tienen: entonces se queda la hora de Madrid.
+   */
+  at?: string | null
+  /** Idioma del título si no es el de la página y se sabe (fase 8.5 Cal2, K10). */
+  titleLang?: string | null
+  /** Título original en su escritura, con su idioma si se sabe (biblia §3). */
+  originalTitle?: { text: string; lang: string | null } | null
   season?: number | null
   episode?: number | null
   /** Capítulo de manga tal cual lo da MangaDex ("112", "112.5"). */
