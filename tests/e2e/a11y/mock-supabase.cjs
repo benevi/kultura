@@ -90,7 +90,9 @@ function embed(row, parentTable, spec, path = "") {
   // Muchos a uno: una columna del padre apunta al id del embebido.
   let fkCol =
     (spec.hint && (cols.find((c) => spec.hint === c) || cols.find((c) => spec.hint.includes(c)))) ||
-    cols.find((c) => c === `${singular(spec.table)}_id`);
+    cols.find((c) => c === `${singular(spec.table)}_id`) ||
+    // `messages.users(...)`: PostgREST embebe por `sender_id` (fase 8.5 C4).
+    (spec.table === "users" && parentTable === "messages" ? "sender_id" : undefined);
   if (fkCol && row[fkCol] !== undefined && fkCol.endsWith("_id")) {
     const target = related.find((r) => r.id === row[fkCol]);
     return target ? project(target, spec.table, spec.sub, childPath) : null;
@@ -328,6 +330,11 @@ function rest(req, res, url, reqBody) {
     const raw = url.searchParams.get(key);
     if (raw) rows = rows.filter((r) => logic(r, `${key}${raw}`));
   }
+  // `order=col.desc,col2.desc` de primer nivel (fase 8.5 C4: mensajes por
+  // `created_at` e `id`, para el cursor de «Ver anteriores»).
+  for (const raw of url.searchParams.getAll("order")) {
+    if (!raw.includes("(")) rows = sortRows(rows, raw, (r, col) => r[col]);
+  }
   const total = rows.length;
   const limit = Number(url.searchParams.get("limit") || 0);
   const offset = Number(url.searchParams.get("offset") || 0);
@@ -336,8 +343,7 @@ function rest(req, res, url, reqBody) {
   const select = url.searchParams.get("select") || "*";
   let body = rows.map((r) => project(r, name, select));
   // `order=tabla(col).desc`: por una columna de un embebido de primer nivel
-  // (fase 8.5 C1, conversaciones por su último mensaje). El resto de `order`
-  // se sigue ignorando.
+  // (fase 8.5 C1, conversaciones por su último mensaje).
   const byEmbed = (url.searchParams.get("order") || "").match(/^(\w+)\((\w+)\)\.(asc|desc)/);
   if (byEmbed) body = sortRows(body, `${byEmbed[2]}.${byEmbed[3]}`, (r, col) => r[byEmbed[1]]?.[col]);
 

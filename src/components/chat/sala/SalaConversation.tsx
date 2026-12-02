@@ -3,9 +3,9 @@
 // ============================================================
 // KULTURA — Una conversación en «Sala» (fase 8.5 C3, bandera SALA_CHAT)
 //
-// El armazón: la cabecera de «Sala» (`SalaConversationHeader`) y, debajo, los
-// mensajes y el campo de escribir de hoy (los mismos ganchos y piezas que
-// `ConversationClient`), hasta C4 y C5.
+// El armazón: la cabecera de «Sala» (`SalaConversationHeader`), los mensajes
+// de «Sala» (`SalaMessageList`, C4) y el campo de escribir de hoy (los mismos
+// ganchos que `ConversationClient`), hasta C5.
 //
 // - A pantalla completa: el alto es la pantalla menos la cabecera fija
 //   (`--app-header-h`) y, en el móvil, la barra inferior. Sin el pie del
@@ -19,18 +19,20 @@ import '@/styles/sala/tokens.css'
 import '@/styles/sala/fonts.css'
 import '@/styles/sala/chat.css'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useUnreadChat } from '@/components/layout/UnreadChatProvider'
 import { PushOffer } from '@/components/push/PushOffer'
-import { LoadState } from '@/app/[locale]/(app)/chat/[id]/_components/LoadState'
-import { MessageList } from '@/app/[locale]/(app)/chat/[id]/_components/MessageList'
+import { SalaButton } from '@/components/sala/SalaButton'
+import { SalaNotice } from '@/components/sala/SalaNotice'
 import { MessageComposer } from '@/app/[locale]/(app)/chat/[id]/_components/MessageComposer'
 import { useScrollToBottom } from '@/app/[locale]/(app)/chat/[id]/_components/useScrollToBottom'
-import { useConversationMessages } from '@/app/[locale]/(app)/chat/[id]/_components/useConversationMessages'
 import { useRealtimeMessages } from '@/app/[locale]/(app)/chat/[id]/_components/useRealtimeMessages'
 import { useSendMessage } from '@/app/[locale]/(app)/chat/[id]/_components/useSendMessage'
 import type { OtherUser } from '@/app/[locale]/(app)/chat/[id]/_components/conversation'
 import { SalaConversationHeader } from './SalaConversationHeader'
+import { SalaMessageList } from './SalaMessageList'
+import { useSalaMessages } from './useSalaMessages'
 
 export interface SalaConversationProps {
   conversationId: string
@@ -48,9 +50,25 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
   const { markConversationRead } = useUnreadChat()
   const { bottomRef, scrollToBottom, isNearBottom } = useScrollToBottom()
 
+  const t = useTranslations('chat')
+  const te = useTranslations('errors')
+  const composerRef = useRef<HTMLDivElement>(null)
+
   // Orden de los efectos: primero la carga, después la suscripción en tiempo real.
-  const { messages, setMessages, loading, loadError, announce, hasMore, loadingOlder, logRef, loadMessages, loadOlder } =
-    useConversationMessages({ conversationId, scrollToBottom, markConversationRead })
+  const {
+    messages,
+    setMessages,
+    loading,
+    loadError,
+    announce,
+    hasMore,
+    loadingOlder,
+    olderError,
+    older,
+    logRef,
+    loadMessages,
+    loadOlder,
+  } = useSalaMessages({ conversationId, scrollToBottom, markConversationRead })
 
   useRealtimeMessages({ conversationId, currentUserId, setMessages, scrollToBottom, isNearBottom, markConversationRead })
 
@@ -74,9 +92,28 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
           onBlocked={() => setCanSend(false)}
         />
 
-        <LoadState loading={loading} loadError={loadError} onRetry={loadMessages} />
+        {loading ? (
+          <p role="status" className="px-4 py-8 text-center sala-type-text text-sala-ink-secondary">
+            {t('loadingMessages')}
+          </p>
+        ) : null}
+        {!loading && loadError ? (
+          <div className="px-4 py-6">
+            <SalaNotice
+              tone="error"
+              live="assertive"
+              action={
+                <SalaButton variant="secondary" onClick={loadMessages}>
+                  {te('tryAgain')}
+                </SalaButton>
+              }
+            >
+              {t('sala.messagesError')}
+            </SalaNotice>
+          </div>
+        ) : null}
 
-        <MessageList
+        <SalaMessageList
           conversationId={conversationId}
           currentUserId={currentUserId}
           otherUsername={otherUser ? otherUser.username : null}
@@ -86,15 +123,20 @@ export function SalaConversation({ conversationId, otherUser, currentUserId, can
           announce={announce}
           hasMore={hasMore}
           loadingOlder={loadingOlder}
-          onLoadOlder={loadOlder}
+          olderError={olderError}
+          older={older}
+          onLoadOlder={() => void loadOlder()}
           onDeleted={removeMessage}
+          composerRef={composerRef}
           logRef={logRef}
           bottomRef={bottomRef}
         />
 
         <PushOffer placement="inline" />
 
-        <MessageComposer canSend={canSend} text={text} onTextChange={setText} sending={sending} onSubmit={handleSend} />
+        <div ref={composerRef}>
+          <MessageComposer canSend={canSend} text={text} onTextChange={setText} sending={sending} onSubmit={handleSend} />
+        </div>
       </div>
     </main>
   )

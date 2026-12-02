@@ -48,8 +48,11 @@ export function openConversation(targetUserId: string): Promise<{ conversationId
   return apiFetch('/api/chat', { method: 'POST', json: { targetUserId } })
 }
 
-export function fetchMessages(conversationId: string, before?: string): Promise<MessagesPage> {
-  const qs = before ? `?before=${encodeURIComponent(before)}` : ''
+export function fetchMessages(conversationId: string, before?: string, beforeId?: string): Promise<MessagesPage> {
+  const params = new URLSearchParams()
+  if (before) params.set('before', before)
+  if (before && beforeId) params.set('beforeId', beforeId)
+  const qs = params.toString() ? `?${params.toString()}` : ''
   return apiFetch(`${conv(conversationId)}${qs}`)
 }
 

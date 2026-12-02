@@ -12,6 +12,9 @@ export default defineConfig(({ mode }) => {
       // Los ficheros comparten usuarios (test-user-a/b) y filas (la amistad
       // A↔B): en paralelo se pisan unos a otros. En serie.
       fileParallelism: false,
+      // Cada test hace varias llamadas seguidas a `kultura-test` por la red; con
+      // la red lenta pasan de los 5 s por defecto (docs/tests-intermitentes.md).
+      testTimeout: 30_000,
       include: ["tests/integration/**/*.{test,spec}.{ts,tsx}"],
       setupFiles: ["./tests/setup.ts"],
       env,

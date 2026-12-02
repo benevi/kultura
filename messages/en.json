@@ -1230,7 +1230,19 @@
       "leaveBody": "It will no longer appear in your Messages. If @{username} leaves too, it's deleted.",
       "leaveBodyLeft": "It will no longer appear in your Messages and it's deleted.",
       "leaving": "Leaving the conversation…",
-      "leaveError": "We couldn't leave the conversation. Try again."
+      "leaveError": "We couldn't leave the conversation. Try again.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "deleteMine": "Delete your message from {time}",
+      "reportContext": "@{username}, {time}",
+      "deleteTitle": "Delete your message?",
+      "deleting": "Deleting the message…",
+      "messageDeleted": "Message deleted.",
+      "olderLoaded": "{count, plural, =0 {No earlier messages} one {# earlier message} other {# earlier messages}}",
+      "olderError": "We couldn't load the earlier messages. Try again.",
+      "emptyConversation": "You haven't written to each other yet. Say hi to @{username}.",
+      "emptyConversationLeft": "No messages yet.",
+      "messagesError": "We couldn't load the messages. Try again."
     }
   },
   "settings": {
