@@ -64,4 +64,21 @@ describe('NotificationsBell', () => {
     rerender(<NotificationsBell unreadCount={0} />)
     expect(screen.getByRole('link')).not.toHaveAttribute('aria-current')
   })
+
+  // Fase 8.5 Av0a: el número viene del layout, que no se repinta al navegar.
+  // En Avisos todo queda leído: la campana no cuenta nada ahí.
+  it('en /notifications no cuenta: ni número ni «sin leer» en el nombre', () => {
+    mockPathname.value = '/notifications'
+    render(<NotificationsBell unreadCount={3} />)
+    expect(screen.getByRole('link', { name: 'Notificaciones' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByText('3')).toBeNull()
+  })
+
+  it('fuera de Avisos vuelve a contar lo que diga el layout', () => {
+    mockPathname.value = '/notifications'
+    const { rerender } = render(<NotificationsBell unreadCount={3} />)
+    mockPathname.value = '/home'
+    rerender(<NotificationsBell unreadCount={3} />)
+    expect(screen.getByRole('link', { name: 'Notificaciones, 3 sin leer' })).toBeInTheDocument()
+  })
 })

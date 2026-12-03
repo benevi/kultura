@@ -116,6 +116,12 @@ export async function getGroupInviteState(
   }
 }
 
+/**
+ * Avisos sin leer de la campana. Cuenta lo mismo que enseña la lista: una
+ * invitación a grupo de alguien con quien hay un bloqueo no sale en Avisos
+ * (G0d), así que tampoco cuenta (fase 8.5 Av0a). La consulta de más solo se
+ * hace si hay algo sin leer. Ante un error, 0: la campana no inventa avisos.
+ */
 export async function getUnreadCount(userId: string): Promise<number> {
   const supabase = await createClient()
 
@@ -125,28 +131,45 @@ export async function getUnreadCount(userId: string): Promise<number> {
     .eq('user_id', userId)
     .is('read_at', null)
 
-  if (error) return 0
+  if (error || !count) return 0
 
-  return count ?? 0
+  const { data: invites, error: invitesError } = await supabase
+    .from('notifications')
+    .select('payload')
+    .eq('user_id', userId)
+    .eq('type', 'group_invite')
+    .is('read_at', null)
+  if (invitesError) return count
+
+  const inviterOf = (r: { payload: Record<string, unknown> | null }) => {
+    const id = r.payload?.fromUserId
+    return typeof id === 'string' ? id : null
+  }
+  const rows = (invites ?? []) as { payload: Record<string, unknown> | null }[]
+  const inviters = rows.map(inviterOf).filter((v): v is string => v !== null)
+  if (inviters.length === 0) return count
+
+  const blocked = await blockedAmong(supabase, userId, inviters)
+  if (blocked.size === 0) return count
+  const hidden = rows.filter((r) => {
+    const id = inviterOf(r)
+    return id !== null && blocked.has(id)
+  }).length
+  return Math.max(0, count - hidden)
 }
 
+/**
+ * Marca como leído todo lo pendiente. No lanza: un fallo se registra y los
+ * avisos siguen sin leer hasta la próxima visita.
+ */
 export async function markAllRead(userId: string): Promise<void> {
   const supabase = await createClient()
 
-  await supabase
+  const { error } = await supabase
     .from('notifications')
     .update({ read_at: new Date().toISOString() })
     .eq('user_id', userId)
     .is('read_at', null)
-}
 
-export async function markOneRead(notificationId: string, userId: string): Promise<void> {
-  const supabase = await createClient()
-
-  await supabase
-    .from('notifications')
-    .update({ read_at: new Date().toISOString() })
-    .eq('id', notificationId)
-    .eq('user_id', userId)
-    .is('read_at', null)
+  if (error) log.error('markAllRead failed', { code: error.code })
 }

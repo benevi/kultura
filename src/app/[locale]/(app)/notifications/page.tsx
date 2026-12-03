@@ -45,9 +45,10 @@ export default async function NotificationsPage() {
     fetchError = true
   }
 
-  if (!fetchError) {
-    markAllRead(user.id).catch((err) => log.error('markAllRead failed', { err }))
-  }
+  // Av0a: se espera a que quede marcado. La lista pide después un `refresh`
+  // para que la campana del layout (que no se vuelve a pintar al navegar)
+  // cuente ya lo leído; sin esperar, ese `refresh` aún vería los avisos.
+  if (!fetchError) await markAllRead(user.id)
 
   return (
     <main className="page-grid [&>*]:max-w-2xl py-8">

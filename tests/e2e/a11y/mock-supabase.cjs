@@ -21,11 +21,12 @@ const { tables, user, USER_ID, CONVERSATION_LEFT_ID, CONVERSATION_EMPTY_ID } = r
  * Fase 8.5 G0c: salir de un grupo borra la fila de `group_members`. Así se ve
  * que /groups pinta la lista nueva tras salir. G6: también tienen efecto
  * editar (`PATCH groups`), borrar el grupo (`DELETE groups`) y quitar un veto
- * (`DELETE group_bans`). Son las únicas escrituras con efecto. `POST
+ * (`DELETE group_bans`). Av0a: marcar avisos como leídos (`PATCH
+ * notifications`), para ver la campana a cero. Son las únicas escrituras con efecto. `POST
  * /__test/reset` deja esas tablas como al arrancar: los specs que escriben de
  * verdad lo llaman antes y después.
  */
-const WRITABLE = ["group_members", "group_bans", "groups"];
+const WRITABLE = ["group_members", "group_bans", "groups", "notifications"];
 const initial = Object.fromEntries(WRITABLE.map((t) => [t, (tables[t] ?? []).map((r) => ({ ...r }))]));
 const { TOKENS, PEOPLE, session } = require("./session.cjs");
 const { calendarLibraryFails } = require("./calendar-fixtures.cjs");

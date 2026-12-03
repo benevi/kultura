@@ -152,6 +152,7 @@ describe('NotificationsList — group_invite', () => {
 
   it('Aceptar hace PATCH, refresca y lo dice con el foco en el texto', async () => {
     render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    mockRefresh.mockClear() // el de abrir con avisos sin leer (Av0a)
     fireEvent.click(screen.getByText('accept'))
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
@@ -181,6 +182,7 @@ describe('NotificationsList — group_invite', () => {
 
   it('Rechazar hace DELETE, refresca y lo dice', async () => {
     render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    mockRefresh.mockClear() // el de abrir con avisos sin leer (Av0a)
     fireEvent.click(screen.getByText('reject'))
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
@@ -195,6 +197,7 @@ describe('NotificationsList — group_invite', () => {
   it('ya respondida (409): lo anuncia, quita los botones y lleva el foco al aviso', async () => {
     global.fetch = apiError(409, 'conflict', 'invitation_resolved')
     render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    mockRefresh.mockClear() // el de abrir con avisos sin leer (Av0a)
     fireEvent.click(screen.getByText('accept'))
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('inviteResolved')
@@ -206,6 +209,7 @@ describe('NotificationsList — group_invite', () => {
   it('ya no existe (404): lo anuncia', async () => {
     global.fetch = apiError(404, 'not_found', 'Invitation not found')
     render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    mockRefresh.mockClear() // el de abrir con avisos sin leer (Av0a)
     fireEvent.click(screen.getByText('reject'))
     expect(await screen.findByRole('alert')).toHaveTextContent('inviteGone')
   })
@@ -213,6 +217,7 @@ describe('NotificationsList — group_invite', () => {
   it('un fallo que se puede reintentar deja los botones y lo anuncia', async () => {
     global.fetch = apiError(500, 'internal')
     render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    mockRefresh.mockClear() // el de abrir con avisos sin leer (Av0a)
     fireEvent.click(screen.getByText('accept'))
     expect(await screen.findByRole('alert')).toHaveTextContent('inviteActionError')
     expect(screen.getByText('accept').closest('button')).not.toBeDisabled()
@@ -238,6 +243,40 @@ describe('NotificationsList — leída vs no leída (artboard)', () => {
     expect(rows[0].textContent).toContain('unread')
     expect(rows[1].className).toContain('bg-transparent')
     expect(rows[1].textContent).not.toContain('unread')
+  })
+})
+
+// Fase 8.5 Av0a: la campana del layout no se repintaba al abrir Avisos. Con
+// algo sin leer, la lista pide un `refresh` una vez; lo que estaba sin leer
+// sigue marcado aunque el refresco lo traiga ya leído.
+describe('NotificationsList — campana al día (Av0a)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('con avisos sin leer, pide un refresh al abrir y solo uno', () => {
+    const { rerender } = render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+    rerender(
+      <NotificationsList notifications={[groupInvite({ readAt: '2026-06-04T11:00:00Z' })]} groupInvites={PENDING} />
+    )
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin nada sin leer (o sin avisos), no refresca', () => {
+    const { rerender } = render(
+      <NotificationsList notifications={[groupInvite({ readAt: '2026-06-04T11:00:00Z' })]} groupInvites={PENDING} />
+    )
+    rerender(<NotificationsList notifications={[]} />)
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
+  it('lo que estaba sin leer al abrir sigue marcado tras el refresco', () => {
+    const { rerender } = render(<NotificationsList notifications={[groupInvite()]} groupInvites={PENDING} />)
+    rerender(
+      <NotificationsList notifications={[groupInvite({ readAt: '2026-06-04T11:00:00Z' })]} groupInvites={PENDING} />
+    )
+    const row = screen.getByRole('listitem')
+    expect(row.className).toContain('bg-surface-default')
+    expect(row.textContent).toContain('unread')
   })
 })
 
