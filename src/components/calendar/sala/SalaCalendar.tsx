@@ -21,7 +21,10 @@
 //   plural, en líneas y con el elegido marcado.
 // - Avisos por separado (Cal4): el parcial con «Reintentar» y el recortado
 //   diciendo qué se mira y qué queda fuera (K16), con la biblioteca.
-// - La promo del correo en el panel de «Sala» (`SalaCalendarEmailPromo`).
+// - La promo del correo en el panel de «Sala» (`SalaCalendarEmailPromo`);
+//   no sale con un filtro sin fechas (la salida es quitar el filtro).
+// - «Visto» / «Leído» con «Deshacer» en las filas «En curso» de hoy y de la
+//   última semana (Cal5, `CalendarMarkSeen`, lo único de cliente con la hora).
 // Una sola columna también en escritorio.
 // ============================================================
 
@@ -34,13 +37,17 @@ import { SalaLink } from '@/components/sala/SalaLink'
 import { salaButtonClasses } from '@/components/sala/sala-button-classes'
 import { CLASES as LINK_CLASSES, TEXTO_SUELTO } from '@/components/sala/sala-link-classes'
 import type { FilterType } from '@/components/calendar/CalendarParts'
-import { dayParts, laterHeading, sectionize, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
+import { dayParts, describeEvent, eventTitle, laterHeading, sectionize, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
 import { SalaCalendarEvent } from './SalaCalendarEvent'
 import { CalendarZoneNote } from './CalendarLocalTime'
 import { SalaCalendarFilter, calendarFilterFormats } from './SalaCalendarFilter'
 import { SalaCalendarEmailPromo } from './SalaCalendarEmailPromo'
+import { CalendarMarkSeen } from './CalendarMarkSeen'
+import { SalaToastProvider } from '@/components/sala/SalaToast'
+import { alreadyThere, markedProgress, type MarkTarget } from '@/lib/calendar/mark-seen'
+import type { ProgressValue } from '@/lib/library/progress'
 
 export interface SalaCalendarProps {
   locale: 'es' | 'en'
@@ -52,16 +59,31 @@ export interface SalaCalendarProps {
   failedAll: boolean
   retryHref: string
   emailPromo: EmailPromo
+  /** Cal5: por id de evento, lo que marcaría «Visto» / «Leído». */
+  marks?: Map<string, MarkTarget>
+  /** Cal5: el progreso guardado de esos títulos. */
+  saved?: Map<string, ProgressValue | null>
 }
 
 const TMDB_URL = 'https://www.themoviedb.org/'
 const RAWG_URL = 'https://rawg.io/'
 
-export async function SalaCalendar({ locale, calendar, sections, filter, failedAll, retryHref, emailPromo }: SalaCalendarProps) {
-  const [t, tType, tFormat] = await Promise.all([
+export async function SalaCalendar({
+  locale,
+  calendar,
+  sections,
+  filter,
+  failedAll,
+  retryHref,
+  emailPromo,
+  marks = new Map(),
+  saved = new Map(),
+}: SalaCalendarProps) {
+  const [t, tType, tFormat, tMedia] = await Promise.all([
     getTranslations('calendar'),
     getTranslations('discoverFilters.typeBadge'),
     getTranslations('filters'),
+    getTranslations('media_detail'),
   ])
   const tc = t as unknown as CalendarT
   const tt = tType as unknown as CalendarT
@@ -69,16 +91,43 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
   const ok = calendar !== null && calendar.candidates > 0 && !failedAll
   const partial = ok && calendar.failed > 0
   const truncated = ok && calendar.checked < calendar.candidates
+  /** Cal5: el botón de la fila, si lo lleva y el progreso guardado no llega ya ahí. */
+  const markFor = (e: CalendarEvent) => {
+    const target = marks.get(e.id)
+    if (!target) return undefined
+    const before = saved.get(target.mediaId) ?? null
+    if (alreadyThere(target, before)) return undefined
+    const title = eventTitle(e, tc)
+    const what = describeEvent(e, tc, locale, { time: false })
+    const read = target.verb === 'read'
+    return (
+      <CalendarMarkSeen
+        mediaId={target.mediaId}
+        marked={markedProgress(target, before)}
+        before={before}
+        labels={{
+          label: read ? t('markRead') : t('markSeen'),
+          context: `${title}, ${what}`,
+          done: read ? t('markReadDone', { title, what }) : t('markSeenDone', { title, what }),
+          undone: t('markUndone', { title }),
+          failed: t('markFailed', { title }),
+          undo: t('markUndo'),
+        }}
+      />
+    )
+  }
   const items = (events: CalendarEvent[], day: string | null) =>
     events.map((e) => (
       <li key={e.id} className="min-w-0">
-        <SalaCalendarEvent event={e} day={day} t={tc} tType={tt} locale={locale} />
+        <SalaCalendarEvent event={e} day={day} t={tc} tType={tt} locale={locale} action={markFor(e)} />
       </li>
     ))
   const recentCount = sections.recent.reduce((n, g) => n + g.events.length, 0)
   // Los formatos con algo a la vista (los mismos cortes que la página: sin lo
   // de hace más de una semana), sin el filtro aplicado.
   const all = ok ? sectionize(calendar.events, calendar.today) : null
+  // Con un filtro sin fechas, una sola salida: quitar el filtro (sin promo ni otra biblioteca).
+  const filteredEmpty = ok && filter !== null && !hasAny
   const formats = all
     ? calendarFilterFormats(
         [...all.recent, ...all.upcoming, ...all.later].flatMap((g) => g.events.map((e) => e.type)),
@@ -92,173 +141,180 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
     // `<main>` del esqueleto se sustituye y `SkipLink` no vuelve a marcarlo).
     <main id="main" data-sala-calendar="" className="page-grid [&>*]:max-w-3xl py-6 md:py-8 font-sala-text text-sala-ink">
       <SalaChromeAssets />
-      <header className="mb-6">
-        <h1 className="sala-type-heading [overflow-wrap:anywhere]">{t('title')}</h1>
-        <p className="mt-3 max-w-prose text-sala-ink-secondary sala-type-text">{t('intro')}</p>
-        {/* Fuera de la zona de Madrid y con horas: una vez para toda la página (también «Últimos 7 días»). */}
-        {hasTimes ? <CalendarZoneNote template={t('localZoneNote', { zone: '{zone}' })} locale={locale} /> : null}
-      </header>
+      {/* Cal5: los avisos de «Visto» / «Leído» con su «Deshacer». */}
+      <SalaToastProvider
+        labels={{ region: tMedia('salaToastRegion'), dismiss: tMedia('salaToastDismiss'), hint: tMedia('salaToastHint') }}
+      >
+        <header className="mb-6">
+          <h1 className="sala-type-heading [overflow-wrap:anywhere]">{t('title')}</h1>
+          <p className="mt-3 max-w-prose text-sala-ink-secondary sala-type-text">{t('intro')}</p>
+          {/* Fuera de la zona de Madrid y con horas: una vez para toda la página (también «Últimos 7 días»). */}
+          {hasTimes ? <CalendarZoneNote template={t('localZoneNote', { zone: '{zone}' })} locale={locale} /> : null}
+        </header>
 
-      {ok ? (
-        <SalaCalendarFilter
-          formats={formats}
-          filter={filter}
-          label={t('filterLabel')}
-          allLabel={t('filterAll')}
-          tFormat={tFormat as unknown as CalendarT}
-        />
-      ) : null}
+        {ok ? (
+          <SalaCalendarFilter
+            formats={formats}
+            filter={filter}
+            label={t('filterLabel')}
+            allLabel={t('filterAll')}
+            tFormat={tFormat as unknown as CalendarT}
+          />
+        ) : null}
 
-      {partial || truncated ? (
-        <div className="mb-8 flex flex-col gap-4">
-          {partial ? (
-            <SalaNotice
-              tone="warning"
-              live="off"
-              action={
-                // Recarga completa, como el «Reintentar» de hoy (el foco empieza de cero).
-                <a href={retryHref} className={LINK_CLASSES.standalone}>
-                  <span className={TEXTO_SUELTO}>{t('retry')}</span>
-                </a>
-              }
-            >
-              <p>{t('partial', { failed: calendar.failed })}</p>
-            </SalaNotice>
-          ) : null}
-          {truncated ? (
-            // Qué se mira y qué puede quedar fuera (K16), con la biblioteca.
-            <SalaNotice
-              tone="info"
-              live="off"
-              action={
+        {partial || truncated ? (
+          <div className="mb-8 flex flex-col gap-4">
+            {partial ? (
+              <SalaNotice
+                tone="warning"
+                live="off"
+                action={
+                  // Recarga completa, como el «Reintentar» de hoy (el foco empieza de cero).
+                  <a href={retryHref} className={LINK_CLASSES.standalone}>
+                    <span className={TEXTO_SUELTO}>{t('retry')}</span>
+                  </a>
+                }
+              >
+                <p>{t('partial', { failed: calendar.failed })}</p>
+              </SalaNotice>
+            ) : null}
+            {truncated ? (
+              // Qué se mira y qué puede quedar fuera (K16), con la biblioteca.
+              <SalaNotice
+                tone="info"
+                live="off"
+                action={
+                  filteredEmpty ? undefined : (
+                    <SalaLink variant="standalone" href="/library">
+                      {t('libraryCta')}
+                    </SalaLink>
+                  )
+                }
+              >
+                <p>{t('truncatedChecked', { checked: calendar.checked, candidates: calendar.candidates })}</p>
+              </SalaNotice>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!calendar || failedAll ? (
+          <SalaBlockState
+            tone="error"
+            title={!calendar ? t('loadErrorTitle') : t('failedAllTitle')}
+            description={t('retryLater')}
+            action={
+              <a href={retryHref} className={salaButtonClasses('primary')}>
+                {t('retry')}
+              </a>
+            }
+          />
+        ) : calendar.candidates === 0 ? (
+          <SalaBlockState
+            title={t('emptyLibraryTitle')}
+            description={t('emptyLibraryBody')}
+            action={
+              <Link href="/discover" className={salaButtonClasses('primary')}>
+                {t('emptyLibraryCta')}
+              </Link>
+            }
+          />
+        ) : !hasAny ? (
+          <SalaBlockState
+            title={t('emptyTitle')}
+            description={
+              filter
+                ? t('emptyFilterType', { type: filter, days: CALENDAR_DAYS_AHEAD })
+                : calendar.failed > 0
+                  ? t('emptyBodyPartial', { days: CALENDAR_DAYS_AHEAD })
+                  : t('emptyBody', { days: CALENDAR_DAYS_AHEAD })
+            }
+            action={
+              filter ? (
+                // Con un formato elegido y nada de él: la salida es quitar el filtro.
+                <Link href="/calendar" className={salaButtonClasses('primary')}>
+                  {t('filterShowAll')}
+                </Link>
+              ) : (
+                <Link href="/library" className={salaButtonClasses('primary')}>
+                  {t('libraryCta')}
+                </Link>
+              )
+            }
+            secondary={
+              filter ? (
                 <SalaLink variant="standalone" href="/library">
                   {t('libraryCta')}
                 </SalaLink>
-              }
-            >
-              <p>{t('truncatedChecked', { checked: calendar.checked, candidates: calendar.candidates })}</p>
-            </SalaNotice>
-          ) : null}
-        </div>
-      ) : null}
+              ) : undefined
+            }
+          />
+        ) : (
+          <div className="mt-4 flex flex-col gap-14 md:gap-16">
+            {sections.recent.length > 0 ? (
+              <section aria-labelledby="calendar-recent" data-sala-calendar-section="recent" className="flex flex-col gap-1">
+                <h2 id="calendar-recent" className="sala-type-data">
+                  {t('recentTitle')}
+                </h2>
+                {/* Plegado: el resumen es un botón nativo (sin JS) y dice cuántas fechas hay. */}
+                <details className="group">
+                  <summary className="inline-flex min-h-sala-target cursor-pointer list-none items-center gap-2 text-sala-ink sala-type-label sala-focused:sala-focus [&::-webkit-details-marker]:hidden">
+                    <Chevron />
+                    <span className="underline decoration-2 underline-offset-4 group-open:hidden">
+                      {t('recentShow', { count: recentCount })}
+                    </span>
+                    <span className="hidden underline decoration-2 underline-offset-4 group-open:inline">{t('recentHide')}</span>
+                  </summary>
+                  <div className="mt-6 flex flex-col gap-10">
+                    {sections.recent.map((g) => (
+                      <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
+                        {items(g.events, g.day)}
+                      </DayGroup>
+                    ))}
+                  </div>
+                </details>
+              </section>
+            ) : null}
 
-      {!calendar || failedAll ? (
-        <SalaBlockState
-          tone="error"
-          title={!calendar ? t('loadErrorTitle') : t('failedAllTitle')}
-          description={t('retryLater')}
-          action={
-            <a href={retryHref} className={salaButtonClasses('primary')}>
-              {t('retry')}
-            </a>
-          }
-        />
-      ) : calendar.candidates === 0 ? (
-        <SalaBlockState
-          title={t('emptyLibraryTitle')}
-          description={t('emptyLibraryBody')}
-          action={
-            <Link href="/discover" className={salaButtonClasses('primary')}>
-              {t('emptyLibraryCta')}
-            </Link>
-          }
-        />
-      ) : !hasAny ? (
-        <SalaBlockState
-          title={t('emptyTitle')}
-          description={
-            filter
-              ? t('emptyFilterType', { type: filter, days: CALENDAR_DAYS_AHEAD })
-              : calendar.failed > 0
-                ? t('emptyBodyPartial', { days: CALENDAR_DAYS_AHEAD })
-                : t('emptyBody', { days: CALENDAR_DAYS_AHEAD })
-          }
-          action={
-            filter ? (
-              // Con un formato elegido y nada de él: la salida es quitar el filtro.
-              <Link href="/calendar" className={salaButtonClasses('primary')}>
-                {t('filterShowAll')}
-              </Link>
-            ) : (
-              <Link href="/library" className={salaButtonClasses('primary')}>
-                {t('libraryCta')}
-              </Link>
-            )
-          }
-          secondary={
-            filter ? (
-              <SalaLink variant="standalone" href="/library">
-                {t('libraryCta')}
-              </SalaLink>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div className="mt-4 flex flex-col gap-14 md:gap-16">
-          {sections.recent.length > 0 ? (
-            <section aria-labelledby="calendar-recent" data-sala-calendar-section="recent" className="flex flex-col gap-1">
-              <h2 id="calendar-recent" className="sala-type-data">
-                {t('recentTitle')}
-              </h2>
-              {/* Plegado: el resumen es un botón nativo (sin JS) y dice cuántas fechas hay. */}
-              <details className="group">
-                <summary className="inline-flex min-h-sala-target cursor-pointer list-none items-center gap-2 text-sala-ink sala-type-label sala-focused:sala-focus [&::-webkit-details-marker]:hidden">
-                  <Chevron />
-                  <span className="underline decoration-2 underline-offset-4 group-open:hidden">
-                    {t('recentShow', { count: recentCount })}
-                  </span>
-                  <span className="hidden underline decoration-2 underline-offset-4 group-open:inline">{t('recentHide')}</span>
-                </summary>
-                <div className="mt-6 flex flex-col gap-10">
-                  {sections.recent.map((g) => (
-                    <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
-                      {items(g.events, g.day)}
-                    </DayGroup>
-                  ))}
-                </div>
-              </details>
-            </section>
-          ) : null}
+            {sections.upcoming.length > 0 ? (
+              <section aria-labelledby="calendar-upcoming" data-sala-calendar-section="upcoming" className="flex flex-col gap-10">
+                <h2 id="calendar-upcoming" className="sala-type-data">
+                  {t('upcoming')}
+                </h2>
+                {sections.upcoming.map((g) => (
+                  <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
+                    {items(g.events, g.day)}
+                  </DayGroup>
+                ))}
+              </section>
+            ) : null}
 
-          {sections.upcoming.length > 0 ? (
-            <section aria-labelledby="calendar-upcoming" data-sala-calendar-section="upcoming" className="flex flex-col gap-10">
-              <h2 id="calendar-upcoming" className="sala-type-data">
-                {t('upcoming')}
-              </h2>
-              {sections.upcoming.map((g) => (
-                <DayGroup key={g.day} day={g.day} today={calendar.today} t={tc} locale={locale}>
-                  {items(g.events, g.day)}
-                </DayGroup>
-              ))}
-            </section>
-          ) : null}
+            {sections.later.length > 0 ? (
+              <section aria-labelledby="calendar-later" data-sala-calendar-section="later" className="flex flex-col gap-10">
+                <h2 id="calendar-later" className="sala-type-data">
+                  {t('later')}
+                </h2>
+                {sections.later.map((g) => (
+                  <div key={g.heading.id} className="flex flex-col gap-3">
+                    <h3 className="sala-type-label first-letter:uppercase">{laterHeading(g.heading, tc, locale)}</h3>
+                    <EventList>{items(g.events, null)}</EventList>
+                  </div>
+                ))}
+              </section>
+            ) : null}
+          </div>
+        )}
 
-          {sections.later.length > 0 ? (
-            <section aria-labelledby="calendar-later" data-sala-calendar-section="later" className="flex flex-col gap-10">
-              <h2 id="calendar-later" className="sala-type-data">
-                {t('later')}
-              </h2>
-              {sections.later.map((g) => (
-                <div key={g.heading.id} className="flex flex-col gap-3">
-                  <h3 className="sala-type-label first-letter:uppercase">{laterHeading(g.heading, tc, locale)}</h3>
-                  <EventList>{items(g.events, null)}</EventList>
-                </div>
-              ))}
-            </section>
-          ) : null}
-        </div>
-      )}
+        {emailPromo !== 'hidden' && !filteredEmpty ? <SalaCalendarEmailPromo promo={emailPromo} t={tc} /> : null}
 
-      {emailPromo !== 'hidden' ? <SalaCalendarEmailPromo promo={emailPromo} t={tc} /> : null}
-
-      {calendar && calendar.candidates > 0 ? (
-        <p data-sala-calendar-sources="" className="mt-10 max-w-prose text-sala-ink-secondary sala-type-small">
-          {t.rich('sourceLinked', {
-            tmdb: (chunks) => <SalaLink href={TMDB_URL}>{chunks}</SalaLink>,
-            rawg: (chunks) => <SalaLink href={RAWG_URL}>{chunks}</SalaLink>,
-          })}
-        </p>
-      ) : null}
+        {calendar && calendar.candidates > 0 ? (
+          <p data-sala-calendar-sources="" className="mt-10 max-w-prose text-sala-ink-secondary sala-type-small">
+            {t.rich('sourceLinked', {
+              tmdb: (chunks) => <SalaLink href={TMDB_URL}>{chunks}</SalaLink>,
+              rawg: (chunks) => <SalaLink href={RAWG_URL}>{chunks}</SalaLink>,
+            })}
+          </p>
+        ) : null}
+      </SalaToastProvider>
     </main>
   )
 }

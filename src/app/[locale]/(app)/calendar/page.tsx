@@ -37,6 +37,8 @@ import {
   type FilterType,
 } from '@/components/calendar/CalendarParts'
 import { SalaCalendar } from '@/components/calendar/sala/SalaCalendar'
+import { markTargets, readMarkProgress, type MarkTarget } from '@/lib/calendar/mark-seen'
+import type { ProgressValue } from '@/lib/library/progress'
 
 const log = createLogger('calendar/page')
 
@@ -109,6 +111,18 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   // Fase 8.5 Cal1: con `SALA_CALENDARIO` encendida, el Calendario en «Sala».
   // Los mismos datos y los mismos estados; cambian el orden y la forma.
   if (sala) {
+    // Cal5: «Visto» / «Leído» en las filas «En curso» de hoy y de la última
+    // semana. Si no se puede leer el progreso, sin botones (el resto sigue).
+    const marks: Map<string, MarkTarget> = calendar ? markTargets(events, calendar.today) : new Map()
+    const saved: Map<string, ProgressValue | null> | null =
+      marks.size > 0
+        ? await readMarkProgress(supabase, user.id, [...new Set([...marks.values()].map((m) => m.mediaId))]).catch(
+            (err) => {
+              log.error('No se pudo leer el progreso del calendario', { err })
+              return null
+            }
+          )
+        : new Map()
     return (
       <SalaCalendar
         locale={locale}
@@ -118,6 +132,8 @@ export default async function CalendarPage({ params, searchParams }: Props) {
         failedAll={failedAll}
         retryHref={retryHref}
         emailPromo={emailPromo}
+        marks={saved ? marks : new Map()}
+        saved={saved ?? new Map()}
       />
     )
   }

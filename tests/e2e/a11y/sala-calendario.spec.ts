@@ -227,6 +227,32 @@ test.describe("con la cookie de prueba", () => {
       await expectNoBlockingViolations(page, "Calendario con «Sala», filtrado por series");
     });
 
+    test("«Visto» en una fila «En curso» de hoy: se queda pulsado, el foco no se mueve y «Deshacer» lo deja como estaba (Cal5)", async ({ page }) => {
+      await openCalendar(page);
+      const upcoming = page.locator(MAIN).getByRole("region", { name: t.upcoming });
+      const card = upcoming.locator("[data-sala-card=row]").filter({ has: page.getByRole("link", { name: "La casa del dragón", exact: true }) });
+      const mark = card.getByRole("button", { name: new RegExp(`^${t.markSeen}: La casa del dragón`) });
+      await expect(mark).toHaveAttribute("aria-pressed", "false");
+      // Fuera del enlace, y nada de botones en lo pendiente ni en lo que no ha salido.
+      await expect(mark.locator("xpath=ancestor::a")).toHaveCount(0);
+      await expect(page.locator(MAIN).getByRole("button", { name: new RegExp(`^${t.markSeen}: Severance`) })).toHaveCount(0);
+      // Antes de hidratar, Enter no hace nada: se repite solo mientras siga sin pulsar.
+      await expect(async () => {
+        if ((await mark.getAttribute("aria-pressed")) !== "true") {
+          await mark.focus();
+          await page.keyboard.press("Enter");
+        }
+        await expect(mark).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
+      }).toPass({ timeout: 15000 });
+      await expect(mark).toBeFocused();
+      const toast = page.getByRole("region", { name: es.media_detail.salaToastRegion });
+      await expect(toast).toContainText("Marcado como visto: La casa del dragón");
+      await expectNoBlockingViolations(page, "Calendario con «Sala», marcado como visto");
+      await toast.getByRole("button", { name: t.markUndo }).click();
+      await expect(mark).toHaveAttribute("aria-pressed", "false");
+      await expect(toast).toContainText("Deshecho: La casa del dragón");
+    });
+
     test("en inglés, sin claves sin traducir", async ({ page }) => {
       await openCalendar(page, "/en/calendar");
       await expect(page.locator(MAIN).getByRole("region", { name: "Last 7 days" })).toBeVisible();
