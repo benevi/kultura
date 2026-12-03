@@ -109,35 +109,37 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
         />
       ) : null}
 
-      {partial ? (
-        <SalaNotice
-          tone="warning"
-          live="off"
-          className="mb-4"
-          action={
-            // Recarga completa, como el «Reintentar» de hoy (el foco empieza de cero).
-            <a href={retryHref} className={LINK_CLASSES.standalone}>
-              <span className={TEXTO_SUELTO}>{t('retry')}</span>
-            </a>
-          }
-        >
-          <p>{t('partial', { failed: calendar.failed })}</p>
-        </SalaNotice>
-      ) : null}
-      {truncated ? (
-        // Qué se mira y qué queda fuera (K16), y dónde cambiarlo.
-        <SalaNotice
-          tone="info"
-          live="off"
-          className="mb-4"
-          action={
-            <SalaLink variant="standalone" href="/library">
-              {t('libraryCta')}
-            </SalaLink>
-          }
-        >
-          <p>{t('truncatedChecked', { checked: calendar.checked, candidates: calendar.candidates })}</p>
-        </SalaNotice>
+      {partial || truncated ? (
+        <div className="mb-8 flex flex-col gap-4">
+          {partial ? (
+            <SalaNotice
+              tone="warning"
+              live="off"
+              action={
+                // Recarga completa, como el «Reintentar» de hoy (el foco empieza de cero).
+                <a href={retryHref} className={LINK_CLASSES.standalone}>
+                  <span className={TEXTO_SUELTO}>{t('retry')}</span>
+                </a>
+              }
+            >
+              <p>{t('partial', { failed: calendar.failed })}</p>
+            </SalaNotice>
+          ) : null}
+          {truncated ? (
+            // Qué se mira y qué puede quedar fuera (K16), con la biblioteca.
+            <SalaNotice
+              tone="info"
+              live="off"
+              action={
+                <SalaLink variant="standalone" href="/library">
+                  {t('libraryCta')}
+                </SalaLink>
+              }
+            >
+              <p>{t('truncatedChecked', { checked: calendar.checked, candidates: calendar.candidates })}</p>
+            </SalaNotice>
+          ) : null}
+        </div>
       ) : null}
 
       {!calendar || failedAll ? (

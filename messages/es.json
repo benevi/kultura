@@ -1491,7 +1491,7 @@
     "retryLater": "Puede ser algo pasajero: reintenta ahora o en unos minutos.",
     "retry": "Reintentar",
     "truncated": "Solo miramos {checked, plural, one {tu título más reciente} other {tus # títulos más recientes}} de {candidates}.",
-    "truncatedChecked": "Miramos {checked} de {candidates, plural, one {tu título} other {tus # títulos}}: primero lo que estás siguiendo y después lo pendiente que has tocado hace menos. Lo pendiente más antiguo no sale; si quieres verlo aquí, márcalo como «En curso».",
+    "truncatedChecked": "Miramos {checked} de {candidates, plural, one {tu título} other {tus # títulos}}: primero lo que estás siguiendo y después lo último que has añadido o cambiado. Lo pendiente más antiguo puede no aparecer.",
     "emptyLibraryTitle": "Aquí verás lo que llega",
     "emptyLibraryBody": "Marca series y animes como «En curso» o añade películas, juegos y mangas a pendientes, y aquí aparecerán sus episodios, estrenos y lanzamientos.",
     "emptyLibraryCta": "Descubrir títulos",
