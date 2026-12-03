@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   } | null,
   calendar: vi.fn(),
   pref: vi.fn(),
+  progress: vi.fn(),
 }))
 
 vi.mock('next-intl/server', () => ({
@@ -46,6 +47,11 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
 vi.mock('@/lib/calendar/data', () => ({ getUserCalendar: h.calendar }))
+vi.mock('@/lib/calendar/mark-seen', async (orig) => ({
+  ...(await orig<typeof import('@/lib/calendar/mark-seen')>()),
+  readMarkProgress: h.progress,
+}))
+vi.mock('@/lib/library/actions', () => ({ saveLibraryEntry: vi.fn() }))
 vi.mock('@/lib/email/preferences', async (orig) => ({
   ...(await orig<typeof import('@/lib/email/preferences')>()),
   readWeeklyEmailPreference: h.pref,
@@ -107,6 +113,7 @@ beforeEach(() => {
   h.user = { id: 'u1', email: 'ana@example.com', email_confirmed_at: '2026-12-01T00:00:00Z', app_metadata: {} }
   h.calendar.mockResolvedValue(RESULT)
   h.pref.mockResolvedValue(null)
+  h.progress.mockResolvedValue(new Map())
 })
 afterEach(() => {
   delete process.env.SALA_CALENDARIO
@@ -195,8 +202,8 @@ describe('/calendar en «Sala»', () => {
     expect(info).toHaveAttribute('data-sala-notice', 'info')
     expect(info).toHaveTextContent('calendar.truncatedChecked(40,60)')
     expect(within(info).queryByRole('link', { name: 'calendar.retry' })).toBeNull()
-    expect(screen.queryByRole('status')).toBeNull()
-    expect(screen.queryByRole('alert')).toBeNull()
+    // Los avisos llegan pintados: sin papel (las regiones de los toasts de Cal5 van aparte, vacías).
+    expect(container.querySelector('[data-sala-notice][role]')).toBeNull()
   })
 
   it('solo recortado: aviso de información, sin «Reintentar»', async () => {
@@ -209,7 +216,7 @@ describe('/calendar en «Sala»', () => {
     expect(notices[0]).toHaveTextContent('calendar.truncatedChecked(40,60)')
     expect(within(notices[0] as HTMLElement).getByRole('link', { name: 'calendar.libraryCta' })).toHaveAttribute('href', '/library')
     expect(screen.queryByRole('link', { name: 'calendar.retry' })).toBeNull()
-    expect(screen.queryByRole('status')).toBeNull()
+    expect(container.querySelector('[data-sala-notice][role]')).toBeNull()
   })
 
   it('error al cargar: bloque de error con h2 y «Reintentar», sin filtro, fuentes ni promo', async () => {
@@ -442,6 +449,81 @@ describe('promo del correo en «Sala» (Cal4)', () => {
     h.pref.mockResolvedValue({ ...PREF, weekly: true })
     await renderCalendar()
     expect(screen.queryByRole('complementary')).toBeNull()
+  })
+})
+
+describe('«Visto» / «Leído» (Cal5)', () => {
+  const marks = () => [...document.querySelectorAll('[data-calendar-mark]')].map((b) => b.getAttribute('aria-label'))
+
+  it('en las filas «En curso» de hoy y de la última semana, una por título; ni pendientes ni futuras', async () => {
+    await renderCalendar()
+    // Hoy: The Last of Us; última semana: Stranger Things, Dark y el capítulo de One Piece.
+    // No: Frieren (mañana), Vengadores (pendiente) ni GTA VI (año).
+    expect(marks().sort()).toEqual(
+      [
+        'calendar.markRead: One Piece, calendar.chapterNext(1170)',
+        'calendar.markSeen: Dark, calendar.episodeSeason(1,2)',
+        'calendar.markSeen: Stranger Things, calendar.episodeSeason(1,2)',
+        'calendar.markSeen: The Last of Us, calendar.episodeSeason(1,2)',
+      ].sort()
+    )
+    // Lee el progreso de esos títulos, una vez.
+    expect(h.progress).toHaveBeenCalledTimes(1)
+    expect([...h.progress.mock.calls[0][2]].sort()).toEqual(['manga_x', 'tv_1', 'tv_2', 'tv_3'])
+  })
+
+  it('el botón va fuera del enlace de la tarjeta, sin pulsar', async () => {
+    await renderCalendar()
+    const btn = screen.getByRole('button', { name: /^calendar\.markSeen: The Last of Us/ })
+    expect(btn).toHaveAttribute('aria-pressed', 'false')
+    expect(btn.closest('a')).toBeNull()
+    expect(btn.closest('[data-sala-card]')).not.toBeNull()
+  })
+
+  it('si el progreso guardado ya llega, no se ofrece; si no se puede leer, ningún botón', async () => {
+    h.progress.mockResolvedValue(new Map([['tv_1', { season: 1, episode: 2 }]]))
+    const a = await renderCalendar()
+    expect(marks().some((m) => m!.includes('The Last of Us'))).toBe(false)
+    expect(marks()).toHaveLength(3)
+    a.unmount()
+    h.progress.mockRejectedValue(new Error('user_media'))
+    await renderCalendar()
+    expect(marks()).toHaveLength(0)
+    expect(screen.getByRole('link', { name: 'The Last of Us' })).toBeInTheDocument()
+  })
+
+  it('los avisos tienen su región (con nombre), fuera de los avisos de la página', async () => {
+    await renderCalendar()
+    expect(screen.getByRole('region', { name: 'media_detail.salaToastRegion' })).toBeInTheDocument()
+  })
+})
+
+describe('filtro sin fechas: una sola salida (Cal5, [P] de Cal4)', () => {
+  const EMAIL_ENV = { WEEKLY_EMAIL: '1', RESEND_API_KEY: 're', EMAIL_FROM: 'K <a@b.c>', EMAIL_TOKEN_SECRET: 'z'.repeat(40) }
+  afterEach(() => {
+    for (const k of Object.keys(EMAIL_ENV)) delete process.env[k]
+  })
+
+  it('sin promo del correo y «Ir a mi biblioteca» una vez aunque también esté recortado', async () => {
+    Object.assign(process.env, EMAIL_ENV)
+    h.pref.mockResolvedValue({ weekly: false, consentVersion: null, consentedAt: null, optinRequestedAt: null, confirmedEmailHash: null })
+    h.calendar.mockResolvedValue({ ...RESULT, events: EVENTS.filter((e) => e.type === 'tv'), candidates: 60, checked: 40 })
+    const { container } = await renderCalendar({ type: 'movie' })
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'calendar.libraryCta' })).toHaveLength(1)
+    // El aviso de recortado sigue, sin su enlace.
+    const info = container.querySelector('[data-sala-notice="info"]') as HTMLElement
+    expect(info).toHaveTextContent('calendar.truncatedChecked(40,60)')
+    expect(within(info).queryByRole('link')).toBeNull()
+  })
+
+  it('con fechas y filtro, la promo y el enlace del recortado siguen', async () => {
+    Object.assign(process.env, EMAIL_ENV)
+    h.pref.mockResolvedValue({ weekly: false, consentVersion: null, consentedAt: null, optinRequestedAt: null, confirmedEmailHash: null })
+    h.calendar.mockResolvedValue({ ...RESULT, candidates: 60, checked: 40 })
+    await renderCalendar({ type: 'tv' })
+    expect(screen.getByRole('complementary', { name: 'calendar.emailPromoTitle' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'calendar.libraryCta' })).toHaveLength(1)
   })
 })
 

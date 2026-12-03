@@ -22,6 +22,7 @@ export function SalaCalendarEvent({
   t,
   tType,
   locale,
+  action,
 }: {
   event: CalendarEvent
   /** Día del encabezado (en Madrid), o `null` si el evento no tiene día exacto. */
@@ -29,6 +30,8 @@ export function SalaCalendarEvent({
   t: CalendarT
   tType: CalendarT
   locale: string
+  /** Cal5: «Visto» / «Leído», fuera del enlace. */
+  action?: React.ReactNode
 }) {
   const whatId = eventWhatId(event)
   const timeId = `${whatId}-time`
@@ -47,6 +50,7 @@ export function SalaCalendarEvent({
       poster={event.poster}
       ratio="2/3"
       headingLevel="none"
+      action={action}
       // Al llegar al enlace se oye cuándo y qué: «Frieren, enlace, 07:30, Episodio 9».
       aria-describedby={madrid ? `${timeId} ${whatId}` : whatId}
       detail={
