@@ -245,6 +245,8 @@ test.describe("con la cookie de prueba", () => {
       // El título es el original (inglés en /es): `lang` en el título.
       await expect(upcoming.getByRole("link", { name: "Stranger Things", exact: true }).locator('span[lang="en"]')).toHaveCount(1);
       // K11: toda la tarjeta es el enlace (también el póster), de más de 24 px.
+      // En el centro de la ventana: con el filtro en dos líneas (Cal3) puede caer bajo la barra inferior.
+      await dragonCard.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const box = (await dragonCard.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(24);
       const hit = await page.evaluate(
