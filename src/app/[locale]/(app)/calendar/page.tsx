@@ -112,8 +112,9 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   // Los mismos datos y los mismos estados; cambian el orden y la forma.
   if (sala) {
     // Cal5: «Visto» / «Leído» en las filas «En curso» de hoy y de la última
-    // semana. Si no se puede leer el progreso, sin botones (el resto sigue).
-    const marks: Map<string, MarkTarget> = calendar ? markTargets(events, calendar.today) : new Map()
+    // semana, ya emitidos a esta hora. Si no se puede leer el progreso, sin
+    // botones (el resto sigue).
+    const marks: Map<string, MarkTarget> = calendar ? markTargets(events, calendar.today, new Date()) : new Map()
     const saved: Map<string, ProgressValue | null> | null =
       marks.size > 0
         ? await readMarkProgress(supabase, user.id, [...new Set([...marks.values()].map((m) => m.mediaId))]).catch(

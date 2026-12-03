@@ -5,10 +5,12 @@
 // ============================================================
 
 import { describe, it, expect, vi } from 'vitest'
-import { alreadyThere, markedProgress, markTarget, markTargets, ownFields, readMarkProgress } from '@/lib/calendar/mark-seen'
+import { aired, alreadyThere, markedProgress, markTarget, markTargets, ownFields, readMarkProgress, skippedFrom } from '@/lib/calendar/mark-seen'
 import type { CalendarEvent } from '@/lib/calendar/types'
 
 const TODAY = '2026-12-14'
+// 14 de diciembre, 20:00 en Madrid (19:00 UTC).
+const NOW = new Date('2026-12-14T19:00:00Z')
 function ev(over: Partial<CalendarEvent>): CalendarEvent {
   return {
     id: `${over.mediaId ?? 'tv_1'}:${over.kind ?? 'episode'}:${over.date ?? TODAY}:${over.episode ?? over.chapter ?? ''}`,
@@ -66,14 +68,60 @@ describe('markTargets', () => {
     const ayer = ev({ date: '2026-12-13', episode: 4 })
     const hoy = ev({ episode: 5 })
     const otro = ev({ mediaId: 'tv_2', date: '2026-12-10', episode: 1 })
-    const m = markTargets([ayer, hoy, otro], TODAY)
+    const m = markTargets([ayer, hoy, otro], TODAY, NOW)
     expect([...m.keys()].sort()).toEqual([hoy.id, otro.id].sort())
   })
 
   it('el mismo día, el de número mayor', () => {
     const e7 = ev({ episode: 7 })
     const e8 = ev({ episode: 8 })
-    expect([...markTargets([e8, e7], TODAY).keys()]).toEqual([e8.id])
+    expect([...markTargets([e8, e7], TODAY, NOW).keys()]).toEqual([e8.id])
+  })
+})
+
+describe('solo lo ya emitido (Cal5b)', () => {
+  it('con instante: cuando ha pasado; con solo la hora de Madrid, con la de Madrid; sin hora, desde el día', () => {
+    expect(aired(ev({ time: '19:30', at: '2026-12-14T18:30:00Z' }), NOW)).toBe(true)
+    expect(aired(ev({ time: '23:30', at: '2026-12-14T22:30:00Z' }), NOW)).toBe(false)
+    expect(aired(ev({ time: '19:59' }), NOW)).toBe(true)
+    expect(aired(ev({ time: '20:01' }), NOW)).toBe(false)
+    expect(aired(ev({ date: '2026-12-13', time: '23:30' }), NOW)).toBe(true)
+    expect(aired(ev({}), NOW)).toBe(true)
+    // Un instante ilegible: vale la hora de Madrid.
+    expect(aired(ev({ time: '20:01', at: 'mañana' }), NOW)).toBe(false)
+  })
+
+  it('el de hoy que aún no ha salido no lleva botón: lo lleva el anterior del mismo título', () => {
+    const ayer = ev({ mediaId: 'anime_1', type: 'anime', season: null, date: '2026-12-13', episode: 11, time: '23:30', at: '2026-12-13T22:30:00Z' })
+    const hoy = ev({ mediaId: 'anime_1', type: 'anime', season: null, episode: 12, time: '23:30', at: '2026-12-14T22:30:00Z' })
+    expect(markTarget(hoy, TODAY, NOW)).toBeNull()
+    expect(markTarget(hoy, TODAY)).not.toBeNull()
+    expect([...markTargets([ayer, hoy], TODAY, NOW).keys()]).toEqual([ayer.id])
+  })
+})
+
+describe('skippedFrom (Cal5b)', () => {
+  const tv = markTarget(ev({ season: 2, episode: 5 }), TODAY)!
+  it('el siguiente, un estreno de temporada o sin progreso: no salta', () => {
+    expect(skippedFrom(tv, { season: 2, episode: 4 })).toBeNull()
+    expect(skippedFrom(tv, null)).toBeNull()
+    const premiere = markTarget(ev({ season: 3, episode: 1 }), TODAY)!
+    expect(skippedFrom(premiere, { season: 2, episode: 8 })).toBeNull()
+    const manga = markTarget(ev({ type: 'manga', kind: 'chapter', chapter: '100.5' }), TODAY)!
+    expect(skippedFrom(manga, { chapter: 100 })).toBeNull()
+    // En décimas: 7,3 → 8,3 es el siguiente (la resta en coma flotante da algo más de 1).
+    const decimal = markTarget(ev({ type: 'manga', kind: 'chapter', chapter: '8.3' }), TODAY)!
+    expect(skippedFrom(decimal, { chapter: 7.3 })).toBeNull()
+    // Lo guardado en 0 no es haber empezado.
+    expect(skippedFrom(manga, { chapter: 0 })).toBeNull()
+  })
+  it('saltar episodios, capítulos o una temporada entera: devuelve lo de antes', () => {
+    expect(skippedFrom(tv, { season: 2, episode: 2 })).toEqual({ season: 2, episode: 2 })
+    expect(skippedFrom(tv, { season: 1, episode: 8 })).toEqual({ season: 1, episode: 8 })
+    const premiere = markTarget(ev({ season: 3, episode: 1 }), TODAY)!
+    expect(skippedFrom(premiere, { season: 1, episode: 8 })).toEqual({ season: 1, episode: 8 })
+    const anime = markTarget(ev({ type: 'anime', season: null, episode: 12 }), TODAY)!
+    expect(skippedFrom(anime, { episode: 9 })).toEqual({ episode: 9 })
   })
 })
 

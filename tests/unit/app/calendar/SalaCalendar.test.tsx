@@ -7,7 +7,7 @@
 // loading.tsx.
 // ============================================================
 
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactElement } from 'react'
 import type { CalendarEvent, CalendarResult } from '@/lib/calendar/types'
@@ -490,6 +490,14 @@ describe('«Visto» / «Leído» (Cal5)', () => {
     await renderCalendar()
     expect(marks()).toHaveLength(0)
     expect(screen.getByRole('link', { name: 'The Last of Us' })).toBeInTheDocument()
+  })
+
+  it('si marcar salta episodios, el aviso dice por dónde ibas (Cal5b)', async () => {
+    h.progress.mockResolvedValue(new Map([['manga_x', { chapter: 1100 }]]))
+    await renderCalendar()
+    fireEvent.click(screen.getByRole('button', { name: /^calendar\.markRead: One Piece/ }))
+    const zone = screen.getByRole('region', { name: 'media_detail.salaToastRegion' })
+    expect(await within(zone).findByText(/^calendar\.markDoneSkipped/)).toHaveTextContent('calendar.chapterNext(1100)')
   })
 
   it('los avisos tienen su región (con nombre), fuera de los avisos de la página', async () => {

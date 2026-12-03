@@ -1464,6 +1464,7 @@
     "markSeen": "Visto",
     "markRead": "Leído",
     "markDone": "Progreso de «{title}» guardado: {what}.",
+    "markDoneSkipped": "Progreso de «{title}» guardado: {what}. Antes ibas por {before}.",
     "markUndone": "Deshecho. El progreso de «{title}» queda como estaba.",
     "upcoming": "Próximos días",
     "later": "Más adelante",
