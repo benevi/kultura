@@ -13,7 +13,7 @@
 
 import { Link } from '@/i18n/navigation'
 import { SalaCheckIcon } from '@/components/sala/SalaCheckIcon'
-import { CONTENIDO, TEXTO, salaButtonClasses } from '@/components/sala/sala-button-classes'
+import { CONTENIDO, ICONO, TEXTO, salaButtonClasses } from '@/components/sala/sala-button-classes'
 import { FILTER_TYPES, type FilterType } from '@/components/calendar/CalendarParts'
 import type { CalendarT } from '@/lib/calendar/format'
 
@@ -52,7 +52,7 @@ export function SalaCalendarFilter({
               >
                 <span className={CONTENIDO}>
                   {active ? (
-                    <span aria-hidden="true" className="inline-flex shrink-0">
+                    <span aria-hidden="true" className={ICONO}>
                       <SalaCheckIcon />
                     </span>
                   ) : null}

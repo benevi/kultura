@@ -74,11 +74,10 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
   const recentCount = sections.recent.reduce((n, g) => n + g.events.length, 0)
   // Los formatos con algo a la vista (los mismos cortes que la página: sin lo
   // de hace más de una semana), sin el filtro aplicado.
-  const formats = ok
+  const all = ok ? sectionize(calendar.events, calendar.today) : null
+  const formats = all
     ? calendarFilterFormats(
-        Object.values(sectionize(calendar.events, calendar.today)).flatMap((groups: { events: CalendarEvent[] }[]) =>
-          groups.flatMap((g) => g.events.map((e) => e.type)),
-        ),
+        [...all.recent, ...all.upcoming, ...all.later].flatMap((g) => g.events.map((e) => e.type)),
         filter,
       )
     : []

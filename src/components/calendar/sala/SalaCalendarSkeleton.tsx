@@ -29,10 +29,10 @@ export function SalaCalendarSkeleton({ loadingLabel }: { loadingLabel: string })
         <span className={`${LINEA} h-[1.875rem] w-56 max-w-full md:h-10`} />
         <span className={`${LINEA} h-5 w-96 max-w-full`} />
       </div>
-      {/* El filtro: «Todo» y tres formatos (solo salen los que tienen fechas), en líneas como él. */}
+      {/* El filtro: «Todo» y dos formatos (solo salen los que tienen fechas), en una línea hasta en 320 px. */}
       <div aria-hidden="true" className={`mb-8 flex flex-wrap gap-2 ${ESPERA}`}>
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={`${LINEA} h-11 w-24 shrink-0`} />
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={`${LINEA} h-11 w-20 shrink-0`} />
         ))}
       </div>
       {/* «Últimos 7 días» plegado: su rótulo y el resumen. */}

@@ -38,7 +38,7 @@ export function SalaDiscoverQuickAdd({ mediaId, title }: { mediaId: string; titl
   return (
     <SalaButton
       variant="quiet"
-      icon={inLibrary ? <SalaCheckIcon className="h-5 w-5" /> : <PlusIcon />}
+      icon={inLibrary ? <SalaCheckIcon /> : <PlusIcon />}
       label={label}
       onClick={add}
       loading={phase === "saving"}

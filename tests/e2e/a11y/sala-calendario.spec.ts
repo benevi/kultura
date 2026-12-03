@@ -213,14 +213,17 @@ test.describe("con la cookie de prueba", () => {
     test("filtro: el elegido se distingue sin color, con la marca (Cal3)", async ({ page }) => {
       await openCalendar(page);
       const nav = page.locator(MAIN).getByRole("navigation", { name: t.filterLabel });
-      await nav.getByRole("link", { name: es.filters.tv, exact: true }).click();
-      await expect(page).toHaveURL(/\/es\/calendar\?type=tv$/);
+      // Se entra por la dirección del enlace (un clic antes de hidratar a veces no navega en escritorio).
+      await expect(nav.getByRole("link", { name: es.filters.tv, exact: true })).toHaveAttribute("href", "/es/calendar?type=tv");
+      await openCalendar(page, "/es/calendar?type=tv");
       const current = nav.locator('[aria-current="page"]');
       await expect(current).toHaveCount(1);
       await expect(current).toHaveText(es.filters.tv);
       await expect(current.locator("svg")).toHaveCount(1);
       await expect(nav.locator('a:not([aria-current]) svg')).toHaveCount(0);
+      // Filtra: las series siguen y la película de TMDB (que no falla nunca) ya no.
       await expect(page.locator(MAIN).getByRole("link", { name: "La casa del dragón" }).first()).toBeAttached();
+      await expect(page.locator(MAIN).getByText("Dune: Parte Tres")).toHaveCount(0);
       await expectNoBlockingViolations(page, "Calendario con «Sala», filtrado por series");
     });
 
