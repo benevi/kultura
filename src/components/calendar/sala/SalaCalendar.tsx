@@ -17,7 +17,9 @@
 // - Cada evento, una `SalaWorkCard` en fila (Cal2, `SalaCalendarEvent`): la
 //   tarjeta es el enlace, el título con su `lang` y el original debajo, y la
 //   hora en la zona del navegador (lo único con JS: `CalendarLocalTime`).
-// El filtro y la promo del correo siguen siendo los de hoy (Cal3 y Cal4).
+// - El filtro (Cal3, `SalaCalendarFilter`): solo los formatos con fechas, en
+//   plural, en líneas y con el elegido marcado.
+// La promo del correo sigue siendo la de hoy (Cal4).
 // ============================================================
 
 import { getTranslations } from 'next-intl/server'
@@ -28,12 +30,13 @@ import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaLink } from '@/components/sala/SalaLink'
 import { salaButtonClasses } from '@/components/sala/sala-button-classes'
 import { CLASES as LINK_CLASSES, TEXTO_SUELTO } from '@/components/sala/sala-link-classes'
-import { CalendarEmailPromo, CalendarFilterNav, type FilterType } from '@/components/calendar/CalendarParts'
-import { dayParts, laterHeading, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
+import { CalendarEmailPromo, type FilterType } from '@/components/calendar/CalendarParts'
+import { dayParts, laterHeading, sectionize, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
 import { SalaCalendarEvent } from './SalaCalendarEvent'
 import { CalendarZoneNote } from './CalendarLocalTime'
+import { SalaCalendarFilter, calendarFilterFormats } from './SalaCalendarFilter'
 
 export interface SalaCalendarProps {
   locale: 'es' | 'en'
@@ -51,7 +54,11 @@ const TMDB_URL = 'https://www.themoviedb.org/'
 const RAWG_URL = 'https://rawg.io/'
 
 export async function SalaCalendar({ locale, calendar, sections, filter, failedAll, retryHref, emailPromo }: SalaCalendarProps) {
-  const [t, tType] = await Promise.all([getTranslations('calendar'), getTranslations('discoverFilters.typeBadge')])
+  const [t, tType, tFormat] = await Promise.all([
+    getTranslations('calendar'),
+    getTranslations('discoverFilters.typeBadge'),
+    getTranslations('filters'),
+  ])
   const tc = t as unknown as CalendarT
   const tt = tType as unknown as CalendarT
   const hasAny = sections.upcoming.length + sections.later.length + sections.recent.length > 0
@@ -65,6 +72,15 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
       </li>
     ))
   const recentCount = sections.recent.reduce((n, g) => n + g.events.length, 0)
+  // Los formatos con algo a la vista (los mismos cortes que la página: sin lo
+  // de hace más de una semana), sin el filtro aplicado.
+  const all = ok ? sectionize(calendar.events, calendar.today) : null
+  const formats = all
+    ? calendarFilterFormats(
+        [...all.recent, ...all.upcoming, ...all.later].flatMap((g) => g.events.map((e) => e.type)),
+        filter,
+      )
+    : []
   const hasTimes = [...sections.recent, ...sections.upcoming].some((g) => g.events.some((e) => e.at))
 
   return (
@@ -79,7 +95,15 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
         {hasTimes ? <CalendarZoneNote template={t('localZoneNote', { zone: '{zone}' })} locale={locale} /> : null}
       </header>
 
-      {ok ? <CalendarFilterNav filter={filter} t={tc} tType={tt} /> : null}
+      {ok ? (
+        <SalaCalendarFilter
+          formats={formats}
+          filter={filter}
+          label={t('filterLabel')}
+          allLabel={t('filterAll')}
+          tFormat={tFormat as unknown as CalendarT}
+        />
+      ) : null}
 
       {partial || truncated ? (
         <SalaNotice
@@ -132,9 +156,23 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
                 : t('emptyBody', { days: CALENDAR_DAYS_AHEAD })
           }
           action={
-            <Link href="/library" className={salaButtonClasses('primary')}>
-              {t('libraryCta')}
-            </Link>
+            filter ? (
+              // Con un formato elegido y nada de él: la salida es quitar el filtro.
+              <Link href="/calendar" className={salaButtonClasses('primary')}>
+                {t('filterShowAll')}
+              </Link>
+            ) : (
+              <Link href="/library" className={salaButtonClasses('primary')}>
+                {t('libraryCta')}
+              </Link>
+            )
+          }
+          secondary={
+            filter ? (
+              <SalaLink variant="standalone" href="/library">
+                {t('libraryCta')}
+              </SalaLink>
+            ) : undefined
           }
         />
       ) : (

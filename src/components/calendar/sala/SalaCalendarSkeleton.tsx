@@ -29,9 +29,9 @@ export function SalaCalendarSkeleton({ loadingLabel }: { loadingLabel: string })
         <span className={`${LINEA} h-[1.875rem] w-56 max-w-full md:h-10`} />
         <span className={`${LINEA} h-5 w-96 max-w-full`} />
       </div>
-      {/* Una sola fila, como el filtro (que se desplaza): sin salto al llegar. */}
-      <div aria-hidden="true" className={`mb-10 flex flex-nowrap gap-2 overflow-hidden ${ESPERA}`}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+      {/* El filtro: «Todo» y dos formatos (solo salen los que tienen fechas), en una línea hasta en 320 px. */}
+      <div aria-hidden="true" className={`mb-8 flex flex-wrap gap-2 ${ESPERA}`}>
+        {[0, 1, 2].map((i) => (
           <span key={i} className={`${LINEA} h-11 w-20 shrink-0`} />
         ))}
       </div>

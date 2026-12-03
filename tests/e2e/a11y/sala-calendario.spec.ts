@@ -1,10 +1,11 @@
 /**
  * Calendario con «Sala» (fase 8.5 Cal1): orden de las secciones («Últimos 7
  * días» arriba y plegado), encabezados, «Hoy» destacado, estados (parcial,
- * error total, ningún título consultado, biblioteca vacía) y fuentes
- * enlazadas. La red arranca con `SALA_CALENDARIO=prueba` (`env.cjs`) y este
- * spec entra con la cookie de prueba; con `SALA_CALENDARIO=1` también pasa
- * (salvo el caso «sin cookie»).
+ * error total, ningún título consultado, biblioteca vacía), fuentes
+ * enlazadas y el filtro (Cal3; el vacío con filtro, en el unitario: todas las
+ * personas tienen de todo). La red arranca con `SALA_CALENDARIO=prueba`
+ * (`env.cjs`) y este spec entra con la cookie de prueba; con
+ * `SALA_CALENDARIO=1` también pasa (salvo el caso «sin cookie»).
  *
  * Cada estado es una persona con su sesión (`calendar-fixtures.cjs`):
  * `cal_eventos`, `cal_parcial`, `cal_fallo` y `cal_vacio`; `a11y_tester` es
@@ -165,6 +166,67 @@ test.describe("con la cookie de prueba", () => {
       expect(ring, "la tarjeta enfocada lleva su anillo").toBe(true);
     });
 
+    test("filtro: «Todo» y los formatos en plural, en líneas a 320 px y con el anillo entero (Cal3)", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openCalendar(page);
+      const nav = page.locator(MAIN).getByRole("navigation", { name: t.filterLabel });
+      const links = nav.getByRole("link");
+      await expect(links.first()).toHaveText(t.filterAll);
+      await expect(links.first()).toHaveAttribute("aria-current", "page");
+      // TMDB no falla nunca: «Series» está; los nombres van en plural, como en «Descubrir».
+      await expect(nav.getByRole("link", { name: es.filters.tv, exact: true })).toBeVisible();
+      for (const name of await links.allTextContents()) {
+        expect([t.filterAll, ...["tv", "anime", "movie", "game", "manga"].map((k) => es.filters[k as keyof typeof es.filters])]).toContain(name);
+      }
+      await expectNoHorizontalScroll(page, 320);
+      // Nada entre el filtro y la página recorta (K5): ni la lista ni sus padres desplazan ni ocultan.
+      const clipped = await nav.evaluate((el) => {
+        const out: string[] = [];
+        for (let n: HTMLElement | null = el.querySelector("ul"); n && n.tagName !== "MAIN"; n = n.parentElement) {
+          const st = getComputedStyle(n);
+          if (st.overflowX !== "visible" || st.overflowY !== "visible") out.push(`${n.tagName}: ${st.overflowX}/${st.overflowY}`);
+        }
+        return out;
+      });
+      expect(clipped).toEqual([]);
+      // Cada enlace, con el teclado (Tab: `:focus-visible`): anillo visible y dentro de la ventana.
+      await links.first().focus();
+      await page.keyboard.press("Shift+Tab");
+      const count = await links.count();
+      for (let i = 0; i < count; i++) {
+        const link = links.nth(i);
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+        const ring = await link.evaluate((el) => {
+          const st = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          const w = parseFloat(st.outlineWidth) + parseFloat(st.outlineOffset || "0");
+          return {
+            visible: st.outlineStyle !== "none" && parseFloat(st.outlineWidth) > 0,
+            inside: r.left - w >= 0 && r.right + w <= window.innerWidth,
+          };
+        });
+        expect(ring, `anillo de ${await link.textContent()}`).toEqual({ visible: true, inside: true });
+      }
+    });
+
+    test("filtro: el elegido se distingue sin color, con la marca (Cal3)", async ({ page }) => {
+      await openCalendar(page);
+      const nav = page.locator(MAIN).getByRole("navigation", { name: t.filterLabel });
+      // Se entra por la dirección del enlace (un clic antes de hidratar a veces no navega en escritorio).
+      await expect(nav.getByRole("link", { name: es.filters.tv, exact: true })).toHaveAttribute("href", "/es/calendar?type=tv");
+      await openCalendar(page, "/es/calendar?type=tv");
+      const current = nav.locator('[aria-current="page"]');
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveText(es.filters.tv);
+      await expect(current.locator("svg")).toHaveCount(1);
+      await expect(nav.locator('a:not([aria-current]) svg')).toHaveCount(0);
+      // Filtra: las series siguen y la película de TMDB (que no falla nunca) ya no.
+      await expect(page.locator(MAIN).getByRole("link", { name: "La casa del dragón" }).first()).toBeAttached();
+      await expect(page.locator(MAIN).getByText("Dune: Parte Tres")).toHaveCount(0);
+      await expectNoBlockingViolations(page, "Calendario con «Sala», filtrado por series");
+    });
+
     test("en inglés, sin claves sin traducir", async ({ page }) => {
       await openCalendar(page, "/en/calendar");
       await expect(page.locator(MAIN).getByRole("region", { name: "Last 7 days" })).toBeVisible();
@@ -183,6 +245,8 @@ test.describe("con la cookie de prueba", () => {
       // El título es el original (inglés en /es): `lang` en el título.
       await expect(upcoming.getByRole("link", { name: "Stranger Things", exact: true }).locator('span[lang="en"]')).toHaveCount(1);
       // K11: toda la tarjeta es el enlace (también el póster), de más de 24 px.
+      // En el centro de la ventana: con el filtro en dos líneas (Cal3) puede caer bajo la barra inferior.
+      await dragonCard.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const box = (await dragonCard.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(24);
       const hit = await page.evaluate(

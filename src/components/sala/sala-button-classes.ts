@@ -22,6 +22,14 @@ export const BASE = [
 export const CONTENIDO =
   "inline-flex min-w-0 items-center justify-center gap-2 transition-transform duration-sala-fast ease-sala motion-reduce:transition-none";
 
+/**
+ * El hueco del icono, a 20 px. Con colores forzados el icono (trazo
+ * `currentColor`) hereda el color que el sistema le pone al botón: el de
+ * texto, el gris si está deshabilitado, el de enlace si es un enlace. No se le
+ * fuerza otro: parecería activo sin estarlo.
+ */
+export const ICONO = "inline-flex shrink-0 [&>svg]:h-5 [&>svg]:w-5";
+
 /** Una palabra sin cortes (una URL, un título pegado) se parte: el botón no desborda. */
 export const TEXTO = "min-w-0 [overflow-wrap:anywhere]";
 

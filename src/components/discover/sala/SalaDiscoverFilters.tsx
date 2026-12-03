@@ -26,6 +26,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils/index";
 import type { FilterGroup } from "@/components/ui/FilterBar";
+import { SalaCheckIcon } from "@/components/sala/SalaCheckIcon";
 import { SalaButton } from "@/components/sala/SalaButton";
 import { SalaSelect } from "@/components/sala/SalaSelect";
 
@@ -35,15 +36,6 @@ export interface SalaDiscoverFiltersProps {
   onChange: (key: string, value: string | string[]) => void;
   /** Quita los filtros y deja el orden. */
   onClear: () => void;
-}
-
-/** Marca de «elegido»: lo dice la forma, no solo el color (y `aria-pressed`). */
-function CheckIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" className="h-4 w-4 shrink-0">
-      <path d="M4 10.5l4 4 8-9" />
-    </svg>
-  );
 }
 
 /** Tres reguladores: el icono de «Filtros» (el de la biblioteca). */
@@ -62,7 +54,7 @@ function Toggle({ pressed, onClick, children }: { pressed: boolean; onClick: () 
       variant={pressed ? "primary" : "secondary"}
       aria-pressed={pressed}
       onClick={onClick}
-      icon={pressed ? <CheckIcon /> : undefined}
+      icon={pressed ? <SalaCheckIcon /> : undefined}
       className="px-4"
     >
       {children}

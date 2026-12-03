@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils/index";
-import { BASE, CONTENIDO, DESHABILITADO, INTERACCION, REPOSO, TEXTO, type SalaButtonVariant } from "@/components/sala/sala-button-classes";
+import { BASE, CONTENIDO, DESHABILITADO, ICONO, INTERACCION, REPOSO, TEXTO, type SalaButtonVariant } from "@/components/sala/sala-button-classes";
 
 /**
  * Botón de «Sala» (fase 8.4). Convive con `KButton`, que sigue siendo el de
@@ -92,11 +92,6 @@ export type SalaButtonProps = Comunes &
     | (SoloIcono & ComoHijo & { children: React.ReactElement })
   );
 
-
-// Con colores forzados el icono (trazo `currentColor`) hereda el color que el
-// sistema le pone al botón: el de texto, el gris si está deshabilitado, el de
-// enlace si es un enlace. No se le fuerza otro: parecería activo sin estarlo.
-const ICONO = "inline-flex shrink-0 [&>svg]:h-5 [&>svg]:w-5";
 
 /**
  * Un cuadrado de la espera. Con colores forzados el fondo de un elemento se
