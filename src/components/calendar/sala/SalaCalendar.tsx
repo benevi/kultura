@@ -46,7 +46,7 @@ import { SalaCalendarFilter, calendarFilterFormats } from './SalaCalendarFilter'
 import { SalaCalendarEmailPromo } from './SalaCalendarEmailPromo'
 import { CalendarMarkSeen } from './CalendarMarkSeen'
 import { SalaToastProvider } from '@/components/sala/SalaToast'
-import { alreadyThere, markedProgress, ownFields, type MarkTarget } from '@/lib/calendar/mark-seen'
+import { alreadyThere, markedProgress, ownFields, skippedFrom, type MarkTarget } from '@/lib/calendar/mark-seen'
 import type { ProgressValue } from '@/lib/library/progress'
 
 export interface SalaCalendarProps {
@@ -101,13 +101,16 @@ export async function SalaCalendar({
     if (alreadyThere(target, before)) return undefined
     const title = eventTitle(e, tc)
     // Lo que se marca, sin el estado del evento («ya disponible») ni el nombre del episodio.
-    const p = target.patch
-    const what =
-      target.mediaType === 'tv'
-        ? tc('episodeSeason', { season: p.season ?? 0, episode: p.episode ?? 0 })
-        : target.mediaType === 'anime'
+    const unit = (p: ProgressValue) =>
+      // Una serie guardada sin temporada se dice sin ella (no se inventa la 1).
+      target.mediaType === 'tv' && typeof p.season === 'number'
+        ? tc('episodeSeason', { season: p.season, episode: p.episode ?? 0 })
+        : target.mediaType !== 'manga'
           ? tc('episodeOnly', { episode: p.episode ?? 0 })
           : tc('chapterNext', { chapter: p.chapter ?? 0 })
+    const what = unit(target.patch)
+    // Cal5b: si salta episodios o capítulos, el aviso dice por dónde ibas.
+    const skipped = skippedFrom(target, before)
     const read = target.verb === 'read'
     return (
       <CalendarMarkSeen
@@ -117,7 +120,7 @@ export async function SalaCalendar({
         labels={{
           label: read ? t('markRead') : t('markSeen'),
           context: `${title}, ${what}`,
-          done: t('markDone', { title, what }),
+          done: skipped ? t('markDoneSkipped', { title, what, before: unit(skipped) }) : t('markDone', { title, what }),
           undone: t('markUndone', { title }),
           failed: tProgress('failed', { title }),
           undo: tLibrary('undo'),

@@ -1464,6 +1464,7 @@
     "markSeen": "Seen",
     "markRead": "Read",
     "markDone": "Progress saved for “{title}”: {what}.",
+    "markDoneSkipped": "Progress saved for “{title}”: {what}. You were on {before}.",
     "markUndone": "Undone. Progress on “{title}” is back to where it was.",
     "upcoming": "Coming up",
     "later": "Later",

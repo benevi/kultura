@@ -236,6 +236,11 @@ test.describe("con la cookie de prueba", () => {
       // Fuera del enlace, y nada de botones en lo pendiente ni en lo que no ha salido.
       await expect(mark.locator("xpath=ancestor::a")).toHaveCount(0);
       await expect(page.locator(MAIN).getByRole("button", { name: new RegExp(`^${t.markSeen}: Severance`) })).toHaveCount(0);
+      // Cal5b: Frieren sale hoy a las 23:30 de Madrid; antes de esa hora, sin «Visto».
+      const madrid = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+      if (madrid < "23:29") {
+        await expect(page.locator(MAIN).getByRole("button", { name: new RegExp(`^${t.markSeen}: 葬送のフリーレン`) })).toHaveCount(0);
+      }
       const saved = page.waitForRequest((r) => r.url().endsWith("/api/library") && r.method() === "POST");
       // Antes de hidratar, Enter no hace nada: se repite solo mientras siga sin pulsar.
       await expect(async () => {
