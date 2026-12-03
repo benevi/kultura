@@ -292,14 +292,18 @@ test.describe("con la cookie de prueba", () => {
     });
   });
 
-  test("calendario parcial y recortado: aviso con «Reintentar», sin región viva", async ({ context, baseURL, page }) => {
+  test("calendario parcial y recortado: dos avisos, «Reintentar» en el parcial y qué se mira en el recortado, sin región viva", async ({ context, baseURL, page }) => {
     await signInAs(context, baseURL!, CAL_USERS.parcial.id);
     await openCalendar(page);
     const notice = page.locator(`${MAIN} [data-sala-notice="warning"]`);
     await expect(notice).toBeVisible();
     await expect(notice).toContainText(/No hemos podido consultar las fechas de (un título|\d+ títulos)\./);
-    await expect(notice).toContainText(/Solo miramos tus \d+ títulos más recientes de \d+\./);
     await expect(notice.getByRole("link", { name: t.retry })).toHaveAttribute("href", "/es/calendar");
+    // Cal4 (K16): qué se mira, qué queda fuera y dónde cambiarlo.
+    const info = page.locator(`${MAIN} [data-sala-notice="info"]`);
+    await expect(info).toContainText(/Miramos \d+ de tus \d+ títulos: primero lo que estás siguiendo/);
+    await expect(info).toContainText("Lo pendiente más antiguo puede no aparecer.");
+    await expect(info.getByRole("link", { name: t.libraryCta })).toHaveAttribute("href", "/es/library");
     await expect(page.locator(`${MAIN} [role=status], ${MAIN} [role=alert]`)).toHaveCount(0);
     // Lo consultado sale igual.
     await expect(page.locator(MAIN).getByRole("link", { name: "La casa del dragón" })).toBeVisible();

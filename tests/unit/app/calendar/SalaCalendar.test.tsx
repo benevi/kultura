@@ -184,14 +184,17 @@ describe('/calendar en «Sala»', () => {
     expect(within(sources as HTMLElement).getByRole('link', { name: /TMDB/ })).toHaveAttribute('target', '_blank')
   })
 
-  it('parcial: aviso con «Reintentar» (recarga completa) y sin papel de región viva', async () => {
+  it('parcial y recortado: dos avisos, el de aviso con «Reintentar» (recarga completa), sin papel de región viva', async () => {
     h.calendar.mockResolvedValue({ ...RESULT, failed: 1, candidates: 60, checked: 40 })
     const { container } = await renderCalendar({ type: 'movie' })
-    const notice = container.querySelector('[data-sala-notice]')!
+    const [notice, info] = [...container.querySelectorAll('[data-sala-notice]')] as HTMLElement[]
     expect(notice).toHaveAttribute('data-sala-notice', 'warning')
     expect(notice).toHaveTextContent('calendar.partial(1)')
-    expect(notice).toHaveTextContent('calendar.truncated(40,60)')
-    expect(within(notice as HTMLElement).getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar?type=movie')
+    expect(notice).not.toHaveTextContent('calendar.truncated')
+    expect(within(notice).getByRole('link', { name: 'calendar.retry' })).toHaveAttribute('href', '/es/calendar?type=movie')
+    expect(info).toHaveAttribute('data-sala-notice', 'info')
+    expect(info).toHaveTextContent('calendar.truncatedChecked(40,60)')
+    expect(within(info).queryByRole('link', { name: 'calendar.retry' })).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -199,7 +202,12 @@ describe('/calendar en «Sala»', () => {
   it('solo recortado: aviso de información, sin «Reintentar»', async () => {
     h.calendar.mockResolvedValue({ ...RESULT, candidates: 60, checked: 40 })
     const { container } = await renderCalendar()
-    expect(container.querySelector('[data-sala-notice]')).toHaveAttribute('data-sala-notice', 'info')
+    const notices = container.querySelectorAll('[data-sala-notice]')
+    expect(notices).toHaveLength(1)
+    expect(notices[0]).toHaveAttribute('data-sala-notice', 'info')
+    // Qué se mira y qué queda fuera (K16), con la biblioteca para cambiarlo.
+    expect(notices[0]).toHaveTextContent('calendar.truncatedChecked(40,60)')
+    expect(within(notices[0] as HTMLElement).getByRole('link', { name: 'calendar.libraryCta' })).toHaveAttribute('href', '/library')
     expect(screen.queryByRole('link', { name: 'calendar.retry' })).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
@@ -381,9 +389,59 @@ describe('filtro de «Sala» (Cal3)', () => {
     expect(links.map((l) => l.textContent)).toEqual(['calendar.filterAll', 'filters.tv', 'filters.movie'])
     expect(within(nav()).getByRole('link', { current: 'page' })).toHaveTextContent('filters.movie')
     const empty = container.querySelector('[data-sala-block-state]') as HTMLElement
-    expect(within(empty).getByText('calendar.emptyFilter(90)')).toBeInTheDocument()
+    // El vacío nombra el formato (Cal4).
+    expect(within(empty).getByText('calendar.emptyFilterType(movie,90)')).toBeInTheDocument()
     expect(within(empty).getByRole('link', { name: 'calendar.filterShowAll' })).toHaveAttribute('href', '/calendar')
     expect(within(empty).getByRole('link', { name: 'calendar.libraryCta' })).toHaveAttribute('href', '/library')
+  })
+})
+
+describe('promo del correo en «Sala» (Cal4)', () => {
+  const EMAIL_ENV = { WEEKLY_EMAIL: '1', RESEND_API_KEY: 're', EMAIL_FROM: 'K <a@b.c>', EMAIL_TOKEN_SECRET: 'z'.repeat(40) }
+  const PREF = { weekly: false, consentVersion: null, consentedAt: null, optinRequestedAt: null, confirmedEmailHash: null }
+  afterEach(() => {
+    for (const k of Object.keys(EMAIL_ENV)) delete process.env[k]
+  })
+
+  it('oferta: aside en el panel con h2 y un enlace-botón secundario a Ajustes (#email), tras la agenda', async () => {
+    Object.assign(process.env, EMAIL_ENV)
+    h.pref.mockResolvedValue(PREF)
+    const { container } = await renderCalendar()
+    const aside = screen.getByRole('complementary', { name: 'calendar.emailPromoTitle' })
+    expect(aside).toHaveAttribute('data-sala-calendar-promo', 'offer')
+    expect(aside).toHaveClass('bg-sala-panel')
+    expect(aside.className).not.toMatch(/rounded-bento|surface/)
+    expect(within(aside).getByRole('heading', { level: 2 })).toHaveClass('sala-type-data')
+    const cta = within(aside).getByRole('link', { name: 'calendar.emailPromoCta' })
+    expect(cta).toHaveAttribute('href', '/settings#email')
+    expect(cta).toHaveClass('border-sala-ink')
+    // Después de la agenda y antes de las fuentes.
+    const sections = container.querySelectorAll('[data-sala-calendar-section]')
+    const last = sections[sections.length - 1]
+    expect(last.compareDocumentPosition(aside) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const sources = container.querySelector('[data-sala-calendar-sources]')!
+    expect(aside.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('alta pendiente: «revisa tu correo» con un enlace suelto a Ajustes, sin botón', async () => {
+    Object.assign(process.env, EMAIL_ENV)
+    h.pref.mockResolvedValue({ ...PREF, optinRequestedAt: new Date(Date.now() - 3_600_000).toISOString() })
+    await renderCalendar()
+    const aside = screen.getByRole('complementary', { name: 'calendar.emailPendingTitle' })
+    expect(aside).toHaveAttribute('data-sala-calendar-promo', 'pending')
+    expect(within(aside).getByText('calendar.emailPendingBody')).toBeInTheDocument()
+    const link = within(aside).getByRole('link', { name: 'calendar.emailPendingCta' })
+    expect(link).toHaveAttribute('href', '/settings#email')
+    expect(link.className).not.toMatch(/border-sala-ink|bg-sala-accent/)
+  })
+
+  it('sin el correo configurado o ya suscrito: sin promo', async () => {
+    await renderCalendar()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    Object.assign(process.env, EMAIL_ENV)
+    h.pref.mockResolvedValue({ ...PREF, weekly: true })
+    await renderCalendar()
+    expect(screen.queryByRole('complementary')).toBeNull()
   })
 })
 
