@@ -37,7 +37,7 @@ import { SalaLink } from '@/components/sala/SalaLink'
 import { salaButtonClasses } from '@/components/sala/sala-button-classes'
 import { CLASES as LINK_CLASSES, TEXTO_SUELTO } from '@/components/sala/sala-link-classes'
 import type { FilterType } from '@/components/calendar/CalendarParts'
-import { dayParts, describeEvent, eventTitle, laterHeading, sectionize, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
+import { dayParts, eventTitle, laterHeading, sectionize, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
 import { SalaCalendarEvent } from './SalaCalendarEvent'
@@ -46,7 +46,7 @@ import { SalaCalendarFilter, calendarFilterFormats } from './SalaCalendarFilter'
 import { SalaCalendarEmailPromo } from './SalaCalendarEmailPromo'
 import { CalendarMarkSeen } from './CalendarMarkSeen'
 import { SalaToastProvider } from '@/components/sala/SalaToast'
-import { alreadyThere, markedProgress, type MarkTarget } from '@/lib/calendar/mark-seen'
+import { alreadyThere, markedProgress, ownFields, type MarkTarget } from '@/lib/calendar/mark-seen'
 import type { ProgressValue } from '@/lib/library/progress'
 
 export interface SalaCalendarProps {
@@ -79,11 +79,13 @@ export async function SalaCalendar({
   marks = new Map(),
   saved = new Map(),
 }: SalaCalendarProps) {
-  const [t, tType, tFormat, tMedia] = await Promise.all([
+  const [t, tType, tFormat, tMedia, tProgress, tLibrary] = await Promise.all([
     getTranslations('calendar'),
     getTranslations('discoverFilters.typeBadge'),
     getTranslations('filters'),
     getTranslations('media_detail'),
+    getTranslations('progress'),
+    getTranslations('library'),
   ])
   const tc = t as unknown as CalendarT
   const tt = tType as unknown as CalendarT
@@ -98,20 +100,27 @@ export async function SalaCalendar({
     const before = saved.get(target.mediaId) ?? null
     if (alreadyThere(target, before)) return undefined
     const title = eventTitle(e, tc)
-    const what = describeEvent(e, tc, locale, { time: false })
+    // Lo que se marca, sin el estado del evento («ya disponible») ni el nombre del episodio.
+    const p = target.patch
+    const what =
+      target.mediaType === 'tv'
+        ? tc('episodeSeason', { season: p.season ?? 0, episode: p.episode ?? 0 })
+        : target.mediaType === 'anime'
+          ? tc('episodeOnly', { episode: p.episode ?? 0 })
+          : tc('chapterNext', { chapter: p.chapter ?? 0 })
     const read = target.verb === 'read'
     return (
       <CalendarMarkSeen
         mediaId={target.mediaId}
         marked={markedProgress(target, before)}
-        before={before}
+        before={ownFields(target.mediaType, before)}
         labels={{
           label: read ? t('markRead') : t('markSeen'),
           context: `${title}, ${what}`,
-          done: read ? t('markReadDone', { title, what }) : t('markSeenDone', { title, what }),
+          done: t('markDone', { title, what }),
           undone: t('markUndone', { title }),
-          failed: t('markFailed', { title }),
-          undo: t('markUndo'),
+          failed: tProgress('failed', { title }),
+          undo: tLibrary('undo'),
         }}
       />
     )

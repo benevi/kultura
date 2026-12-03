@@ -453,7 +453,7 @@ describe('promo del correo en «Sala» (Cal4)', () => {
 })
 
 describe('«Visto» / «Leído» (Cal5)', () => {
-  const marks = () => [...document.querySelectorAll('[data-calendar-mark]')].map((b) => b.textContent)
+  const marks = () => [...document.querySelectorAll('[data-calendar-mark]')].map((b) => b.getAttribute('aria-label'))
 
   it('en las filas «En curso» de hoy y de la última semana, una por título; ni pendientes ni futuras', async () => {
     await renderCalendar()
@@ -461,7 +461,7 @@ describe('«Visto» / «Leído» (Cal5)', () => {
     // No: Frieren (mañana), Vengadores (pendiente) ni GTA VI (año).
     expect(marks().sort()).toEqual(
       [
-        'calendar.markRead: One Piece, calendar.chapterOut(1170)',
+        'calendar.markRead: One Piece, calendar.chapterNext(1170)',
         'calendar.markSeen: Dark, calendar.episodeSeason(1,2)',
         'calendar.markSeen: Stranger Things, calendar.episodeSeason(1,2)',
         'calendar.markSeen: The Last of Us, calendar.episodeSeason(1,2)',

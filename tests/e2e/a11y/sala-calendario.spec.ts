@@ -236,6 +236,7 @@ test.describe("con la cookie de prueba", () => {
       // Fuera del enlace, y nada de botones en lo pendiente ni en lo que no ha salido.
       await expect(mark.locator("xpath=ancestor::a")).toHaveCount(0);
       await expect(page.locator(MAIN).getByRole("button", { name: new RegExp(`^${t.markSeen}: Severance`) })).toHaveCount(0);
+      const saved = page.waitForRequest((r) => r.url().endsWith("/api/library") && r.method() === "POST");
       // Antes de hidratar, Enter no hace nada: se repite solo mientras siga sin pulsar.
       await expect(async () => {
         if ((await mark.getAttribute("aria-pressed")) !== "true") {
@@ -245,12 +246,17 @@ test.describe("con la cookie de prueba", () => {
         await expect(mark).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
       }).toPass({ timeout: 15000 });
       await expect(mark).toBeFocused();
+      // Solo el progreso del episodio, sin tocar el estado ni otros campos.
+      const body = (await saved).postDataJSON();
+      expect(body.status).toBe("in_progress");
+      expect(body.progress).toMatchObject({ season: 3, episode: 4 });
+      expect(body.progress).not.toHaveProperty("chapter");
       const toast = page.getByRole("region", { name: es.media_detail.salaToastRegion });
-      await expect(toast).toContainText("Marcado como visto: La casa del dragón");
+      await expect(toast).toContainText("Progreso de «La casa del dragón» guardado");
       await expectNoBlockingViolations(page, "Calendario con «Sala», marcado como visto");
-      await toast.getByRole("button", { name: t.markUndo }).click();
+      await toast.getByRole("button", { name: es.library.undo }).click();
       await expect(mark).toHaveAttribute("aria-pressed", "false");
-      await expect(toast).toContainText("Deshecho: La casa del dragón");
+      await expect(toast).toContainText("Deshecho. El progreso de «La casa del dragón» queda como estaba.");
     });
 
     test("en inglés, sin claves sin traducir", async ({ page }) => {
@@ -282,6 +288,9 @@ test.describe("con la cookie de prueba", () => {
       expect(hit).toBe("La casa del dragón");
       // Sin el panel ni el póster de hoy.
       await expect(page.locator(MAIN).locator(".rounded-bento")).toHaveCount(0);
+      // axe, desde arriba: a media página los filtros quedan bajo la cabecera fija y
+      // target-size los da por tapados según dónde caiga el scroll.
+      await page.evaluate(() => window.scrollTo(0, 0));
       await expectNoBlockingViolations(page, "Calendario con «Sala», filas");
     });
 

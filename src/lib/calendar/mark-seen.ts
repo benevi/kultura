@@ -10,11 +10,14 @@
 // Marcar guarda el progreso con el POST de siempre (`/api/library`, solo lo
 // que llega): `{season, episode}` en series, `episode` en anime y `chapter`
 // en manga, con el resto de lo guardado (total, volumen). Deshacer vuelve a
-// guardar lo de antes (o nada). Puro salvo `readMarkProgress`.
+// guardar lo de antes (o nada). El estado va como «En curso», el de la fila
+// al pintar la página: si se cambió en otra pestaña entretanto, marcar lo
+// devuelve a «En curso» (se acepta: la fila solo sale para lo que sigues).
+// Puro salvo `readMarkProgress`.
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { PROGRESS_LIMITS, progressFromRow, type ProgressValue } from '@/lib/library/progress'
+import { PROGRESS_LIMITS, progressFieldsFor, progressFromRow, type ProgressValue } from '@/lib/library/progress'
 import { addDays, type CalendarEvent } from './types'
 
 export type MarkVerb = 'seen' | 'read'
@@ -69,12 +72,28 @@ export function alreadyThere(target: MarkTarget, saved: ProgressValue | null): b
 }
 
 /**
+ * Lo guardado, solo con los campos de su formato (y el total): el POST
+ * rechaza un campo de otro formato, como la temporada vieja de un anime.
+ * `null` si no queda nada.
+ */
+export function ownFields(mediaType: MarkTarget['mediaType'], saved: ProgressValue | null): ProgressValue | null {
+  if (!saved) return null
+  const out: ProgressValue = {}
+  for (const f of [...progressFieldsFor(mediaType), 'total' as const]) {
+    const n = saved[f]
+    if (typeof n === 'number') out[f] = n
+  }
+  return Object.keys(out).length > 0 ? out : null
+}
+
+/**
  * El progreso que se guarda al marcar: lo de antes con los campos del evento
  * encima. En series el total es el de la temporada: si cambia, no se copia.
  */
 export function markedProgress(target: MarkTarget, saved: ProgressValue | null): ProgressValue {
-  const out: ProgressValue = { ...(saved ?? {}), ...target.patch }
-  if (target.mediaType === 'tv' && saved?.season !== target.patch.season) delete out.total
+  const own = ownFields(target.mediaType, saved)
+  const out: ProgressValue = { ...(own ?? {}), ...target.patch }
+  if (target.mediaType === 'tv' && own?.season !== target.patch.season) delete out.total
   return out
 }
 

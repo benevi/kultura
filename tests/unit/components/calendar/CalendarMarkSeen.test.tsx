@@ -83,7 +83,7 @@ describe('CalendarMarkSeen', () => {
     expect(button()).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('dos toques seguidos: una sola petición', async () => {
+  it('dos toques seguidos: una petición cada vez y gana el último (no se pierde en silencio)', async () => {
     let resolve: (v: unknown) => void = () => {}
     h.save.mockImplementation(() => new Promise((r) => (resolve = r)))
     mount()
@@ -91,5 +91,20 @@ describe('CalendarMarkSeen', () => {
     fireEvent.click(button())
     expect(h.save).toHaveBeenCalledTimes(1)
     await act(async () => resolve({}))
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(2))
+    expect(h.save).toHaveBeenLastCalledWith({ mediaId: 'anime_al-1', status: 'in_progress', progress: { episode: 11, total: 28 } })
+    await act(async () => resolve({}))
+    expect(button()).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('«Deshacer» del aviso cuando ya se desmarcó con el botón: no guarda otra vez, pero lo dice', async () => {
+    mount()
+    fireEvent.click(button())
+    const undo = await within(zone()).findByRole('button', { name: 'Deshacer' })
+    await act(async () => fireEvent.click(button()))
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(2))
+    await act(async () => fireEvent.click(undo))
+    expect(h.save).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(within(zone()).getAllByText(LABELS.undone).length).toBeGreaterThan(0))
   })
 })

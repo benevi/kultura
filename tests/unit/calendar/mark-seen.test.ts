@@ -5,7 +5,7 @@
 // ============================================================
 
 import { describe, it, expect, vi } from 'vitest'
-import { alreadyThere, markedProgress, markTarget, markTargets, readMarkProgress } from '@/lib/calendar/mark-seen'
+import { alreadyThere, markedProgress, markTarget, markTargets, ownFields, readMarkProgress } from '@/lib/calendar/mark-seen'
 import type { CalendarEvent } from '@/lib/calendar/types'
 
 const TODAY = '2026-12-14'
@@ -93,6 +93,11 @@ describe('alreadyThere y markedProgress', () => {
   it('al marcar se conserva el resto de lo guardado (total, volumen)', () => {
     expect(markedProgress(tv, { season: 2, episode: 1, total: 10 })).toEqual({ season: 2, episode: 5, total: 10 })
     expect(markedProgress(tv, null)).toEqual({ season: 2, episode: 5 })
+    // Un anime con la temporada vieja (del jsonb antiguo): el POST la rechazaría.
+    const anime = markTarget(ev({ type: 'anime', season: null, episode: 12 }), TODAY)!
+    expect(markedProgress(anime, { season: 1, episode: 11, total: 24 })).toEqual({ episode: 12, total: 24 })
+    expect(ownFields('anime', { season: 1, episode: 11 })).toEqual({ episode: 11 })
+    expect(ownFields('anime', { season: 1 })).toBeNull()
     // Otra temporada: el total era el de la anterior.
     expect(markedProgress(tv, { season: 1, episode: 10, total: 10 })).toEqual({ season: 2, episode: 5 })
   })

@@ -52,17 +52,23 @@ export function CalendarMarkSeen({
     pressedNow.current = v
     setPressedState(v)
   }
-  // Un toque muy seguido no manda dos peticiones a la vez.
+  // Un toque muy seguido no manda dos peticiones a la vez: el último se guarda
+  // al acabar la que está en curso (no se pierde en silencio).
   const busy = useRef(false)
+  const pending = useRef<{ progress: ProgressValue | null; next: boolean } | null>(null)
 
   async function save(progress: ProgressValue | null, next: boolean) {
-    if (busy.current) return
-    busy.current = true
-    const prev = pressedNow.current
-    if (prev === next) {
-      busy.current = false
+    if (busy.current) {
+      pending.current = { progress, next }
       return
     }
+    const prev = pressedNow.current
+    if (prev === next) {
+      // «Deshacer» del aviso cuando ya se desmarcó con el botón: se dice, no se calla.
+      if (!next) toast.show({ message: labels.undone, type: 'info' })
+      return
+    }
+    busy.current = true
     setPressed(next)
     try {
       const payload: LibraryPayloadWithProgress = { mediaId, status: 'in_progress', progress }
@@ -81,6 +87,9 @@ export function CalendarMarkSeen({
       toast.showError(labels.failed)
     } finally {
       busy.current = false
+      const queued = pending.current
+      pending.current = null
+      if (queued) void save(queued.progress, queued.next)
     }
   }
 
@@ -88,13 +97,15 @@ export function CalendarMarkSeen({
     <SalaButton
       variant={pressed ? 'primary' : 'secondary'}
       aria-pressed={pressed}
+      // Nombre completo con el título; empieza por el texto visible (WCAG 2.5.3).
+      aria-label={`${labels.label}: ${labels.context}`}
       icon={pressed ? <SalaCheckIcon /> : undefined}
-      className="px-4"
+      // Mismo ancho pulsado o no: la fila no cambia de forma bajo el dedo.
+      className="min-w-[6.75rem] justify-center px-4"
       data-calendar-mark=""
       onClick={() => void (pressed ? save(before, false) : save(marked, true))}
     >
       {labels.label}
-      <span className="sr-only">: {labels.context}</span>
     </SalaButton>
   )
 }
