@@ -13,6 +13,7 @@
 // ============================================================
 
 import { useTranslations } from "next-intl";
+import { SalaCheckIcon } from "@/components/sala/SalaCheckIcon";
 import { SalaButton } from "@/components/sala/SalaButton";
 import { useSalaToast } from "@/components/sala/SalaToast";
 import { useQuickAdd } from "@/components/media/useQuickAdd";
@@ -31,21 +32,13 @@ function PlusIcon() {
   );
 }
 
-function CheckIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" className="h-5 w-5">
-      <path d="M4 10.5l4 4 8-9" />
-    </svg>
-  );
-}
-
 export function SalaDiscoverQuickAdd({ mediaId, title }: { mediaId: string; title: string }) {
   const tCommon = useTranslations("common");
   const { phase, inLibrary, add, label } = useQuickAdd(mediaId, title, useSalaToast());
   return (
     <SalaButton
       variant="quiet"
-      icon={inLibrary ? <CheckIcon /> : <PlusIcon />}
+      icon={inLibrary ? <SalaCheckIcon className="h-5 w-5" /> : <PlusIcon />}
       label={label}
       onClick={add}
       loading={phase === "saving"}

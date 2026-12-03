@@ -3,7 +3,8 @@
 // Orden de las secciones («Últimos 7 días» arriba y plegado), encabezados
 // (h1, h2 por sección, h3 por día en <time>, «Hoy» y «Mañana» destacados),
 // estados con las piezas de «Sala» (sin role=status ni alert: llega pintado
-// del servidor), fuentes enlazadas y el esqueleto de loading.tsx.
+// del servidor), fuentes enlazadas, el filtro (Cal3) y el esqueleto de
+// loading.tsx.
 // ============================================================
 
 import { render, screen, within } from '@testing-library/react'
@@ -307,6 +308,82 @@ describe('filas de «Sala» (Cal2)', () => {
     await renderCalendar()
     const link = screen.getByRole('link', { name: 'calendar.untitled' })
     expect(link.querySelector('[lang]')).toBeNull()
+  })
+})
+
+describe('filtro de «Sala» (Cal3)', () => {
+  const nav = () => screen.getByRole('navigation', { name: 'calendar.filterLabel' })
+
+  it('«Todo» y solo los formatos con fechas, en plural y en el orden de siempre', async () => {
+    // Uno de hace más de una semana (ya no se pinta): no cuenta.
+    h.calendar.mockResolvedValue({
+      ...RESULT,
+      events: [
+        ...EVENTS.filter((e) => e.type !== 'manga'),
+        ev({ mediaId: 'manga_old', type: 'manga', kind: 'chapter', chapter: '1', title: 'Viejo', date: '2026-12-01' }),
+      ],
+    })
+    await renderCalendar()
+    const links = within(nav()).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual([
+      'calendar.filterAll',
+      'filters.tv',
+      'filters.anime',
+      'filters.movie',
+      'filters.game',
+    ])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/calendar',
+      '/calendar?type=tv',
+      '/calendar?type=anime',
+      '/calendar?type=movie',
+      '/calendar?type=game',
+    ])
+  })
+
+  it('en líneas, sin desplazamiento (el foco no queda recortado)', async () => {
+    await renderCalendar()
+    const list = within(nav()).getByRole('list')
+    expect(list).toHaveClass('flex-wrap')
+    expect(nav().className).not.toMatch(/overflow/)
+    expect(list.className).not.toMatch(/overflow|w-max/)
+  })
+
+  it('el elegido: aria-current="page", lleno y con la marca; los demás sin ella', async () => {
+    await renderCalendar({ type: 'anime' })
+    const links = within(nav()).getAllByRole('link')
+    const current = links.filter((l) => l.getAttribute('aria-current') === 'page')
+    expect(current).toHaveLength(1)
+    expect(current[0]).toHaveTextContent('filters.anime')
+    expect(current[0]).toHaveClass('bg-sala-accent')
+    expect(current[0].querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    for (const l of links.filter((x) => x !== current[0])) {
+      expect(l.querySelector('svg')).toBeNull()
+      expect(l).toHaveClass('border-sala-ink')
+    }
+  })
+
+  it('sin filtro, «Todo» es el elegido', async () => {
+    await renderCalendar()
+    expect(within(nav()).getByRole('link', { current: 'page' })).toHaveTextContent('calendar.filterAll')
+  })
+
+  it('con un solo formato no hay nada que filtrar: sin filtro', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, events: EVENTS.filter((e) => e.type === 'tv') })
+    await renderCalendar()
+    expect(screen.queryByRole('navigation', { name: 'calendar.filterLabel' })).toBeNull()
+  })
+
+  it('un formato elegido sin fechas: sigue en el filtro, y el vacío ofrece «Ver todos los formatos»', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, events: EVENTS.filter((e) => e.type === 'tv') })
+    const { container } = await renderCalendar({ type: 'movie' })
+    const links = within(nav()).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual(['calendar.filterAll', 'filters.tv', 'filters.movie'])
+    expect(within(nav()).getByRole('link', { current: 'page' })).toHaveTextContent('filters.movie')
+    const empty = container.querySelector('[data-sala-block-state]') as HTMLElement
+    expect(within(empty).getByText('calendar.emptyFilter(90)')).toBeInTheDocument()
+    expect(within(empty).getByRole('link', { name: 'calendar.filterShowAll' })).toHaveAttribute('href', '/calendar')
+    expect(within(empty).getByRole('link', { name: 'calendar.libraryCta' })).toHaveAttribute('href', '/library')
   })
 })
 

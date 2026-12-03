@@ -1460,6 +1460,7 @@
     "loading": "Cargando tu calendario…",
     "filterLabel": "Filtrar por formato",
     "filterAll": "Todo",
+    "filterShowAll": "Ver todos los formatos",
     "upcoming": "Próximos días",
     "later": "Más adelante",
     "recent": "Recién salido",

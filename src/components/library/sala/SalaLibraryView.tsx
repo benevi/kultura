@@ -31,6 +31,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils/index'
+import { SalaCheckIcon } from '@/components/sala/SalaCheckIcon'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaSelect } from '@/components/sala/SalaSelect'
 import { SalaSwitch } from '@/components/sala/SalaSwitch'
@@ -76,15 +77,6 @@ const SCORES = ['5', '4', '3', '2'] as const
 
 const FOCO = 'sala-focused:sala-focus'
 
-/** Marca de «elegido»: lo dice la forma, no solo el color (y `aria-pressed`). */
-function CheckIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" className="h-4 w-4 shrink-0">
-      <path d="M4 10.5l4 4 8-9" />
-    </svg>
-  )
-}
-
 /** Tres reguladores: el icono de «Filtros», de trazo recto. */
 function FiltersIcon() {
   return (
@@ -102,7 +94,7 @@ function Toggle({ pressed, onClick, children }: { pressed: boolean; onClick: () 
       variant={pressed ? 'primary' : 'secondary'}
       aria-pressed={pressed}
       onClick={onClick}
-      icon={pressed ? <CheckIcon /> : undefined}
+      icon={pressed ? <SalaCheckIcon /> : undefined}
       className="px-4"
     >
       {children}
@@ -219,7 +211,7 @@ function Collection({ entries, scale, onSaved, toastLabels, counts, filters, onF
               <span className="sala-type-data tabular-nums">{counts[c.status] ?? 0}</span>
               {/* El espacio separa cifra y nombre en el nombre accesible («3 Completados»). */}{' '}
               <span className="flex min-w-0 items-center gap-1 sala-type-small [overflow-wrap:anywhere]">
-                {pressed ? <CheckIcon /> : null}
+                {pressed ? <SalaCheckIcon /> : null}
                 {t(`counters.${c.labelKey}`)}
               </span>
             </button>

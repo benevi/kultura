@@ -40,6 +40,7 @@ import { TYPE_ORDER, type DiscoverType } from "@/lib/discover/type-filters";
 import { googleBooksVolumeId } from "@/lib/media/google-books";
 import { cn } from "@/lib/utils/index";
 import type { FilterGroup } from "@/components/ui/FilterBar";
+import { SalaCheckIcon } from "@/components/sala/SalaCheckIcon";
 import { SalaSelect } from "@/components/sala/SalaSelect";
 import { ELLIPSIS, buildPageWindow } from "@/components/ui/Pagination";
 import { GoogleBooksAttribution } from "@/components/media/GoogleBooksAttribution";
@@ -92,15 +93,6 @@ const PRIORITY_CARDS = 6;
 /** Esqueletos mientras llega una página: una fila larga en escritorio, tres en el móvil. */
 const SKELETONS = 6;
 
-/** Marca de «elegido»: lo dice la forma, no solo el color (y `aria-pressed`). */
-function CheckIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" className="h-4 w-4 shrink-0">
-      <path d="M4 10.5l4 4 8-9" />
-    </svg>
-  );
-}
-
 /** Dado de trazo recto. */
 function DiceIcon() {
   return (
@@ -118,7 +110,7 @@ function Toggle({ pressed, onClick, children }: { pressed: boolean; onClick: () 
       variant={pressed ? "primary" : "secondary"}
       aria-pressed={pressed}
       onClick={onClick}
-      icon={pressed ? <CheckIcon /> : undefined}
+      icon={pressed ? <SalaCheckIcon /> : undefined}
       className="px-4"
     >
       {children}
