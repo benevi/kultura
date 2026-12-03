@@ -19,7 +19,10 @@
 //   hora en la zona del navegador (lo único con JS: `CalendarLocalTime`).
 // - El filtro (Cal3, `SalaCalendarFilter`): solo los formatos con fechas, en
 //   plural, en líneas y con el elegido marcado.
-// La promo del correo sigue siendo la de hoy (Cal4).
+// - Avisos por separado (Cal4): el parcial con «Reintentar» y el recortado
+//   diciendo qué se mira y qué queda fuera (K16), con la biblioteca.
+// - La promo del correo en el panel de «Sala» (`SalaCalendarEmailPromo`).
+// Una sola columna también en escritorio.
 // ============================================================
 
 import { getTranslations } from 'next-intl/server'
@@ -30,13 +33,14 @@ import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaLink } from '@/components/sala/SalaLink'
 import { salaButtonClasses } from '@/components/sala/sala-button-classes'
 import { CLASES as LINK_CLASSES, TEXTO_SUELTO } from '@/components/sala/sala-link-classes'
-import { CalendarEmailPromo, type FilterType } from '@/components/calendar/CalendarParts'
+import type { FilterType } from '@/components/calendar/CalendarParts'
 import { dayParts, laterHeading, sectionize, type CalendarSections, type CalendarT } from '@/lib/calendar/format'
 import { CALENDAR_DAYS_AHEAD, type CalendarEvent, type CalendarResult } from '@/lib/calendar/types'
 import type { EmailPromo } from '@/lib/email/preferences'
 import { SalaCalendarEvent } from './SalaCalendarEvent'
 import { CalendarZoneNote } from './CalendarLocalTime'
 import { SalaCalendarFilter, calendarFilterFormats } from './SalaCalendarFilter'
+import { SalaCalendarEmailPromo } from './SalaCalendarEmailPromo'
 
 export interface SalaCalendarProps {
   locale: 'es' | 'en'
@@ -105,22 +109,34 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
         />
       ) : null}
 
-      {partial || truncated ? (
+      {partial ? (
         <SalaNotice
-          tone={partial ? 'warning' : 'info'}
+          tone="warning"
           live="off"
-          className="mb-8"
+          className="mb-4"
           action={
-            partial ? (
-              // Recarga completa, como el «Reintentar» de hoy (el foco empieza de cero).
-              <a href={retryHref} className={LINK_CLASSES.standalone}>
-                <span className={TEXTO_SUELTO}>{t('retry')}</span>
-              </a>
-            ) : undefined
+            // Recarga completa, como el «Reintentar» de hoy (el foco empieza de cero).
+            <a href={retryHref} className={LINK_CLASSES.standalone}>
+              <span className={TEXTO_SUELTO}>{t('retry')}</span>
+            </a>
           }
         >
-          {partial ? <p>{t('partial', { failed: calendar.failed })}</p> : null}
-          {truncated ? <p>{t('truncated', { checked: calendar.checked, candidates: calendar.candidates })}</p> : null}
+          <p>{t('partial', { failed: calendar.failed })}</p>
+        </SalaNotice>
+      ) : null}
+      {truncated ? (
+        // Qué se mira y qué queda fuera (K16), y dónde cambiarlo.
+        <SalaNotice
+          tone="info"
+          live="off"
+          className="mb-4"
+          action={
+            <SalaLink variant="standalone" href="/library">
+              {t('libraryCta')}
+            </SalaLink>
+          }
+        >
+          <p>{t('truncatedChecked', { checked: calendar.checked, candidates: calendar.candidates })}</p>
         </SalaNotice>
       ) : null}
 
@@ -150,7 +166,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
           title={t('emptyTitle')}
           description={
             filter
-              ? t('emptyFilter', { days: CALENDAR_DAYS_AHEAD })
+              ? t('emptyFilterType', { type: filter, days: CALENDAR_DAYS_AHEAD })
               : calendar.failed > 0
                 ? t('emptyBodyPartial', { days: CALENDAR_DAYS_AHEAD })
                 : t('emptyBody', { days: CALENDAR_DAYS_AHEAD })
@@ -231,7 +247,7 @@ export async function SalaCalendar({ locale, calendar, sections, filter, failedA
         </div>
       )}
 
-      {emailPromo !== 'hidden' ? <CalendarEmailPromo promo={emailPromo} t={tc} /> : null}
+      {emailPromo !== 'hidden' ? <SalaCalendarEmailPromo promo={emailPromo} t={tc} /> : null}
 
       {calendar && calendar.candidates > 0 ? (
         <p data-sala-calendar-sources="" className="mt-10 max-w-prose text-sala-ink-secondary sala-type-small">
