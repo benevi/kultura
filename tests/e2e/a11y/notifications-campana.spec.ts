@@ -55,15 +55,21 @@ for (const sala of [false, true]) {
     // La invitación de alguien con bloqueo no cuenta: solo la de lucia_lee.
     await expect(bell(page)).toHaveAccessibleName(ONE_UNREAD);
 
+    // Peticiones RSC a Avisos: la de la navegación y la del `refresh` de la lista.
+    let rsc = 0;
+    page.on("response", (r) => {
+      if (r.request().headers()["rsc"] === "1" && new URL(r.url()).pathname === "/es/notifications") rsc++;
+    });
     await bell(page).click();
     await page.waitForURL("**/es/notifications");
     // En Avisos no cuenta nada, ya.
     await expect(bell(page)).toHaveAccessibleName(NONE);
     await expect(bell(page)).toHaveAttribute("aria-current", "page");
-    // Lo que estaba sin leer sigue marcado aunque el servidor ya lo tenga leído.
+    // Lo que estaba sin leer sigue marcado tras el refresco, aunque el servidor ya lo tenga leído.
+    await expect.poll(() => rsc, { message: "el refresh de la lista" }).toBeGreaterThanOrEqual(2);
     await expect(page.locator("main li").filter({ hasText: es.notifications.unread })).toHaveCount(1);
     await expect(page.getByText("olga_bloquea")).toHaveCount(0);
-    if (!sala) await expectNoBlockingViolations(page, "Avisos recién abiertos");
+    await expectNoBlockingViolations(page, `Avisos recién abiertos${sala ? " (Sala)" : ""}`);
 
     // Al salir (navegación de cliente, sin recargar), el número es el del servidor: 0.
     await page.locator('header a[href$="/home"], nav a[href$="/home"]').first().click();

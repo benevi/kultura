@@ -139,6 +139,7 @@ export async function getUnreadCount(userId: string): Promise<number> {
     .eq('user_id', userId)
     .eq('type', 'group_invite')
     .is('read_at', null)
+    .limit(50) // como la lista (`getNotifications`)
   if (invitesError) return count
 
   const inviterOf = (r: { payload: Record<string, unknown> | null }) => {

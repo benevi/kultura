@@ -13,6 +13,8 @@ let invites: unknown[] = []
 let invitesError: unknown = null
 const rpc = vi.fn()
 const selects: string[] = []
+/** Filtros `eq` de la consulta de invitaciones (la que no es `head`). */
+let inviteFilters: [string, unknown][] = []
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
@@ -24,8 +26,12 @@ vi.mock('@/lib/supabase/server', () => ({
           head = !!opts?.head
           return q
         },
-        eq: () => q,
+        eq: (col: string, val: unknown) => {
+          if (!head) inviteFilters.push([col, val])
+          return q
+        },
         is: () => q,
+        limit: () => q,
         then: (resolve: (v: unknown) => unknown) =>
           resolve(head ? { count, error: countError } : { data: invites, error: invitesError }),
       }
@@ -42,6 +48,7 @@ const invite = (from: unknown) => ({ payload: { fromUserId: from, groupId: 'g', 
 beforeEach(() => {
   rpc.mockReset()
   selects.length = 0
+  inviteFilters = []
   count = 0
   countError = null
   invites = []
@@ -75,6 +82,9 @@ describe('getUnreadCount', () => {
       error: null,
     }))
     expect(await getUnreadCount(ME)).toBe(3)
+    // Solo invitaciones a grupo: una recomendación de alguien con bloqueo sí sale en la lista.
+    expect(inviteFilters).toContainEqual(['type', 'group_invite'])
+    expect(inviteFilters).toContainEqual(['user_id', ME])
   })
 
   it('sin bloqueos: el número tal cual', async () => {
