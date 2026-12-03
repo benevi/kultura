@@ -27,7 +27,8 @@ const LANG = /^[a-z]{2,3}$/;
 /** Códigos de TMDB que no son BCP 47: `cn` es su cantonés; `xx` y `zxx`, sin idioma. */
 const TMDB_LANG: Record<string, string | null> = { cn: "yue", xx: null, zxx: null };
 
-function bcp47(code: string | undefined): string | null {
+/** Código de idioma de TMDB → BCP 47 (`cn` → `yue`); `null` si no hay idioma. */
+export function bcp47(code: string | undefined): string | null {
   if (!code || !LANG.test(code)) return null;
   return code in TMDB_LANG ? TMDB_LANG[code] : code;
 }
@@ -39,16 +40,23 @@ export function scriptLang(text: string): string | null {
   return null;
 }
 
+/** Idioma del título nativo de AniList: sin hangul ni kana, un título solo con kanji sigue siendo japonés. */
+export function nativeTitleLang(native: string): string | null {
+  return scriptLang(native) ?? (HAN.test(native) ? "ja" : null);
+}
+
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
-export function originalTitleOf(item: MediaItem): OriginalTitle | null {
+/** Lo que hace falta de una obra para su título original (la ficha o el calendario). */
+export type TitleSource = Pick<MediaItem, "type" | "title" | "originalTitle" | "metadata">;
+
+export function originalTitleOf(item: TitleSource): OriginalTitle | null {
   const m = item.metadata ?? {};
   const japaneseSource = item.type === "anime" || item.type === "manga";
 
   const native = text(m.nativeTitle);
   if (native && native !== item.title) {
-    // AniList: sin hangul ni kana, un título solo con kanji sigue siendo japonés.
-    return { text: native, lang: scriptLang(native) ?? (HAN.test(native) ? "ja" : null) };
+    return { text: native, lang: nativeTitleLang(native) };
   }
 
   const original = text(item.originalTitle);
@@ -56,7 +64,7 @@ export function originalTitleOf(item: MediaItem): OriginalTitle | null {
   return { text: original, lang: originalLang(item, original, japaneseSource) };
 }
 
-function originalLang(item: MediaItem, original: string, japaneseSource: boolean): string | null {
+function originalLang(item: TitleSource, original: string, japaneseSource: boolean): string | null {
   const declared = bcp47(text(item.metadata?.originalLanguage)?.toLowerCase());
   if (declared) return declared;
   const byScript = scriptLang(original);

@@ -3,7 +3,7 @@
 // llegarle sin recargar. Así se prueba C12 (el canal se une con el token de la
 // sesión, no como `anon`, y no se queda sordo) en la conversación de hoy y en
 // la de «Sala», y en «Sala» también el borrado en vivo.
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { admin, createUser, uniq, type TestUser } from "./_db";
 import { makeFriends, pageFor } from "./_social";
@@ -20,6 +20,21 @@ async function conversationBetween(a: TestUser, b: TestUser): Promise<string> {
   ]);
   if (membersError) throw new Error(`conversation_members: ${membersError.message}`);
   return id;
+}
+
+/**
+ * Escribe y envía. Si el texto llega antes de que React hidrate el
+ * compositor, el campo lo enseña pero el estado sigue vacío y «Enviar» se
+ * queda desactivado (`!text.trim()`): se vuelve a escribir hasta que React lo
+ * ve (CI de #379, 3-12; ver docs/tests-intermitentes.md).
+ */
+async function send(page: Page, textbox: Locator, msg: string) {
+  const button = page.getByRole("button", { name: "Enviar" });
+  await expect(async () => {
+    await textbox.fill(msg);
+    await expect(button).toBeEnabled({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await button.click();
 }
 
 async function withSala(page: Page) {
@@ -43,8 +58,7 @@ test("conversación de hoy: B, ya dentro, recibe lo que A escribe sin recargar (
 
   await pageA.goto(`/es/chat/${conversation}`);
   const msg = `Hola ${uniq()}`;
-  await pageA.getByRole("textbox", { name: "Mensaje" }).fill(msg);
-  await pageA.getByRole("button", { name: "Enviar" }).click();
+  await send(pageA, pageA.getByRole("textbox", { name: "Mensaje" }), msg);
   await expect(pageA.getByRole("log").getByText(msg)).toBeVisible();
 
   await expect(pageB.getByRole("log").getByText(msg)).toBeVisible({ timeout: 15_000 });
@@ -68,8 +82,7 @@ test("«Sala»: B recibe sin recargar y lo que A borra desaparece también para 
 
   await pageA.goto(`/es/chat/${conversation}`);
   const msg = `Hola ${uniq()}`;
-  await pageA.getByRole("textbox", { name: `Mensaje para @${b.username}` }).fill(msg);
-  await pageA.getByRole("button", { name: "Enviar" }).click();
+  await send(pageA, pageA.getByRole("textbox", { name: `Mensaje para @${b.username}` }), msg);
   await expect(pageA.locator("[data-sala-message]").filter({ hasText: msg })).toBeVisible();
 
   const received = pageB.locator("[data-sala-message]").filter({ hasText: msg });

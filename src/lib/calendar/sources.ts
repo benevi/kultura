@@ -30,6 +30,7 @@ import { tmdbLanguage } from '@/lib/api/locale'
 import { fromAniListRef, isAniListId } from '@/lib/api/anilist'
 import { isTmdbAnimeId } from '@/lib/api/anime-tmdb'
 import { isMangaDexId } from '@/lib/api/mangadex'
+import { calendarNames } from './names'
 import {
   CALENDAR_DAYS_BACK,
   addDays,
@@ -71,6 +72,8 @@ const tmdbEpisode = z
 
 export const tmdbTvCalendarSchema = z.looseObject({
   id: z.number(),
+  original_name: z.string().nullable().optional(),
+  original_language: z.string().nullable().optional(),
   first_air_date: z.string().nullable().optional(),
   next_episode_to_air: tmdbEpisode,
   last_episode_to_air: tmdbEpisode,
@@ -78,6 +81,8 @@ export const tmdbTvCalendarSchema = z.looseObject({
 
 export const tmdbMovieCalendarSchema = z.looseObject({
   id: z.number(),
+  original_title: z.string().nullable().optional(),
+  original_language: z.string().nullable().optional(),
   release_date: z.string().nullable().optional(),
   release_dates: z
     .looseObject({
@@ -106,6 +111,7 @@ const anilistCalendarMedia = z.looseObject({
   id: z.number(),
   idMal: z.number().nullable().optional(),
   type: z.string().optional(),
+  title: z.looseObject({ romaji: z.string().nullable().optional(), native: z.string().nullable().optional() }).nullable().optional(),
   status: z.string().nullable().optional(),
   startDate: anilistDate,
   nextAiringEpisode: z.looseObject({ airingAt: z.number(), episode: z.number() }).nullable().optional(),
@@ -183,9 +189,20 @@ function event(
   }
 }
 
+/** Añade a los eventos de una obra el idioma del título y el original (Cal2). */
+function withNames(events: CalendarEvent[], c: CalendarCandidate, names: Parameters<typeof calendarNames>[1], w: CalendarWindow): CalendarEvent[] {
+  if (events.length === 0) return events
+  const extra = calendarNames(c, names, w.locale)
+  return events.map((e) => ({ ...e, ...extra }))
+}
+
 // ── TMDB: series (y anime con id de TMDB) ──────────────────────────────────
 
 export function parseTmdbTv(c: CalendarCandidate, raw: TmdbTvCalendar, w: CalendarWindow): CalendarEvent[] {
+  return withNames(parseTmdbTvDates(c, raw, w), c, { originalTitle: raw.original_name, originalLanguage: raw.original_language }, w)
+}
+
+function parseTmdbTvDates(c: CalendarCandidate, raw: TmdbTvCalendar, w: CalendarWindow): CalendarEvent[] {
   const out: CalendarEvent[] = []
   const next = raw.next_episode_to_air
   if (next && isIsoDay(next.air_date) && next.air_date >= w.today && next.air_date <= w.until) {
@@ -228,6 +245,10 @@ const THEATRICAL = new Set([2, 3])
 const DIGITAL = 4
 
 export function parseTmdbMovie(c: CalendarCandidate, raw: TmdbMovieCalendar, w: CalendarWindow): CalendarEvent[] {
+  return withNames(parseTmdbMovieDates(c, raw, w), c, { originalTitle: raw.original_title, originalLanguage: raw.original_language }, w)
+}
+
+function parseTmdbMovieDates(c: CalendarCandidate, raw: TmdbMovieCalendar, w: CalendarWindow): CalendarEvent[] {
   if (c.status !== 'pending') return []
   const regional = raw.release_dates?.results.find((r) => r.iso_3166_1 === w.region)?.release_dates ?? []
   const firstFrom = (types: (t: number) => boolean) =>
@@ -285,13 +306,17 @@ function anilistStart(d: AniListCalendarMedia['startDate']): { date: string; pre
 }
 
 export function parseAniList(c: CalendarCandidate, raw: AniListCalendarMedia, w: CalendarWindow): CalendarEvent[] {
+  return withNames(parseAniListDates(c, raw, w), c, { originalTitle: raw.title?.romaji, nativeTitle: raw.title?.native }, w)
+}
+
+function parseAniListDates(c: CalendarCandidate, raw: AniListCalendarMedia, w: CalendarWindow): CalendarEvent[] {
   const next = raw.nextAiringEpisode
   if (next && Number.isFinite(next.airingAt)) {
     const instant = new Date(next.airingAt * 1000)
     const date = dateInZone(instant)
     const kind: CalendarKind = next.episode === 1 ? 'series_premiere' : 'episode'
     if (date >= w.today && date <= w.until && (c.status === 'in_progress' || kind === 'series_premiere')) {
-      return [event(c, kind, `e${next.episode}`, date, 'day', { episode: next.episode, time: timeInZone(instant) })]
+      return [event(c, kind, `e${next.episode}`, date, 'day', { episode: next.episode, time: timeInZone(instant), at: instant.toISOString() })]
     }
     return []
   }
@@ -357,6 +382,7 @@ export function parseMangaDexFeed(c: CalendarCandidate, raw: MangaDexFeed, w: Ca
       event(c, 'chapter', ch.chapter, date, 'day', {
         chapter: ch.chapter,
         time: ch.at > w.now ? timeInZone(ch.at) : null,
+        at: ch.at > w.now ? ch.at.toISOString() : null,
         chapterLang: ch.lang && !sameLanguage(ch.lang, w.locale) ? ch.lang : null,
       })
     )
@@ -455,7 +481,7 @@ export async function fetchMangaDexFeed(id: string, locale: string): Promise<Man
   })
 }
 
-const ANILIST_FIELDS = 'id idMal type status startDate { year month day } nextAiringEpisode { airingAt episode }'
+const ANILIST_FIELDS = 'id idMal type title { romaji native } status startDate { year month day } nextAiringEpisode { airingAt episode }'
 
 /**
  * Una sola consulta GraphQL para todos los ids de AniList (por id propio y por

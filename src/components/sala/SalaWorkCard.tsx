@@ -54,8 +54,11 @@ export interface SalaWorkCardProps
    * título de la obra).
    */
   rank?: number;
-  /** Título original en su escritura, con su idioma (biblia §3). Va fuera del enlace. */
-  originalTitle?: { text: string; lang: string };
+  /**
+   * Título original en su escritura, con su idioma (biblia §3). Va fuera del
+   * enlace. Sin idioma conocido se enseña igual, sin marcar.
+   */
+  originalTitle?: { text: string; lang?: string };
   /** Formato de la obra: decide la proporción del póster. */
   format: MediaType;
   /** El formato con palabras, ya traducido («Película», «Manga»). */

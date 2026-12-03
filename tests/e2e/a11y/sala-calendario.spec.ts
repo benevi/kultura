@@ -150,13 +150,81 @@ test.describe("con la cookie de prueba", () => {
       await expectNoHorizontalScroll(page, 320);
       const stops = await walkTab(page, 60);
       expect(stops.some((s) => s.tag === "summary")).toBe(true);
-      expect(stops.filter((s) => !s.visible || !s.indicator)).toEqual([]);
+      // El anillo de las tarjetas (Cal2) va en el `::after` del enlace, que cubre la tarjeta entera: se mide aparte.
+      const cards = await page.locator(`${MAIN} [data-sala-card] a`).allTextContents();
+      const bad = stops.filter((s) => !s.visible || (!s.indicator && !(s.tag === "a" && cards.includes(s.name))));
+      expect(bad, "paradas tapadas o sin foco visible").toEqual([]);
+      // Una de «Próximos días»: las de «Últimos 7 días» están plegadas.
+      const card = page.locator(`${MAIN} [data-sala-calendar-section=upcoming] [data-sala-card] a`).first();
+      await card.focus();
+      await expect(card).toBeFocused();
+      const ring = await card.evaluate((el) => {
+        const after = getComputedStyle(el, "::after");
+        return (after.outlineStyle !== "none" && parseFloat(after.outlineWidth) > 0) || (after.boxShadow !== "none" && after.boxShadow !== "");
+      });
+      expect(ring, "la tarjeta enfocada lleva su anillo").toBe(true);
     });
 
     test("en inglés, sin claves sin traducir", async ({ page }) => {
       await openCalendar(page, "/en/calendar");
       await expect(page.locator(MAIN).getByRole("region", { name: "Last 7 days" })).toBeVisible();
       await expectNoRawKeys(page);
+    });
+
+    test("cada evento es una tarjeta: toda ella lleva a la ficha, el título con su idioma y el original debajo (Cal2)", async ({ page }) => {
+      await openCalendar(page);
+      const upcoming = page.locator(MAIN).getByRole("region", { name: t.upcoming });
+      // Traducido: el original debajo, fuera del enlace y marcado con su idioma.
+      const dragon = upcoming.getByRole("link", { name: "La casa del dragón", exact: true });
+      // `has` se busca dentro de cada tarjeta: el localizador va sin la cadena de `upcoming`.
+      const dragonCard = upcoming.locator("[data-sala-card=row]").filter({ has: page.getByRole("link", { name: "La casa del dragón", exact: true }) });
+      await expect(dragonCard.locator('p[lang="en"]')).toHaveText("House of the Dragon");
+      await expect(dragon).not.toContainText("House of the Dragon");
+      // El título es el original (inglés en /es): `lang` en el título.
+      await expect(upcoming.getByRole("link", { name: "Stranger Things", exact: true }).locator('span[lang="en"]')).toHaveCount(1);
+      // K11: toda la tarjeta es el enlace (también el póster), de más de 24 px.
+      const box = (await dragonCard.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      const hit = await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.textContent ?? null,
+        [box.x + 8, box.y + box.height / 2]
+      );
+      expect(hit).toBe("La casa del dragón");
+      // Sin el panel ni el póster de hoy.
+      await expect(page.locator(MAIN).locator(".rounded-bento")).toHaveCount(0);
+      await expectNoBlockingViolations(page, "Calendario con «Sala», filas");
+    });
+
+    test.describe("en otra zona horaria", () => {
+      test.use({ timezoneId: "Asia/Tokyo" });
+
+      test("las horas, en la del navegador y con el día si cambia; una nota dice que los días siguen en Madrid (Cal2)", async ({ page }) => {
+        await openCalendar(page);
+        const main = page.locator(MAIN);
+        const times = main.locator("time[data-calendar-time]");
+        // AniList y MangaDex dan la hora; si su disyuntor ya se ha abierto en
+        // esta ejecución no llegan (ver la cabecera). Sin horas no hay nada
+        // que mirar: se dice, no se da por bueno en silencio.
+        const n = await times.count();
+        test.skip(n === 0, "sin eventos con hora: disyuntor de AniList y MangaDex abierto en esta ejecución");
+        for (let i = 0; i < n; i++) {
+          const time = times.nth(i);
+          await expect(time).toHaveAttribute("data-calendar-time", "local");
+          await expect(time).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+          await expect(time).not.toContainText("Madrid");
+        }
+        const note = main.locator("[data-calendar-zone-note]");
+        await expect(note).toHaveCount(1);
+        await expect(note).toContainText("Madrid");
+        // 23:30 en Madrid es la mañana siguiente en Tokio: se dice el día.
+        const frieren = main.locator("[data-sala-card=row]").filter({ hasText: "葬送のフリーレン" }).first();
+        if ((await frieren.count()) > 0) {
+          await expect(frieren.locator("time")).toHaveText(/^\S+ \d{1,2}, 07:30$/);
+          await expect(frieren.getByRole("link").locator('span[lang="ja"]')).toHaveCount(1);
+        }
+        await expectNoBlockingViolations(page, "Calendario con «Sala», otra zona horaria");
+        await expectNoRawKeys(page);
+      });
     });
   });
 

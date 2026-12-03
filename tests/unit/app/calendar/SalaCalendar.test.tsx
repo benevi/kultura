@@ -241,6 +241,75 @@ describe('/calendar en «Sala»', () => {
   })
 })
 
+describe('filas de «Sala» (Cal2)', () => {
+  it('cada evento es una tarjeta en fila: un enlace con solo el título, el formato en palabras y lo que pasa', async () => {
+    const { container } = await renderCalendar()
+    const link = screen.getByRole('link', { name: 'Dark' })
+    expect(link).toHaveAttribute('href', '/media/tv/3')
+    const card = link.closest('[data-sala-card]')!
+    expect(card).toHaveAttribute('data-sala-card', 'row')
+    // Lo que pasa describe el enlace («Sin título» se distingue así, Cal0b).
+    const what = document.getElementById(link.getAttribute('aria-describedby')!)!
+    expect(what.textContent).toBe('calendar.episodeSeason(1,2)')
+    expect(within(card as HTMLElement).getByText('discoverFilters.typeBadge.tv')).toBeInTheDocument()
+    // Sin el panel de hoy ni su `PosterFrame`.
+    expect(container.querySelector('.rounded-bento')).toBeNull()
+    expect(container.querySelectorAll('[data-sala-card="row"]')).toHaveLength(EVENTS.length)
+  })
+
+  it('título con su lang y original debajo con el suyo (K10, biblia §3)', async () => {
+    h.calendar.mockResolvedValue({
+      ...RESULT,
+      events: [
+        ev({ mediaId: 'anime_al-5', type: 'anime', title: '葬送のフリーレン', titleLang: 'ja' }),
+        ev({ mediaId: 'movie_7', type: 'movie', kind: 'theatrical', region: 'ES', title: 'Parásitos', originalTitle: { text: '기생충', lang: 'ko' } }),
+        ev({ mediaId: 'tv_8', title: 'Serie rara', originalTitle: { text: 'Ŧítulo', lang: null } }),
+      ],
+    })
+    await renderCalendar()
+    const frieren = screen.getByRole('link', { name: '葬送のフリーレン' })
+    expect(frieren.querySelector('span')).toHaveAttribute('lang', 'ja')
+    expect(screen.getByText('기생충')).toHaveAttribute('lang', 'ko')
+    // Original fuera del enlace.
+    expect(screen.getByRole('link', { name: 'Parásitos' })).not.toHaveTextContent('기생충')
+    // Sin idioma conocido: se enseña, sin marcar.
+    expect(screen.getByText('Ŧítulo')).not.toHaveAttribute('lang')
+  })
+
+  it('con instante: la hora delante en <time> y lo que pasa sin «(hora de Madrid)»', async () => {
+    h.calendar.mockResolvedValue({
+      ...RESULT,
+      events: [ev({ mediaId: 'anime_al-2', type: 'anime', title: 'Frieren', season: null, episode: 9, time: '23:30', at: '2026-12-14T22:30:00.000Z' })],
+    })
+    const { container } = await renderCalendar()
+    const time = container.querySelector('time[datetime="2026-12-14T22:30:00.000Z"]')!
+    expect(time).not.toBeNull()
+    expect(time).toHaveClass('tabular-nums')
+    // El enlace se describe con la hora y lo que pasa, en ese orden.
+    const link = screen.getByRole('link', { name: 'Frieren' })
+    const [timeId, whatId] = link.getAttribute('aria-describedby')!.split(' ')
+    expect(document.getElementById(timeId)).toBe(time)
+    expect(document.getElementById(whatId)!.textContent).toBe('calendar.episodeOnly(9)')
+  })
+
+  it('sin instante (calendario guardado antes de Cal2): la hora de Madrid con su etiqueta', async () => {
+    h.calendar.mockResolvedValue({
+      ...RESULT,
+      events: [ev({ mediaId: 'anime_al-2', type: 'anime', title: 'Frieren', season: null, episode: 9, time: '23:30' })],
+    })
+    const { container } = await renderCalendar()
+    expect(screen.getByText('calendar.madridTime(23:30)')).toBeInTheDocument()
+    expect(container.querySelector('time[datetime*="T"]')).toBeNull()
+  })
+
+  it('«Sin título»: el nombre del enlace es «Sin título» y sin lang', async () => {
+    h.calendar.mockResolvedValue({ ...RESULT, events: [ev({ mediaId: 'anime_al-9', type: 'anime', title: '', titleLang: 'ja' })] })
+    await renderCalendar()
+    const link = screen.getByRole('link', { name: 'calendar.untitled' })
+    expect(link.querySelector('[lang]')).toBeNull()
+  })
+})
+
 describe('esqueleto de «Sala» (loading.tsx)', () => {
   it('rótulo, filtro, un día y cuatro filas; la carga se anuncia una vez', async () => {
     const { container } = render((await CalendarLoading()) as ReactElement)
