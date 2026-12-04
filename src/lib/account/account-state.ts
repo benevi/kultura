@@ -118,16 +118,45 @@ export async function readDeletionPreview(admin: SupabaseClient, userId: string)
 }
 
 /**
- * Borra la cuenta: primero traspasa grupos y listas colaborativas y después
- * el usuario de Auth, que arrastra el resto en cascada. Si el traspaso falla,
- * no se borra: mejor no borrar que destruir lo de otros.
+ * Avisos que la cuenta dejó en bandejas ajenas (fase 8.5 Av0b): llevan su
+ * nombre y, en las recomendaciones, su mensaje. La cascada de Auth solo borra
+ * los avisos *de* la cuenta (`user_id`), no los que otros recibieron de ella.
+ * Recomendaciones e invitaciones a lista o grupo guardan `fromUserId`; «se
+ * unió con tu invitación» guarda `userId`.
+ */
+async function deleteAuthoredNotifications(admin: SupabaseClient, userId: string): Promise<string | null> {
+  const sent = await admin
+    .from('notifications')
+    .delete()
+    .in('type', ['recommendation', 'list_invite', 'group_invite'])
+    .eq('payload->>fromUserId', userId)
+  if (sent.error) return sent.error.message
+  const joined = await admin
+    .from('notifications')
+    .delete()
+    .eq('type', 'invite_accepted')
+    .eq('payload->>userId', userId)
+  return joined.error ? joined.error.message : null
+}
+
+/**
+ * Borra la cuenta: primero traspasa grupos y listas colaborativas, después
+ * borra sus avisos en bandejas ajenas y por último el usuario de Auth, que
+ * arrastra el resto en cascada. Si un paso falla, no se borra (el cron lo
+ * reintenta al día siguiente): mejor no borrar que destruir lo de otros o
+ * dejar su nombre en avisos que ya nadie podría quitar.
  */
 export async function deleteAccountNow(
   admin: SupabaseClient,
   userId: string,
-): Promise<{ ok: true; transferred: { groups: number; lists: number } | null } | { ok: false; step: 'transfer' | 'delete'; message: string }> {
+): Promise<
+  | { ok: true; transferred: { groups: number; lists: number } | null }
+  | { ok: false; step: 'transfer' | 'notifications' | 'delete'; message: string }
+> {
   const { data, error } = await admin.rpc('transfer_owned_content', { p_user: userId })
   if (error) return { ok: false, step: 'transfer', message: error.message }
+  const notificationsError = await deleteAuthoredNotifications(admin, userId)
+  if (notificationsError) return { ok: false, step: 'notifications', message: notificationsError }
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
   if (deleteError) return { ok: false, step: 'delete', message: deleteError.message }
   return { ok: true, transferred: (data as { groups: number; lists: number } | null) ?? null }

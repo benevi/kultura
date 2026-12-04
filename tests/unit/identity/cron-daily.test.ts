@@ -20,7 +20,13 @@ vi.mock('@/app/api/cron/daily/tmdb-retention', () => ({
 vi.mock('@/app/api/health/route', () => ({ GET: h.health }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
-    from: () => {
+    from: (table: string) => {
+      // Av0b: antes de borrar, sus avisos en bandejas ajenas (tests propios
+      // en delete-account-now.test.ts).
+      if (table === 'notifications') {
+        const n = { delete: () => n, in: () => n, eq: () => n, then: (ok: (v: unknown) => unknown) => ok({ error: null }) }
+        return n
+      }
       const c = h.query
       for (const m of ['select', 'not', 'lte', 'order']) c[m] = vi.fn(() => c)
       c.limit = vi.fn(async () => h.rows)
