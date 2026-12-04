@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server'
+import { salaAvisosEnabled } from '@/lib/flags/sala'
+import { SalaNotificationsSkeleton } from '@/components/notifications/sala/SalaNotificationsSkeleton'
 
 /**
  * MOV-14: esqueleto de la lista de avisos mientras llega la página. El pulso
@@ -7,6 +9,8 @@ import { getTranslations } from 'next-intl/server'
  */
 export default async function NotificationsLoading() {
   const t = await getTranslations('pwa.loading')
+  // Fase 8.5 Av1: con `SALA_AVISOS`, el esqueleto de «Sala».
+  if (await salaAvisosEnabled()) return <SalaNotificationsSkeleton loadingLabel={t('notifications')} />
   return (
     <main className="page-grid [&>*]:max-w-2xl py-8" aria-busy="true">
       <p role="status" className="sr-only">{t('notifications')}</p>
