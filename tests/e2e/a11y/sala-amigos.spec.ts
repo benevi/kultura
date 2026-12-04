@@ -204,6 +204,18 @@ test.describe("con la cookie de prueba", () => {
     const enlace = dialogo.getByRole("textbox", { name: t.sala.linkLabel });
     await expect(enlace).toHaveValue(/\/es\/u\/[^?]+\?ref=/);
     await expect(enlace).toHaveAttribute("readonly", "");
+    // El velo entra con un fundido y «Ver código QR», debajo y aún con el
+    // puntero encima, cambia de color con una transición: a mitad, axe medía
+    // su texto oscuro sobre el fondo oscuro (1,07; CI de #388). Se mide
+    // cuando todo ha terminado de moverse (docs/tests-intermitentes.md).
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined))
+      )
+    );
     await expectNoBlockingViolations(page, "QR de la invitación");
 
     await page.keyboard.press("Escape");
