@@ -224,8 +224,12 @@ test.describe("con la cookie de prueba", () => {
     await expect(nav.getByRole("link", { name: t.discoverTab })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 2, name: t.sala.discoverTitle })).toBeAttached();
     await expect(page.getByRole("list", { name: t.myGroupsTab })).toHaveCount(0);
-    await nav.getByRole("link", { name: t.myGroupsTab }).click();
-    await expect(page).toHaveURL(/\/es\/groups$/);
+    // Un clic que llega mientras React hidrata se puede perder (CI de #392):
+    // se repite hasta que la navegación arranca, como `send()` en el chat.
+    await expect(async () => {
+      await nav.getByRole("link", { name: t.myGroupsTab }).click();
+      await expect(page).toHaveURL(/\/es\/groups$/, { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.getByRole("list", { name: t.myGroupsTab })).toBeVisible();
   });
 });
