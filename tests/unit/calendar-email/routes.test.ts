@@ -84,14 +84,18 @@ describe('/api/email/unsubscribe', () => {
     expect((await post('List-Unsubscribe=One-Click', `?t=${t}`)).status).toBe(200)
   })
 
-  it('token falso o caducado: no toca la base', async () => {
+  it('token falso: no toca la base', async () => {
     const res = await post('List-Unsubscribe=One-Click', '?t=v1.Zm9v.YmFy')
     expect(res.status).toBe(400)
     const page = await post('t=basura&l=es')
     expect(page.headers.get('location')).toBe('https://k.test/es/email/unsubscribe?status=invalid')
-    const old = createUnsubscribeToken(U1, SECRET, new Date('2020-01-01T00:00:00Z'))
-    expect((await post('List-Unsubscribe=One-Click', `?t=${old}`)).status).toBe(400)
     expect(h.adminRpc).not.toHaveBeenCalled()
+  })
+
+  it('token caducado con firma válida: da de baja igual (A24, Q9: darse de baja nunca hace daño)', async () => {
+    const old = createUnsubscribeToken(U1, SECRET, new Date('2020-01-01T00:00:00Z'))
+    expect((await post('List-Unsubscribe=One-Click', `?t=${old}`)).status).toBe(200)
+    expect(h.adminRpc).toHaveBeenCalled()
   })
 
   it('base caída: 500 en 1 clic; en la página, error con opción de reintentar', async () => {

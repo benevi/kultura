@@ -14,7 +14,8 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { KButton } from '@/components/ui/KButton'
 import { EMAIL_TOKEN_SECRET_MIN } from '@/lib/email/config'
-import { verifyUnsubscribeToken } from '@/lib/email/unsubscribe-token'
+import { verifyUnsubscribeTokenForOptOut } from '@/lib/email/unsubscribe-token'
+import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -43,7 +44,7 @@ function viewFor(status: string, token: string): View {
   const secret = process.env.EMAIL_TOKEN_SECRET?.trim() ?? ''
   // Sin secreto no se puede comprobar aquí; el POST lo dirá.
   if (secret.length < EMAIL_TOKEN_SECRET_MIN) return 'confirm'
-  return verifyUnsubscribeToken(token, secret).ok ? 'confirm' : 'invalid'
+  return verifyUnsubscribeTokenForOptOut(token, secret).ok ? 'confirm' : 'invalid'
 }
 
 // Solo para «Volver al inicio», que es un enlace de texto sin fondo ni borde:
@@ -61,7 +62,19 @@ export default async function UnsubscribePage({ params, searchParams }: Props) {
   const t = await getTranslations('email.unsubscribe')
 
   const title = { confirm: t('title'), done: t('doneTitle'), invalid: t('invalidTitle'), error: t('errorTitle') }[view]
-  const body = { confirm: t('body'), done: t('doneBody'), invalid: t('invalidBody'), error: t('errorBody') }[view]
+  // Con el enlace roto, otra salida además de Ajustes: escribirnos (A24).
+  const invalidBody = t.rich('invalidBody', {
+    email: LEGAL_CONTACT_EMAIL,
+    mail: (chunks) => (
+      <a
+        href={`mailto:${LEGAL_CONTACT_EMAIL}`}
+        className="underline underline-offset-4 text-text-primary focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        {chunks}
+      </a>
+    ),
+  })
+  const body = { confirm: t('body'), done: t('doneBody'), invalid: invalidBody, error: t('errorBody') }[view]
 
   return (
     <div className="min-h-screen flex flex-col">

@@ -43,7 +43,6 @@ const SAME_TEXT_DIFFERENT_ROLE: { keys: string[]; why: string }[] = [
   { keys: ["email.optin.greeting", "email.weekly.greeting"], why: "saludo de dos correos distintos" },
   { keys: ["email.confirm.calendar", "email.weekly.cta"], why: "botón de la página de confirmación y del correo" },
   { keys: ["email.unsubscribe.confirm", "email.weekly.unsubscribe"], why: "botón de la página de baja y enlace del correo" },
-  { keys: ["email.confirm.invalidTitle", "email.unsubscribe.invalidTitle"], why: "páginas de confirmación y de baja" },
   { keys: ["email.confirm.retry", "email.unsubscribe.retry"], why: "páginas de confirmación y de baja" },
   { keys: ["email.confirm.settings", "email.unsubscribe.settings"], why: "páginas de confirmación y de baja" },
   { keys: ["email.confirm.confirm", "email.optin.cta"], why: "botón de la página y del correo de alta" },

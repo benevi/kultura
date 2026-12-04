@@ -1545,8 +1545,8 @@
       "confirm": "Unsubscribe",
       "doneTitle": "Done: you won't get the weekly digest anymore",
       "doneBody": "If you change your mind, you can turn it back on in Settings.",
-      "invalidTitle": "This link is invalid or has expired",
-      "invalidBody": "Unsubscribe links last 90 days. You can also unsubscribe from Settings, signed in.",
+      "invalidTitle": "This link isn't valid",
+      "invalidBody": "It may be incomplete. Unsubscribe from Settings, with your account, or write to us at <mail>{email}</mail> and we'll do it for you.",
       "errorTitle": "We couldn't unsubscribe you",
       "errorBody": "Something failed on our side. Try again in a few minutes or unsubscribe from Settings.",
       "retry": "Try again",
@@ -1560,7 +1560,9 @@
       "cta": "Confirm and turn on",
       "expires": "The link expires in 7 days.",
       "ignore": "If you didn't ask for this, ignore this email: you won't get anything else.",
-      "linkText": "Confirm: {url}"
+      "linkText": "Confirm: {url}",
+      "bodyNewAddress": "You had the Monday digest turned on with your previous address. Since your account's email address has changed, we won't send it here until you confirm this address is yours.",
+      "ignoreNewAddress": "If you don't want it at this address, or you didn't change the address yourself, ignore this email: you won't get anything else."
     },
     "confirm": {
       "metaTitle": "Confirm the weekly digest",
@@ -1578,6 +1580,11 @@
       "retry": "Try again",
       "settings": "Go to Settings",
       "calendar": "Open my calendar"
+    },
+    "footer": {
+      "sources": "Data: TMDB, <rawg>RAWG</rawg>, AniList and MangaDex.",
+      "privacy": "Privacy",
+      "legal": "Legal notice"
     }
   },
   "report": {

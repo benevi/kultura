@@ -301,7 +301,13 @@ describe('runWeeklyDigest', () => {
     expect(send).not.toHaveBeenCalled()
     expect(store.reconfirmed).toEqual([U1])
     expect(store.finished).toEqual([{ id: 'r1', status: 'skipped', error: 'email_changed' }])
-    expect(requestOptin).toHaveBeenCalledWith({ userId: U1, email: 'nueva@example.com', username: 'user-11', locale: 'es' })
+    expect(requestOptin).toHaveBeenCalledWith({
+      userId: U1,
+      email: 'nueva@example.com',
+      username: 'user-11',
+      locale: 'es',
+      reason: 'email_changed',
+    })
   })
 
   it('sin huella guardada (confirmación antigua): tampoco se envía', async () => {

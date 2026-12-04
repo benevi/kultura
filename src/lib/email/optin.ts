@@ -27,6 +27,8 @@ export interface OptinRequest {
   email: string
   username: string
   locale: 'es' | 'en'
+  /** Ver `OptinEmailInput.reason`. */
+  reason?: 'requested' | 'email_changed'
   send?: (message: EmailMessage) => Promise<SendResult>
 }
 
@@ -46,7 +48,13 @@ export async function sendOptinRequest(
   const now = new Date()
   const confirmUrl = new URL(`${siteUrl()}/${req.locale}/email/confirm`)
   confirmUrl.searchParams.set('t', createOptinToken(req.userId, req.email, WEEKLY_EMAIL_CONSENT_VERSION, config.secret, now))
-  const content = buildOptinEmail({ locale: req.locale, username: req.username, confirmUrl: confirmUrl.toString() })
+  const content = buildOptinEmail({
+    locale: req.locale,
+    username: req.username,
+    confirmUrl: confirmUrl.toString(),
+    reason: req.reason,
+    siteUrl: siteUrl(),
+  })
   const sent = await (req.send ?? sendEmail)({ from: config.from, to: req.email, ...content })
   return sent.ok ? 'sent' : 'send_failed'
 }

@@ -22,6 +22,8 @@ export const WEEKLY_EMAIL_MAX_ITEMS = 12
 
 export interface WeeklyEmailInput {
   locale: 'es' | 'en'
+  /** URL de la web (`siteUrl()`) para el pie; si falta, el origen de `calendarUrl`. */
+  siteUrl?: string
   username: string
   /** Eventos de la semana, ya ordenados. */
   events: CalendarEvent[]
@@ -47,6 +49,38 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+/** Un código BCP 47 sencillo («ja», «zh-Hant»…): lo único que va en `lang`. */
+const LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
+
+const RAWG_URL = 'https://rawg.io'
+/** Enlaces del pie: 13 px, pero con relleno para que el dedo los acierte (2.5.8). */
+const FOOTER_LINK = 'color:#1c1826;display:inline-block;padding:4px 0'
+
+/**
+ * Pie común a los correos (A25): de dónde salen los datos del calendario
+ * (TMDB, RAWG, AniList y MangaDex: `lib/calendar/sources.ts`), con el enlace
+ * que pide RAWG y el aviso que pide TMDB, y los textos legales. Solo texto: el
+ * logo de TMDB sería una imagen remota que delata cuándo se abre el correo.
+ */
+export function emailFooter(locale: 'es' | 'en', siteUrl: string): { text: string[]; html: string } {
+  const messages = MESSAGES[locale]
+  const t = createTranslator({ locale, messages, namespace: 'email.footer' })
+  const tmdb = createTranslator({ locale, messages, namespace: 'legal' })('tmdbNotice')
+  const base = siteUrl.replace(/\/+$/, '')
+  const privacy = `${base}/${locale}/privacy`
+  const legal = `${base}/${locale}/legal`
+  const h = escapeHtml
+  const sourcesHtml = t.markup('sources', {
+    rawg: (chunks) => `<a href="${RAWG_URL}" style="${FOOTER_LINK}">${chunks}</a>`,
+  })
+  const sourcesText = t.markup('sources', { rawg: (chunks) => `${chunks} (${RAWG_URL})` })
+  return {
+    text: [sourcesText, tmdb, `${t('privacy')}: ${privacy}`, `${t('legal')}: ${legal}`],
+    html: `<p style="margin:8px 0 0">${sourcesHtml} ${h(tmdb)}</p>
+            <p style="margin:8px 0 0"><a href="${h(privacy)}" style="${FOOTER_LINK}">${h(t('privacy'))}</a> · <a href="${h(legal)}" style="${FOOTER_LINK}">${h(t('legal'))}</a></p>`,
+  }
+}
+
 /** Saltos de línea y caracteres de control fuera (un título no puede inyectar cabeceras ni líneas). */
 function oneLine(value: string): string {
   // eslint-disable-next-line no-control-regex
@@ -63,9 +97,13 @@ export function buildWeeklyEmail(input: WeeklyEmailInput): WeeklyEmail {
   const rows = shown.map((e) => ({
     day: e.date ? shortDay(e.date, input.locale) : '',
     title: oneLine(eventTitle(e, tc)),
+    // A16 (3.1.2): «葬送のフリーレン» con su idioma, como en el Calendario.
+    lang:
+      e.title.trim() && e.titleLang && LANG.test(e.titleLang) && e.titleLang.split('-')[0] !== input.locale ? e.titleLang : null,
     what: oneLine(describeEvent(e, tc, input.locale)),
   }))
   const username = oneLine(input.username)
+  const footer = emailFooter(input.locale, input.siteUrl ?? new URL(input.calendarUrl).origin)
 
   const subject = oneLine(t('subject', { count: input.events.length }))
   const text = [
@@ -82,13 +120,14 @@ export function buildWeeklyEmail(input: WeeklyEmailInput): WeeklyEmail {
     t('why'),
     t('manageText', { url: input.settingsUrl }),
     t('unsubscribeText', { url: input.unsubscribeUrl }),
+    ...footer.text,
   ].join('\n')
 
   const h = escapeHtml
   const item = (r: (typeof rows)[number]) => `
           <tr>
             <td style="padding:12px 0;border-top:1px solid #e6e1ef;vertical-align:top;width:96px;font-size:14px;line-height:20px;color:#4a4458;white-space:nowrap">${h(r.day)}</td>
-            <td style="padding:12px 0 12px 12px;border-top:1px solid #e6e1ef;vertical-align:top;font-size:16px;line-height:22px;color:#1c1826"><strong>${h(r.title)}</strong><br><span style="font-size:14px;line-height:20px;color:#4a4458">${h(r.what)}</span></td>
+            <td style="padding:12px 0 12px 12px;border-top:1px solid #e6e1ef;vertical-align:top;font-size:16px;line-height:22px;color:#1c1826"><strong${r.lang ? ` lang="${h(r.lang)}" dir="auto"` : ''}>${h(r.title)}</strong><br><span style="font-size:14px;line-height:20px;color:#4a4458">${h(r.what)}</span></td>
           </tr>`
 
   const html = `<!doctype html>
@@ -131,7 +170,8 @@ export function buildWeeklyEmail(input: WeeklyEmailInput): WeeklyEmail {
         <tr>
           <td style="padding:16px 28px;font-size:13px;line-height:20px;color:#4a4458">
             <p style="margin:0 0 8px">${h(t('why'))}</p>
-            <p style="margin:0"><a href="${h(input.settingsUrl)}" style="color:#1c1826">${h(t('manage'))}</a> · <a href="${h(input.unsubscribeUrl)}" style="color:#1c1826">${h(t('unsubscribe'))}</a></p>
+            <p style="margin:0"><a href="${h(input.settingsUrl)}" style="${FOOTER_LINK}">${h(t('manage'))}</a> · <a href="${h(input.unsubscribeUrl)}" style="${FOOTER_LINK}">${h(t('unsubscribe'))}</a></p>
+            ${footer.html}
           </td>
         </tr>
       </table>

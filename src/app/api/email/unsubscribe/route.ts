@@ -22,7 +22,7 @@ import { clientIp } from '@/lib/api/discover-params'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createLogger } from '@/lib/logger'
 import { EMAIL_TOKEN_SECRET_MIN } from '@/lib/email/config'
-import { verifyUnsubscribeToken } from '@/lib/email/unsubscribe-token'
+import { verifyUnsubscribeTokenForOptOut } from '@/lib/email/unsubscribe-token'
 import { unsubscribeWeekly } from '@/lib/email/preferences'
 
 const log = createLogger('api/email/unsubscribe')
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     log.error('baja de correo sin EMAIL_TOKEN_SECRET: no se puede verificar el enlace')
     return reply('error', 503)
   }
-  const check = verifyUnsubscribeToken(token, key)
+  const check = verifyUnsubscribeTokenForOptOut(token, key)
   if (!check.ok) return reply('invalid', 400)
 
   const result = await unsubscribeWeekly(createAdminClient(), check.userId, oneClick ? 'one_click' : 'unsubscribe_page')

@@ -17,6 +17,7 @@ import {
   emailFingerprint,
   verifyOptinToken,
   verifyUnsubscribeToken,
+  verifyUnsubscribeTokenForOptOut,
 } from '@/lib/email/unsubscribe-token'
 import { WEEKLY_EMAIL_CONSENT_SHA256, WEEKLY_EMAIL_CONSENT_VERSION, isCurrentConsentVersion } from '@/lib/email/consent'
 import { optinGlobalDailyCap, weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
@@ -26,6 +27,17 @@ const USER = '11111111-1111-4111-8111-111111111111'
 const NOW = new Date('2026-12-14T06:00:00Z')
 
 describe('token de baja', () => {
+  it('para darse de baja, un enlace caducado con firma válida vale (A24, Q9); uno falso, no', () => {
+    const token = createUnsubscribeToken(USER, SECRET, NOW)
+    const years = new Date(NOW.getTime() + 5 * 365 * 24 * 3600 * 1000)
+    expect(verifyUnsubscribeTokenForOptOut(token, SECRET, years)).toMatchObject({ ok: true, userId: USER })
+    expect(verifyUnsubscribeTokenForOptOut(token, 'y'.repeat(40), years)).toEqual({ ok: false, reason: 'bad_signature' })
+    expect(verifyUnsubscribeTokenForOptOut('v1.Zm9v.YmFy', SECRET, NOW)).toEqual({ ok: false, reason: 'bad_signature' })
+    // El de confirmación del alta no sirve para la baja (el propósito va firmado).
+    const optin = createOptinToken(USER, 'ana@example.com', WEEKLY_EMAIL_CONSENT_VERSION, SECRET, NOW)
+    expect(verifyUnsubscribeTokenForOptOut(optin, SECRET, NOW)).toEqual({ ok: false, reason: 'malformed' })
+  })
+
   it('ida y vuelta', () => {
     const token = createUnsubscribeToken(USER, SECRET, NOW)
     expect(token).toMatch(/^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/)
