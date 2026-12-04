@@ -10,7 +10,10 @@
 //   4. los lunes, el correo semanal (F-28; detrás de WEEKLY_EMAIL=1 y sus
 //      claves: sin ellas `weekly.status` dice `disabled` y por qué);
 //   5. los datos de TMDB con más de 6 meses se vuelven a pedir o se vacían
-//      (saneamiento 12.8, `tmdb-retention.ts`).
+//      (saneamiento 12.8, `tmdb-retention.ts`);
+//   6. plazos de conservación del correo y de los avisos (fase 8.5 Av0f,
+//      `retention.ts`): envíos semanales 13 semanas, enlaces de confirmación
+//      2 días, avisos leídos 90 días y todos 12 meses.
 //
 // El keep-alive se hace siempre (es inocuo y no puede depender de una
 // variable mal puesta). La purga exige CRON_SECRET: Vercel manda
@@ -26,6 +29,7 @@ import { createLogger } from '@/lib/logger'
 import { purgeExpiredAccounts } from './purge'
 import { purgeOldAnalytics } from './analytics'
 import { refreshTmdbData } from './tmdb-retention'
+import { purgeRetention } from './retention'
 import { defaultDigestDeps, runWeeklyDigest } from '@/lib/email/digest'
 
 const log = createLogger('cron/daily')
@@ -89,12 +93,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return { status: 'error' as const }
   })
 
+  // 6. Plazos de conservación (después del correo: así el de esta semana no
+  // compite con el borrado; nunca lanza).
+  const retention = await purgeRetention(admin)
+
   const ok =
     health.ok === true &&
     purge.status !== 'error' &&
     purge.failed === 0 &&
     analytics.status !== 'error' &&
     weekly.status !== 'error' &&
-    tmdb.status !== 'error'
-  return NextResponse.json({ ok, health, purge, analytics, weekly, tmdb }, { status: ok ? 200 : 500, headers: noStore })
+    tmdb.status !== 'error' &&
+    retention.status !== 'error'
+  return NextResponse.json({ ok, health, purge, analytics, weekly, tmdb, retention }, { status: ok ? 200 : 500, headers: noStore })
 }
