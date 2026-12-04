@@ -12,12 +12,12 @@
 // (email_confirm_weekly); si entretanto cambió el texto, no se activa.
 // ============================================================
 
-export const WEEKLY_EMAIL_CONSENT_VERSION = '2026-12-v1'
+export const WEEKLY_EMAIL_CONSENT_VERSION = '2026-12-v2'
 
 /** Huella del texto aceptado en cada idioma (sha256 hex de la cadena exacta). */
 export const WEEKLY_EMAIL_CONSENT_SHA256: Readonly<Record<'es' | 'en', string>> = {
-  es: '93c828b74bf803d3362af71c975c3d8f596b1adac9a2f53b1c7ab05288ae5026',
-  en: '7def36b61aac9433537216e5eb160eeee7d86ff325d8d9d16da78ad62c39a750',
+  es: '1218d4de19143c6fdbcea9747303b89ff6525619832e8436ddb9e90dc8a7e933',
+  en: '2258208e3249e20c4f8893e777205e0e75eb7a4b99e02b05042034e49be017e0',
 }
 
 export function isCurrentConsentVersion(value: unknown): boolean {

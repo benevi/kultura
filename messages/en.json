@@ -1370,7 +1370,7 @@
     "ratingScaleError": "We couldn't save your rating scale. Try again.",
     "emailSection": "Email updates",
     "weeklyEmail": "Weekly digest",
-    "weeklyEmailConsent": "I want to get an email every Monday with the week's episodes, premieres and releases from my library. KULTURA uses my address only for this, and I can unsubscribe at any time, here or with the link in every email.",
+    "weeklyEmailConsent": "I want to get an email every Monday with the week's episodes, premieres and releases from my library. KULTURA uses my address only to send it, and I can unsubscribe at any time, here or with the link in every email. More in <privacy>Privacy</privacy>.",
     "weeklyEmailSince": "Turned on on {date}.",
     "weeklyEmailOn": "Weekly digest on: it'll arrive on Monday.",
     "weeklyEmailOff": "Weekly digest off.",
@@ -2017,11 +2017,11 @@
     "privacy": {
       "title": "Privacy Policy",
       "metaDescription": "What data KULTURA processes, why, with which providers, for how long and how to exercise your rights, in plain words.",
-      "updated": "Last updated: 30 November 2026",
-      "version": "Version 2026-10",
+      "updated": "Last updated: 4 December 2026",
+      "version": "Version 2026-12",
       "summary": {
         "s1": "KULTURA is made by me, Víctor Franco, as a free personal project with no ads. For anything about your data, write to <mail>{email}</mail>.",
-        "s2": "I only process what the app needs to work: your email, your username and what you save and share. I don't sell data or run ads.",
+        "s2": "I only process what the app needs to work (your email, your username and what you save and share) and what you turn on, like the weekly email. I don't sell data or run ads.",
         "s3": "By default only your friends can see your library, and you can change that in <settings>Settings</settings>. Without an account, nobody can see it.",
         "s4": "Anthropic's AI only receives a short list of titles and ratings when you press “Recommend me”, never your name or email.",
         "s5": "You can download your data and delete your account from Settings. If you're not happy with my answer, you can complain to the Spanish data protection authority (<aepd>AEPD</aepd>)."
@@ -2040,6 +2040,7 @@
             "account": "<b>Account</b>: email and password (stored encrypted by Supabase; I can't see it) or, if you sign in with Google, your email and the basic profile data Google shares (name and photo, which KULTURA doesn't display). Also your username, avatar, optional bio, language, and the date and version of the terms you accepted.",
             "library": "<b>Library</b>: saved titles, status, ratings, progress and dates.",
             "social": "<b>Social activity</b>: friendships and requests, blocks, private messages, lists, groups and their posts, recommendations between friends and notifications.",
+            "weekly": "<b>Weekly email</b>, if you turn it on: whether it's on, when you accepted it or unsubscribed and which version of the text you saw, a fingerprint (hash) of the address you confirmed so I can tell if it changes, which weeks I sent it and whether you came back to KULTURA from it, and when I sent you confirmation links, so I don't send too many.",
             "sent": "<b>What you send me</b>: suggestions and reports. In the <report>report form for people without an account</report>, also the contact email if you choose to leave one.",
             "technical": "<b>Technical data</b>: IP address and browser data to serve the site, stop abuse and rate-limit requests; error reports; and aggregated usage data (see “Analytics and cookies”). If you turn on push notifications on a device, also the notification address its browser creates, its encryption keys and the language of the notifications."
           },
@@ -2054,7 +2055,9 @@
             "security": "<b>Security</b> (rate limiting, abuse prevention, error diagnostics and backups): legitimate interest in keeping the service working and safe (Art. 6(1)(f) GDPR).",
             "moderation": "<b>Reports and moderation</b>: complying with the Digital Services Act (Art. 6(1)(c) GDPR) and legitimate interest in protecting the people who use KULTURA.",
             "stats": "<b>Aggregated usage statistics</b> (how many people sign up or use each feature): legitimate interest in improving the product, with no cookies and no tracking across other sites.",
-            "emails": "<b>Account emails</b> (confirmation and password changes): performance of the contract. I don't send newsletters or advertising."
+            "emails": "<b>Account emails</b> (confirmation and password changes): performance of the contract. I don't send advertising.",
+            "weekly": "<b>Weekly email</b>, only if you turn it on in <settings>Settings</settings> and press the confirmation link you get: your consent (Art. 6(1)(a) GDPR). Every Monday it brings the week's episodes, premieres and releases from what you have in your library; if there's nothing that week, you don't get it. You can unsubscribe in Settings or with the link in every email. If you change your account's email address, the weekly email is turned off and I send a confirmation link to the new one; until you confirm it, you get nothing. I keep a record of when you sign up and unsubscribe so I can show you gave your consent (Art. 7(1) GDPR).",
+            "weeklyReturn": "<b>Knowing whether the weekly email is useful</b>: if you open the Calendar from the link in the email while signed in, I note that you came back that week. The link is the same for everyone and carries nothing about you. There are no tracking pixels either, so I can't tell whether you open the email. Basis: legitimate interest in improving the email (Art. 6(1)(f) GDPR). You can object by writing to me and I'll stop noting it."
           },
           "p1": "I don't make automated decisions with legal effects on you: recommendations are just suggestions."
         },
@@ -2083,7 +2086,7 @@
             "supabase": "<b>Supabase</b> (Supabase Inc., USA): database and sign-in, hosted in the EU (Frankfurt).",
             "anthropic": "<b>Anthropic</b> (Anthropic PBC, USA): AI recommendations, only when you press the button.",
             "sentry": "<b>Sentry</b> (Functional Software Inc., USA): error reports, hosted in the EU (Germany).",
-            "resend": "<b>Resend</b> (USA): emails me a notice of each report, with its content and, if you left one, your contact email.",
+            "resend": "<b>Resend</b> (Plus Five Five Inc., USA): sends the weekly email and its confirmation emails, only if you turn it on, and emails me a notice of each report. For the weekly email it gets your address, your username, that week's titles and dates, and the links in the email; the unsubscribe link carries an internal identifier of your account. For each report it gets its content and, if you left one, your contact email. It keeps each email sent and its log for 30 days.",
             "upstash": "<b>Upstash</b> (Upstash Inc., USA): a counter for rate limiting. It only receives an encrypted fingerprint (hash) of the IP or ID, which expires within minutes.",
             "google": "<b>Google</b> (Google Ireland Ltd.): sign-in, only if you choose to sign in with Google.",
             "push": "<b>Browser push notification services</b> (Google, Mozilla, Apple or Microsoft, depending on yours): only if you turn on notifications. They deliver each notification encrypted and can't read it; the notification says who wrote to you, never the text of the message.",
@@ -2107,18 +2110,20 @@
             "push": "<b>Notifications offer</b> (local and session storage): if you press “Not now”, the browser remembers it so they aren't offered again; also, during a visit, it remembers they were already offered so it happens at most once.",
             "cache": "<b>App cache</b>: while you're signed in, the browser keeps the site's files (code, styles and fonts) and an “offline” page, to load faster and tell you when there's no connection. It never stores pages with your data."
           },
-          "p2": "Visits are counted with Vercel Web Analytics, which uses no cookies: it counts page views with a temporary fingerprint that is discarded within 24 hours and can't identify you.",
+          "p2": "Visits are counted with Vercel Web Analytics, which uses no cookies: it counts page views with a temporary fingerprint that is discarded within 24 hours and can't identify you. If you arrive from a link with a campaign tag, like the one in the weekly email, Vercel also gets that tag, which is the same for everyone.",
           "p3": "KULTURA may also record usage events from registered people (for example, signing up, saving a first title or accepting an invitation) and how you arrived when you signed up (an invitation or campaign link), to study them in aggregate, with no cookies and no cross-site tracking."
         },
         "retention": {
           "title": "How long I keep data",
           "list": {
             "account": "Your account data, library and activity: for as long as you have the account.",
-            "deletion": "When you ask to delete your account, it is scheduled for 7 days; if you sign in again, you can cancel it. After that, your profile, library, diary, lists, friendships, the posts you sent, your recommendations, notifications and reports, and your devices with push notifications are deleted. The text of your messages is deleted too: the conversation keeps an empty gap with no author.",
+            "deletion": "When you ask to delete your account, it is scheduled for 7 days; if you sign in again, you can cancel it. After that, your profile, library, diary, lists, friendships, the posts you sent, your recommendations, notifications and reports, the notifications your activity left in other people's inboxes, your devices with push notifications and everything related to the weekly email (settings, sign-ups and opt-outs, and sends) are deleted. The text of your messages is deleted too: the conversation keeps an empty gap with no author.",
             "transfer": "Groups you created and your shared lists pass to another member so the others don't lose their content; if nobody is left, they are deleted. Titles you added to other people's lists stay there, without your name.",
             "suggestions": "Suggestions you sent are kept without any link to your account. If you want them deleted, just ask.",
             "ai": "AI recommendations: until the next day's are generated.",
-            "events": "Usage events: while you have the account; they are deleted with it.",
+            "events": "Usage events: 13 months, or until you delete your account if that comes first.",
+            "email": "Weekly email: whether it's on, and your sign-ups and opt-outs, for as long as you have the account. Which weeks I sent it and whether you came back from it: about 13 weeks (90 days). The record of confirmation links sent: 2 days. Resend keeps each email for 30 days.",
+            "notifications": "In-app notifications: read ones, 90 days after you read them; all others, 12 months after they arrive.",
             "push": "Devices with push notifications: until you turn them off or sign out on that device, the browser cancels them, or 10 deliveries in a row fail. They're deleted with your account.",
             "logs": "Server logs: deleted automatically within a day. Error reports (Sentry): 30 days. Rate-limit fingerprints: a few minutes.",
             "backups": "Encrypted weekly backups: 90 days. What you delete disappears from them when they expire.",
@@ -2128,7 +2133,7 @@
         "rights": {
           "title": "Your rights",
           "p1": "You can ask for access, rectification, erasure, objection, restriction of processing and portability of your data. You can do many things yourself in <settings>Settings</settings>: edit your profile, change who sees your library, export your data and delete your account. For anything else, write to <mail>{email}</mail>; I reply within one month at most.",
-          "p2": "The export is a JSON file with your profile, library, lists, friendships, the messages you sent and the ones other people wrote to you in the conversations you're still in (with who wrote them), your conversations (dates and participants), posts, groups, invitations, recommendations sent and received, suggestions, notifications, reports, your diary, your devices with push notifications, who you've blocked, your usage events, your email sign-ups and opt-outs, the weekly emails I sent you and your account status (accepted terms and scheduled deletion). It doesn't include what other people wrote to you in conversations you've left (if you want a copy, ask me by email and I'll send it) or the encryption keys of push notifications: for each device you only get the dates and the start of its notification address.",
+          "p2": "The export is a JSON file with your profile, library, lists, friendships, the messages you sent and the ones other people wrote to you in the conversations you're still in (with who wrote them), your conversations (dates and participants), posts, groups, invitations, recommendations sent and received, suggestions, notifications, reports, your diary, your devices with push notifications, who you've blocked, your usage events, your weekly email sign-ups and opt-outs, the weekly emails I sent you (and whether you came back from them) and your account status (accepted terms and scheduled deletion). It doesn't include what other people wrote to you in conversations you've left (if you want a copy, ask me by email and I'll send it) or the encryption keys of push notifications: for each device you only get the dates and the start of its notification address.",
           "p3": "If you think I haven't handled your request properly, you can complain to the Spanish Data Protection Agency (<aepd>aepd.es</aepd>) or to the authority in your country."
         },
         "minors": {
@@ -2141,7 +2146,7 @@
         },
         "changes": {
           "title": "Changes to this policy",
-          "p1": "If I change anything important, I'll announce it in the app before it applies and update the version and date at the top."
+          "p1": "If I make an important change to what I already do with your data, I'll announce it in the app before it applies. I'll always update the version and date at the top."
         }
       }
     },
