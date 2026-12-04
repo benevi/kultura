@@ -181,6 +181,16 @@ export function salaCalendarioEnabled(): Promise<boolean> {
 }
 
 /**
+ * Avisos en «Sala» (`SALA_AVISOS`, fase 8.5 Av1): `/notifications`. La misma
+ * cookie y la misma lógica que las otras: con `0` Avisos sale como hoy. La
+ * página ya es dinámica (sesión), así que en `prueba` leer la cookie no
+ * cambia nada.
+ */
+export function salaAvisosEnabled(): Promise<boolean> {
+  return salaFlagEnabled(process.env.SALA_AVISOS);
+}
+
+/**
  * Marca y armazón en «Sala» (`SALA_MARCA`, fase 8.5 M2): la cabecera con
  * sesión con el logo nuevo. Con sesión la página ya lee cookies, así que aquí
  * vale `prueba`. Con `0` la cabecera sale como hoy.

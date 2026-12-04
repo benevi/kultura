@@ -891,7 +891,8 @@
     "unread": "Sin leer",
     "acceptInvite": "Aceptar la invitación a {group}",
     "rejectInvite": "Rechazar la invitación a {group}",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "salaNew": "Nuevos ({count})"
   },
   "recommendations": {
     "recommend": "Recomendar",

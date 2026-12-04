@@ -16,6 +16,8 @@ import {
   type GroupInviteState,
 } from '@/lib/social/notifications'
 import { NotificationsList } from './NotificationsList'
+import { salaAvisosEnabled } from '@/lib/flags/sala'
+import { SalaNotifications } from '@/components/notifications/sala/SalaNotifications'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { createLogger } from '@/lib/logger'
 import type { Metadata } from 'next'
@@ -54,6 +56,20 @@ export default async function NotificationsPage() {
   // para que la campana del layout (que no se vuelve a pintar al navegar)
   // cuente ya lo leído; sin esperar, ese `refresh` aún vería los avisos.
   if (!fetchError) await markAllRead(user.id)
+
+  // Fase 8.5 Av1: con `SALA_AVISOS`, el armazón de «Sala» (h1, «Nuevos» y
+  // grupos por día; vacío y error con `SalaBlockState`). Apagada, lo de hoy.
+  if (await salaAvisosEnabled()) {
+    return (
+      <SalaNotifications
+        locale={locale}
+        notifications={notifications}
+        groupInvites={groupInvites}
+        fetchError={fetchError}
+        labels={{ title: t('title'), loadError: t('loadError'), retry: t('retry') }}
+      />
+    )
+  }
 
   return (
     <main className="page-grid [&>*]:max-w-2xl py-8">

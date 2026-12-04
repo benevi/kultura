@@ -6,7 +6,7 @@
 // La lista es un doble: su comportamiento lo fija NotificationsList.test.tsx.
 // ============================================================
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactElement } from 'react'
 
@@ -40,6 +40,10 @@ vi.mock('@/lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi
 vi.mock('@/app/[locale]/(app)/notifications/NotificationsList', () => ({
   NotificationsList: () => <ul data-stub="NotificationsList" />,
 }))
+vi.mock('@/components/notifications/sala/SalaNotificationsList', () => ({
+  SalaNotificationsList: ({ now }: { now: string }) => <div data-stub="SalaNotificationsList" data-now={now} />,
+}))
+vi.mock('@/components/layout/sala/SalaChromeAssets', () => ({ SalaChromeAssets: () => null }))
 
 import NotificationsPage from '@/app/[locale]/(app)/notifications/page'
 
@@ -75,5 +79,36 @@ describe('/notifications', () => {
   it('sin sesión: a entrar con idioma y vuelta a Avisos (A28)', async () => {
     state.user = null
     await expect(render()).rejects.toThrow('NEXT_REDIRECT /es/login?next=%2Fes%2Fnotifications')
+  })
+})
+
+describe('/notifications en «Sala» (SALA_AVISOS=1, Av1)', () => {
+  beforeEach(() => {
+    state.user = { id: 'u1' }
+    state.fail = false
+    markAllRead.mockClear()
+    process.env.SALA_AVISOS = '1'
+  })
+  afterEach(() => {
+    delete process.env.SALA_AVISOS
+  })
+
+  it('h1 de «Sala» y la lista en modo «Sala»', async () => {
+    const html = await render()
+    expect(html).toMatch(/<main id="main" data-sala-notifications=""/)
+    expect(html).toMatch(/<h1 class="sala-type-heading[^"]*">notifications\.title<\/h1>/)
+    expect(html).toContain('data-stub="SalaNotificationsList"')
+    // «Ahora» del servidor, para agrupar igual al hidratar.
+    expect(html).toMatch(/data-now="\d{4}-\d{2}-\d{2}T[^"]+Z"/)
+    expect(html).not.toContain('data-stub="NotificationsList"')
+  })
+
+  it('si falla la carga: SalaBlockState de error con h2 y «Reintentar» que recarga la página', async () => {
+    state.fail = true
+    const html = await render()
+    expect(html).toContain('data-sala-block-state="error"')
+    expect(html).toMatch(/<h2[^>]*>notifications\.loadError<\/h2>/)
+    expect(html).toMatch(/<a href="\/es\/notifications" class="[^"]*">notifications\.retry<\/a>/)
+    expect(markAllRead).not.toHaveBeenCalled()
   })
 })

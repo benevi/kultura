@@ -158,7 +158,8 @@ const TYPE_ACCENT: Record<string, { fg: string }> = {
   friend_request: { fg: 'text-accent-purple' },
 }
 
-function NotificationItem({
+/** La fila de hoy (también dentro de los grupos de «Sala» hasta Av2). */
+export function NotificationItem({
   notif,
   groupInvites,
   unread,
@@ -305,12 +306,14 @@ function NotificationItem({
   )
 }
 
-export function NotificationsList({ notifications, groupInvites }: Props) {
-  const t = useTranslations('notifications')
+/**
+ * Av0a: lo que estaba sin leer al abrir. La página lo marca leído al cargar
+ * y el `refresh` de abajo trae `readAt` puesto: sin guardarlo, el punto de
+ * «sin leer» desaparecía al instante. Lo comparten la lista de hoy y la de
+ * «Sala» (Av1).
+ */
+export function useUnreadAtOpen(notifications: AppNotification[]): (n: AppNotification) => boolean {
   const router = useRouter()
-  // Av0a: lo que estaba sin leer al abrir. La página lo marca leído al
-  // cargar y el `refresh` de abajo trae `readAt` puesto: sin guardarlo, el
-  // punto de «sin leer» desaparecía al instante.
   const [unreadAtOpen] = useState(() => new Set(notifications.filter((n) => !n.readAt).map((n) => n.id)))
 
   // El layout no se vuelve a pintar al navegar: la campana seguía con el
@@ -322,6 +325,13 @@ export function NotificationsList({ notifications, groupInvites }: Props) {
     refreshed.current = true
     router.refresh()
   }, [unreadAtOpen, router])
+
+  return (n) => unreadAtOpen.has(n.id) || !n.readAt
+}
+
+export function NotificationsList({ notifications, groupInvites }: Props) {
+  const t = useTranslations('notifications')
+  const isUnread = useUnreadAtOpen(notifications)
 
   if (notifications.length === 0) {
     return (
@@ -336,7 +346,7 @@ export function NotificationsList({ notifications, groupInvites }: Props) {
   return (
     <ul className="flex flex-col gap-2.5 max-w-[720px]">
       {notifications.map((n) => (
-        <NotificationItem key={n.id} notif={n} groupInvites={groupInvites} unread={unreadAtOpen.has(n.id) || !n.readAt} />
+        <NotificationItem key={n.id} notif={n} groupInvites={groupInvites} unread={isUnread(n)} />
       ))}
     </ul>
   )
