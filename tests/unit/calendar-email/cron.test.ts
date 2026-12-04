@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 const h = vi.hoisted(() => ({
+  retention: vi.fn(async () => ({ status: 'done' as 'done' | 'error' })),
   health: vi.fn(),
   rpc: vi.fn(),
   digest: vi.fn(),
@@ -17,6 +18,8 @@ vi.mock('@/app/api/cron/daily/tmdb-retention', () => ({
   refreshTmdbData: async () => ({ status: 'done', refreshed: 0, emptied: 0, failed: 0, translationsDeleted: 0 }),
 }))
 vi.mock('@/app/api/health/route', () => ({ GET: h.health }))
+// Paso 6 (plazos de conservación, Av0f): tiene sus propios tests (retention.test.ts).
+vi.mock('@/app/api/cron/daily/retention', () => ({ purgeRetention: h.retention }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => {
     const c: Record<string, unknown> = {}
@@ -54,6 +57,20 @@ describe('cron diario (F-28)', () => {
     expect(h.rpc).toHaveBeenCalledWith('purge_old_analytics_events')
     expect((await res.json()).analytics).toEqual({ status: 'done', deleted: 3 })
     expect(res.status).toBe(200)
+  })
+
+  it('Av0f: aplica los plazos de conservación; si fallan, el cron sale en rojo', async () => {
+    let res = await call()
+    expect(h.retention).toHaveBeenCalledOnce()
+    expect((await res.json()).retention).toEqual({ status: 'done' })
+    h.retention.mockResolvedValueOnce({ status: 'error' })
+    res = await call()
+    expect(res.status).toBe(500)
+  })
+
+  it('Av0f: sin el secreto no se borra nada', async () => {
+    await GET(new NextRequest('https://k.test/api/cron/daily'))
+    expect(h.retention).not.toHaveBeenCalled()
   })
 
   it('otro error de la base sí pone el cron en rojo', async () => {

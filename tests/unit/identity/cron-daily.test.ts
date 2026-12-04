@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 const h = vi.hoisted(() => ({
+  retention: vi.fn(async () => ({ status: 'done' as 'done' | 'error' })),
   health: vi.fn(),
   rows: { data: [] as unknown[], error: null as unknown },
   rpc: vi.fn(),
@@ -18,6 +19,8 @@ vi.mock('@/app/api/cron/daily/tmdb-retention', () => ({
   refreshTmdbData: async () => ({ status: 'done', refreshed: 0, emptied: 0, failed: 0, translationsDeleted: 0 }),
 }))
 vi.mock('@/app/api/health/route', () => ({ GET: h.health }))
+// Paso 6 (plazos de conservación, Av0f): tiene sus propios tests (retention.test.ts).
+vi.mock('@/app/api/cron/daily/retention', () => ({ purgeRetention: h.retention }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
