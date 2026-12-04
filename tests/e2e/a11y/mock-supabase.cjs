@@ -466,12 +466,14 @@ const server = http.createServer((req, res) => {
     try {
       if (url.pathname.startsWith("/auth/v1/")) return auth(req, res, url, body);
       if (url.pathname === "/__test/fail" && req.method === "POST") {
-        failing.add(JSON.parse(body).table);
+        const { table } = JSON.parse(body);
+        if (typeof table !== "string") return send(res, 400, { message: "falta table" });
+        failing.add(table);
         return send(res, 204, null);
       }
       if (url.pathname === "/__test/insert" && req.method === "POST") {
         const { table, row } = JSON.parse(body);
-        if (!WRITABLE.includes(table)) return send(res, 400, { message: "tabla no escribible" });
+        if (!WRITABLE.includes(table) || !row) return send(res, 400, { message: "tabla no escribible o sin row" });
         tables[table].push(row);
         return send(res, 204, null);
       }

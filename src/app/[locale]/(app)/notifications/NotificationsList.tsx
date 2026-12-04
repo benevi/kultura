@@ -292,7 +292,8 @@ function NotificationItem({
       </div>
       {content}
       {/* La fecha exacta va en `dateTime`: «hace 3 días» solo es lo que se lee. */}
-      <time dateTime={notif.createdAt} className="text-xs text-text-tertiary flex-shrink-0 whitespace-nowrap">
+      {/* «hace 59 minutos» en el servidor puede ser «hace 1 hora» al hidratar. */}
+      <time dateTime={notif.createdAt} suppressHydrationWarning className="text-xs text-text-tertiary flex-shrink-0 whitespace-nowrap">
         {relativeDate(notif.createdAt, locale)}
       </time>
       {unread && (
