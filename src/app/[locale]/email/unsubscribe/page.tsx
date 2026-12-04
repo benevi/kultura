@@ -68,7 +68,7 @@ export default async function UnsubscribePage({ params, searchParams }: Props) {
     mail: (chunks) => (
       <a
         href={`mailto:${LEGAL_CONTACT_EMAIL}`}
-        className="underline underline-offset-4 text-text-primary rounded-sm focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        className="underline underline-offset-4 text-text-primary focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
       >
         {chunks}
       </a>
