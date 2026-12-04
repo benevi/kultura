@@ -15,12 +15,13 @@
     "profileTab": "Perfil",
     "social": "Social",
     "socialLabel": "{count, plural, =0 {Social: mensajes, amigos y grupos} one {Social: mensajes, amigos y grupos. # mensaje sin leer} other {Social: mensajes, amigos y grupos. # mensajes sin leer}}",
-    "notificationsLabel": "{count, plural, =0 {Notificaciones} one {Notificaciones. # sin leer} other {Notificaciones. # sin leer}}",
+    "notificationsLabel": "{count, plural, =0 {Avisos} other {Avisos: # sin leer}}",
     "accountMenu": "Menú de la cuenta de {username}",
     "accountNav": "Cuenta",
     "language": "Idioma",
     "footerNav": "Información",
-    "dismiss": "Cerrar aviso"
+    "dismiss": "Cerrar aviso",
+    "notificationsLabelMany": "Avisos: más de 99 sin leer"
   },
   "auth": {
     "signIn": "Entrar",
@@ -870,9 +871,9 @@
     }
   },
   "notifications": {
-    "title": "Notificaciones",
-    "noNotifications": "Sin notificaciones",
-    "noNotificationsHint": "Recomendaciones, solicitudes de amistad e invitaciones aparecerán aquí",
+    "title": "Avisos",
+    "noNotifications": "No tienes avisos",
+    "noNotificationsHint": "Aquí verás lo que te recomiendan tus amigos y las invitaciones a listas y grupos.",
     "recommendedYou": "te recomendó",
     "invitedYou": "te invitó a la lista",
     "groupInvite": "te invitó al grupo",
@@ -886,10 +887,11 @@
     "inviteRejectedNamed": "Has rechazado la invitación a {group}.",
     "inviteResolved": "Esta invitación ya estaba respondida.",
     "inviteGone": "Esta invitación ya no existe.",
-    "loadError": "No hemos podido cargar las notificaciones. Reintenta.",
+    "loadError": "No hemos podido cargar tus avisos.",
     "unread": "Sin leer",
     "acceptInvite": "Aceptar la invitación a {group}",
-    "rejectInvite": "Rechazar la invitación a {group}"
+    "rejectInvite": "Rechazar la invitación a {group}",
+    "retry": "Reintentar"
   },
   "recommendations": {
     "recommend": "Recomendar",
@@ -2516,7 +2518,7 @@
       "allOff": "Desactivadas en todos tus dispositivos.",
       "saving": "Guardando…",
       "denied": "Has bloqueado las notificaciones de KULTURA en este navegador. Permítelas en los ajustes del sitio y vuelve aquí.",
-      "dismissed": "No has dado permiso. Puedes volver a intentarlo cuando quieras.",
+      "dismissed": "No has dado permiso. Vuelve a pulsar el interruptor cuando quieras.",
       "unsupported": "Este navegador no admite notificaciones push.",
       "iosInstall": "En iPhone y iPad, primero añade KULTURA a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio») y actívalas desde la app instalada.",
       "demo": "La cuenta demo no puede activar notificaciones.",
@@ -2551,7 +2553,7 @@
       "close": "Cerrar",
       "done": "Listo: te avisaremos en este dispositivo. Puedes cambiarlo en Ajustes.",
       "denied": "Has bloqueado las notificaciones de KULTURA. Permítelas en los ajustes del sitio si cambias de idea.",
-      "error": "No hemos podido activar los avisos. Prueba otra vez desde Ajustes."
+      "error": "No hemos podido activar los avisos. Reintenta en Ajustes › Avisos."
     }
   }
 }

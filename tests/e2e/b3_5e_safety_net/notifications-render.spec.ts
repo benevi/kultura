@@ -27,7 +27,7 @@ test.describe('Notifications — render de items [B3.5e]', () => {
 
     // Verificar que la página cargó (el título está presente)
     await expect(
-      page.getByRole('heading', { name: /notificaciones/i })
+      page.getByRole('heading', { name: /^avisos$/i })
     ).toBeVisible({ timeout: 8_000 })
 
     // ASERCIÓN: debe existir al menos un item de notificación renderizado.

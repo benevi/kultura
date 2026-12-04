@@ -36,8 +36,8 @@ async function salaCookie(context: BrowserContext, baseURL: string) {
 }
 
 const bell = (page: Page) => page.locator('header a[href$="/notifications"]').first();
-const ONE_UNREAD = "Notificaciones. 1 sin leer";
-const NONE = "Notificaciones";
+const ONE_UNREAD = "Avisos: 1 sin leer";
+const NONE = "Avisos";
 
 test.beforeEach(async ({ context, baseURL }) => {
   await isolateNetwork(context);

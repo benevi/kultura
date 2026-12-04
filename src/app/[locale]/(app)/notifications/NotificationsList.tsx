@@ -184,7 +184,7 @@ function NotificationItem({
     const mediaExternalId = mediaId?.split('_').slice(1).join('_') ?? null
     content = (
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-text-primary">
+        <p className="text-sm text-text-primary [overflow-wrap:anywhere]">
           {fromUsername ? (
             <Link href={`/profile/${fromUsername}`} className={INLINE_LINK}>
               {fromUsername}
@@ -198,7 +198,8 @@ function NotificationItem({
           ) : (mediaTitle ?? null)}
         </p>
         {message && (
-          <p className="text-xs text-text-tertiary mt-0.5 truncate">&ldquo;{message}&rdquo;</p>
+          // A10: entero, sin `truncate`: a 320 px o con zoom se cortaba (1.4.10).
+          <p className="text-xs text-text-tertiary mt-0.5 [overflow-wrap:anywhere]">&ldquo;{message}&rdquo;</p>
         )}
       </div>
     )
@@ -208,7 +209,7 @@ function NotificationItem({
     const listId = p.listId as string | undefined
     content = (
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-text-primary">
+        <p className="text-sm text-text-primary [overflow-wrap:anywhere]">
           {fromUsername ? (
             <Link href={`/profile/${fromUsername}`} className={INLINE_LINK}>
               {fromUsername}
@@ -235,7 +236,7 @@ function NotificationItem({
     const groupReadable = !groupInvites || (groupId ? groupInvites.readableGroupIds.includes(groupId) : false)
     content = (
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-text-primary">
+        <p className="text-sm text-text-primary [overflow-wrap:anywhere]">
           {fromUsername ? (
             <Link href={`/profile/${fromUsername}`} className={INLINE_LINK}>
               {fromUsername}
@@ -256,7 +257,7 @@ function NotificationItem({
     const fromUsername = p.fromUsername as string | undefined
     content = (
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-text-primary">
+        <p className="text-sm text-text-primary [overflow-wrap:anywhere]">
           {fromUsername ? (
             <Link href={`/profile/${fromUsername}`} className={INLINE_LINK}>
               {fromUsername}
@@ -290,7 +291,10 @@ function NotificationItem({
         )}
       </div>
       {content}
-      <span className="text-xs text-text-tertiary flex-shrink-0 whitespace-nowrap">{relativeDate(notif.createdAt, locale)}</span>
+      {/* La fecha exacta va en `dateTime`: «hace 3 días» solo es lo que se lee. */}
+      <time dateTime={notif.createdAt} className="text-xs text-text-tertiary flex-shrink-0 whitespace-nowrap">
+        {relativeDate(notif.createdAt, locale)}
+      </time>
       {unread && (
         <span className="flex-shrink-0 w-2 h-2 rounded-full bg-accent-pink">
           <span className="sr-only">{t('unread')}</span>

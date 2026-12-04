@@ -49,7 +49,7 @@ test("notificaciones: una recomendación de un amigo aparece en Notificaciones",
 
   const pageA = await pageFor(browser, a);
   await pageA.goto("/es/notifications");
-  await expect(pageA.getByRole("heading", { level: 1, name: "Notificaciones" })).toBeVisible();
+  await expect(pageA.getByRole("heading", { level: 1, name: "Avisos" })).toBeVisible();
   const item = pageA.getByRole("listitem").filter({ hasText: b.username });
   await expect(item).toContainText("te recomendó");
   await expect(item).toContainText("El club de la lucha");

@@ -1,12 +1,14 @@
 // ============================================================
-// KULTURA — /notifications (Server Component)
-// Lista de notificaciones del usuario. Marca todas como leídas al cargar.
+// KULTURA — /notifications, «Avisos» (Server Component)
+// Lista de avisos del usuario. Marca todos como leídos al cargar.
 // ============================================================
 
 import { createClient } from '@/lib/supabase/server'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { IconBell } from '@/components/icons'
+import { KButton } from '@/components/ui/KButton'
 import { redirect } from 'next/navigation'
+import { loginRedirectPath } from '@/lib/utils/safe-redirect'
 import {
   getGroupInviteState,
   getNotifications,
@@ -14,7 +16,7 @@ import {
   type GroupInviteState,
 } from '@/lib/social/notifications'
 import { NotificationsList } from './NotificationsList'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { createLogger } from '@/lib/logger'
 import type { Metadata } from 'next'
 
@@ -28,7 +30,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NotificationsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const locale = await getLocale()
+  // El layout ya manda a entrar sin sesión; esto solo cubre el tipo, pero con
+  // idioma y `next` por si algún día deja de hacerlo (A28).
+  if (!user) redirect(loginRedirectPath(locale, `/${locale}/notifications`))
 
   const t = await getTranslations('notifications')
 
@@ -54,8 +59,13 @@ export default async function NotificationsPage() {
     <main className="page-grid [&>*]:max-w-2xl py-8">
       <PageHeading icon={IconBell}>{t('title')}</PageHeading>
       {fetchError ? (
-        <div className="bg-surface-default border border-surface-border rounded-bento p-10 text-center text-sm text-text-tertiary">
-          {t('loadError')}
+        // A12: un `h2` que se encuentra con los encabezados y «Reintentar»,
+        // que recarga la página entera (sin JS), como en el Calendario.
+        <div className="flex flex-col items-center justify-center gap-3 rounded-bento bg-surface-default px-6 py-14 text-center max-w-[720px]">
+          <h2 className="font-display text-xl font-semibold text-text-primary">{t('loadError')}</h2>
+          <KButton asChild variant="tonal" size="lg" className="mt-2">
+            <a href={`/${locale}/notifications`}>{t('retry')}</a>
+          </KButton>
         </div>
       ) : (
         <NotificationsList notifications={notifications} groupInvites={groupInvites} />
