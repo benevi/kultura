@@ -15,11 +15,29 @@ import { createRef } from 'react'
 // de la zona de la máquina. Node relee TZ al cambiarla; se formatean en los tests.
 process.env.TZ = 'UTC'
 
-vi.mock('next-intl', () => ({
-  useTranslations: (ns?: string) => (key: string, values?: Record<string, unknown>) =>
-    `${ns ? `${ns}.` : ''}${key}${values ? `(${Object.values(values).join(',')})` : ''}`,
-  useLocale: () => 'es',
-}))
+vi.mock('next-intl', async () => {
+  const { createElement, Fragment } = await import('react')
+  type Node = import('react').ReactNode
+  return {
+    useTranslations: (ns?: string) =>
+      Object.assign(
+        (key: string, values?: Record<string, unknown>) =>
+          `${ns ? `${ns}.` : ''}${key}${values ? `(${Object.values(values).join(',')})` : ''}`,
+        {
+          // Las etiquetas (<privacy>…) se pintan con su nombre dentro: la
+          // instantánea recoge el enlace del consentimiento (Q12).
+          rich: (key: string, tags: Record<string, (chunks: string) => Node> = {}) =>
+            createElement(
+              Fragment,
+              null,
+              `${ns ? `${ns}.` : ''}${key} `,
+              ...Object.entries(tags).map(([tag, fn]) => fn(tag))
+            ),
+        }
+      ),
+    useLocale: () => 'es',
+  }
+})
 vi.mock('next/link', () => ({
   default: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => (
     <a href={href} className={className}>{children}</a>

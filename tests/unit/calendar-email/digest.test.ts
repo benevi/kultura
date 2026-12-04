@@ -8,8 +8,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   runWeeklyDigest,
   supabaseDigestStore,
-  weeklyPeriodFromCampaign,
-  markWeeklyReturn,
   STALE_SENDING_MS,
   needsSend,
   type DigestDeps,
@@ -165,7 +163,9 @@ describe('runWeeklyDigest', () => {
     expect(verifyUnsubscribeToken(url.searchParams.get('t'), SECRET, MONDAY)).toMatchObject({ ok: true, userId: U1 })
     // El enlace del cuerpo lleva a la página que pide confirmar (un GET nunca da de baja).
     expect(first.html).toContain('/es/email/unsubscribe?t=')
-    expect(first.text).toContain('utm_campaign=weekly-2026-W51')
+    // Sin etiqueta de campaña: no se mide la vuelta desde el correo (Av0g).
+    expect(first.text).toContain('/es/calendar')
+    expect(first.text).not.toContain('utm_')
     expect(store.rows.map((r) => r.status)).toEqual(['sent', 'sent'])
   })
 
@@ -367,18 +367,3 @@ describe('almacén real (consultas a Supabase)', () => {
 
 })
 
-describe('vuelta desde el correo', () => {
-  it('reconoce la campaña de la semana', () => {
-    expect(weeklyPeriodFromCampaign('email', 'weekly-2026-W51')).toBe('2026-W51')
-    expect(weeklyPeriodFromCampaign('twitter', 'weekly-2026-W51')).toBeNull()
-    expect(weeklyPeriodFromCampaign('email', 'weekly-2026-W51; drop table')).toBeNull()
-  })
-
-  it('marca returned_at una sola vez (solo si estaba vacío) y nunca lanza', async () => {
-    const client = fakeSupabase({ tables: { email_sends: [{ data: null, error: null }] } })
-    await markWeeklyReturn(client as never, U1, '2026-W51')
-    expect(opsOf(client, 'email_sends', 'is')).toContainEqual({ name: 'is', args: ['returned_at', null] })
-    expect(opsOf(client, 'email_sends', 'eq')).toContainEqual({ name: 'eq', args: ['user_id', U1] })
-    await expect(markWeeklyReturn({ from: () => { throw new Error('x') } } as never, U1, '2026-W51')).resolves.toBeUndefined()
-  })
-})

@@ -22,6 +22,7 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { SalaButton } from '@/components/sala/SalaButton'
+import { SalaLink } from '@/components/sala/SalaLink'
 import { SalaSwitch } from '@/components/sala/SalaSwitch'
 import type { AccountSettings } from '@/hooks/useAccountSettings'
 import { formatDay } from '@/lib/settings/format-day'
@@ -112,7 +113,9 @@ function WeeklyEmail({
       <SalaSwitch
         id={SWITCH_ID}
         label={t('weeklyEmail')}
-        hint={t('weeklyEmailConsent')}
+        // Enlace a /privacy dentro del texto que se acepta (Q12): va en la
+        // descripción, fuera del <label>, así que no se pulsa el interruptor.
+        hint={t.rich('weeklyEmailConsent', { privacy: (chunks) => <SalaLink href="/privacy">{chunks}</SalaLink> })}
         checked={weeklyEmail.weekly}
         disabled={isDemo}
         // Mientras se guarda, aria-disabled (no disabled): el foco se queda en el interruptor (A13).

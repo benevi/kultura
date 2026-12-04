@@ -430,13 +430,41 @@ describe('GET /api/account/export', () => {
       expect(body.emailSends).toEqual([
         {
           id: 'es1', kind: 'weekly', period: '2026-W48', status: 'sent', items: 5,
-          sentAt: '2026-11-23T08:01:00Z', returnedAt: null, createdAt: '2026-11-23T08:00:00Z',
+          sentAt: '2026-11-23T08:01:00Z', createdAt: '2026-11-23T08:00:00Z',
         },
       ])
       const text = JSON.stringify(body.emailSends)
       expect(text).not.toContain('prov-SECRETO')
       expect(text).not.toContain('bounce_hard')
       expect(text).not.toContain('attempts')
+      // Av0g: no se mide la vuelta desde el correo.
+      expect(text).not.toContain('returned')
+    })
+
+    it('resumen semanal ahora mismo: el suyo, sin la huella de la dirección', async () => {
+      arrange()
+      adminState.db.tables.email_preferences = [
+        {
+          user_id: ME, weekly_digest: true, consent_version: '2026-12-v2', consented_at: '2026-12-05T10:00:00Z',
+          unsubscribed_at: null, optin_requested_at: null, confirmed_email_hash: 'HUELLA-SECRETA', updated_at: '2026-12-05T10:00:00Z',
+        },
+        {
+          user_id: OTHER, weekly_digest: false, consent_version: null, consented_at: null,
+          unsubscribed_at: '2026-12-01T10:00:00Z', optin_requested_at: null, confirmed_email_hash: null, updated_at: '2026-12-01T10:00:00Z',
+        },
+      ]
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.emailPreference).toEqual({
+        weekly: true, consentVersion: '2026-12-v2', consentedAt: '2026-12-05T10:00:00Z',
+        unsubscribedAt: null, optinRequestedAt: null, updatedAt: '2026-12-05T10:00:00Z',
+      })
+      expect(JSON.stringify(body)).not.toContain('HUELLA-SECRETA')
+    })
+
+    it('sin fila en email_preferences: null', async () => {
+      arrange()
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.emailPreference).toBeNull()
     })
 
     it('sin la tabla email_sends (migración sin aplicar) el export sale igual', async () => {
@@ -617,12 +645,12 @@ describe('/privacy describe lo que trae el export', () => {
     expect(es.rights.p2).toContain('los que te han escrito en las conversaciones en las que sigues')
     expect(es.rights.p2).toContain('dispositivos con notificaciones push')
     expect(es.rights.p2).toContain('No incluye lo que te escribieron en las conversaciones que has dejado')
-    expect(es.rights.p2).toContain('a quién has bloqueado, tus eventos de uso, tus altas y bajas del correo, los correos semanales que te he enviado y el estado de tu cuenta')
+    expect(es.rights.p2).toContain('a quién has bloqueado, tus eventos de uso, el resumen semanal (si lo tienes activado, tus altas y bajas y los que te he enviado) y el estado de tu cuenta')
     expect(es.rights.p2).toContain('claves de cifrado')
     expect(en.rights.p2).toContain("the ones other people wrote to you in the conversations you're still in")
     expect(en.rights.p2).toContain('devices with push notifications')
     expect(en.rights.p2).toContain("doesn't include what other people wrote to you in conversations you've left")
-    expect(en.rights.p2).toContain("who you've blocked, your usage events, your email sign-ups and opt-outs, the weekly emails I sent you and your account status")
+    expect(en.rights.p2).toContain("who you've blocked, your usage events, the weekly email (whether it's on, your sign-ups and opt-outs, and the ones I sent you) and your account status")
     expect(en.rights.p2).toContain('encryption keys')
     // Los servicios push del navegador figuran como proveedores y con su plazo, en los dos idiomas.
     expect(Object.keys(es.providers.list)).toEqual(Object.keys(en.providers.list))

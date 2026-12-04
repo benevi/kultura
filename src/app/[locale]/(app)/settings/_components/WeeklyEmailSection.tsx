@@ -59,7 +59,13 @@ export function WeeklyEmailSection({ isDemo, weeklyEmail, weeklyState, handleWee
               {t('weeklyEmail')}
             </label>
             <p id="weekly-email-consent" className="text-sm font-body text-text-tertiary">
-              {t('weeklyEmailConsent')}
+              {t.rich('weeklyEmailConsent', {
+                privacy: (chunks) => (
+                  <Link href={`/${currentLocale}/privacy`} className="font-semibold text-text-secondary underline hover:text-text-primary">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
             {!weeklyEmail.weekly && !pending && <p className="text-meta text-text-tertiary">{t('weeklyEmailHowTo')}</p>}
           </div>

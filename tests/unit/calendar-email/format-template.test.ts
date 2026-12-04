@@ -129,7 +129,7 @@ describe('correo semanal', () => {
       ev({ title: 'The Last of Us', season: 3, episode: 3, date: '2026-12-14' }),
       ev({ id: 'm', mediaId: 'movie_1', type: 'movie', kind: 'theatrical', region: 'ES', title: 'Vengadores', date: '2026-12-18' }),
     ],
-    calendarUrl: 'https://kulturaapp.vercel.app/es/calendar?utm_source=email&utm_medium=email&utm_campaign=weekly-2026-W51',
+    calendarUrl: 'https://kulturaapp.vercel.app/es/calendar',
     settingsUrl: 'https://kulturaapp.vercel.app/es/settings#email',
     unsubscribeUrl: 'https://kulturaapp.vercel.app/es/email/unsubscribe?t=v1.abc.def',
   }

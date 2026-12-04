@@ -144,13 +144,14 @@ export function needsSend(row: SendRow | undefined, now: Date): boolean {
   return false
 }
 
-/** Enlaces del correo: calendario con UTM (Vercel Analytics) y marca de vuelta. */
-export function weeklyLinks(locale: 'es' | 'en', period: string, token: string) {
+/**
+ * Enlaces del correo. El del Calendario va limpio: de momento no se mide si
+ * la persona vuelve desde el correo (Av0g; `email_sends.returned_at` se queda
+ * sin usar), así que no lleva etiqueta de campaña.
+ */
+export function weeklyLinks(locale: 'es' | 'en', token: string) {
   const base = siteUrl()
   const calendar = new URL(`${base}/${locale}/calendar`)
-  calendar.searchParams.set('utm_source', 'email')
-  calendar.searchParams.set('utm_medium', 'email')
-  calendar.searchParams.set('utm_campaign', `weekly-${period}`)
   const unsubscribeApi = new URL(`${base}/api/email/unsubscribe`)
   unsubscribeApi.searchParams.set('t', token)
   unsubscribeApi.searchParams.set('l', locale)
@@ -236,7 +237,7 @@ export async function runWeeklyDigest(deps: DigestDeps): Promise<DigestResult> {
         skipped++
         continue
       }
-      const links = weeklyLinks(profile.locale, period, createUnsubscribeToken(userId, config.secret, now))
+      const links = weeklyLinks(profile.locale, createUnsubscribeToken(userId, config.secret, now))
       const content = buildWeeklyEmail({
         locale: profile.locale,
         username: profile.username,
@@ -405,24 +406,3 @@ export function defaultDigestDeps(admin: SupabaseClient, now: Date = new Date())
   }
 }
 
-/** Marca que la persona volvió desde el correo de esa semana (1.ª vez). Nunca lanza. */
-export async function markWeeklyReturn(admin: Pick<SupabaseClient, 'from'>, userId: string, period: string): Promise<void> {
-  try {
-    await admin
-      .from('email_sends')
-      .update({ returned_at: new Date().toISOString() })
-      .eq('user_id', userId)
-      .eq('kind', 'weekly')
-      .eq('period', period)
-      .is('returned_at', null)
-  } catch {
-    // Medición: si falla, no pasa nada.
-  }
-}
-
-/** `utm_campaign=weekly-2026-W51` → "2026-W51". */
-export function weeklyPeriodFromCampaign(source: unknown, campaign: unknown): string | null {
-  if (source !== 'email' || typeof campaign !== 'string') return null
-  const m = /^weekly-(\d{4}-W\d{2})$/.exec(campaign)
-  return m ? m[1] : null
-}

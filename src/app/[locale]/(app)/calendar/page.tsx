@@ -10,10 +10,8 @@
 
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { after } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { Link } from '@/i18n/navigation'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { IconCalendar } from '@/components/icons'
@@ -26,7 +24,6 @@ import { dayHeading, describeEvent, eventTitle, laterHeading, sectionize, type C
 import { CALENDAR_DAYS_AHEAD, type CalendarResult } from '@/lib/calendar/types'
 import { weeklyEmailAllowedFor, weeklyEmailConfig } from '@/lib/email/config'
 import { emailPromoFor, emailPromoNeedsEvent, readLastConsentEvent, readWeeklyEmailPreference } from '@/lib/email/preferences'
-import { markWeeklyReturn, weeklyPeriodFromCampaign } from '@/lib/email/digest'
 import { salaCalendarioEnabled } from '@/lib/flags/sala'
 import {
   CalendarEmailPromo,
@@ -65,12 +62,6 @@ export default async function CalendarPage({ params, searchParams }: Props) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/calendar`)}`)
-
-  // Vuelta desde el correo semanal (medición propia, sin píxel): una vez por semana.
-  const period = weeklyPeriodFromCampaign(first(query.utm_source), first(query.utm_campaign))
-  if (period && !isDemoUser(user)) {
-    after(() => markWeeklyReturn(createAdminClient(), user.id, period))
-  }
 
   const rawType = first(query.type)
   const filter: FilterType | null = FILTER_TYPES.includes(rawType as FilterType) ? (rawType as FilterType) : null

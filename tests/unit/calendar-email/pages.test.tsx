@@ -20,7 +20,6 @@ const h = vi.hoisted(() => ({
   } | null,
   calendar: vi.fn(),
   after: vi.fn(),
-  markReturn: vi.fn(),
   pref: vi.fn(),
   lastEvent: vi.fn(),
 }))
@@ -49,10 +48,6 @@ vi.mock('@/lib/email/preferences', async (orig) => ({
   ...(await orig<typeof import('@/lib/email/preferences')>()),
   readWeeklyEmailPreference: h.pref,
   readLastConsentEvent: h.lastEvent,
-}))
-vi.mock('@/lib/email/digest', async (orig) => ({
-  ...(await orig<typeof import('@/lib/email/digest')>()),
-  markWeeklyReturn: h.markReturn,
 }))
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -224,14 +219,8 @@ describe('/calendar', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('vuelta desde el correo de la semana: se mide (después de responder)', async () => {
+  it('vuelta desde el correo: no se mide (Av0g, «no medir aún»)', async () => {
     await renderCalendar({ utm_source: 'email', utm_medium: 'email', utm_campaign: 'weekly-2026-W51' })
-    expect(h.after).toHaveBeenCalledTimes(1)
-    await h.after.mock.calls[0][0]()
-    expect(h.markReturn).toHaveBeenCalledWith({}, 'u1', '2026-W51')
-    vi.clearAllMocks()
-    h.calendar.mockResolvedValue(RESULT)
-    await renderCalendar({ utm_source: 'x', utm_campaign: 'weekly-2026-W51' })
     expect(h.after).not.toHaveBeenCalled()
   })
 

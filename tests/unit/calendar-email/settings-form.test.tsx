@@ -9,8 +9,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactElement } from 'react'
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
-    values ? `${key}(${Object.values(values).join(',')})` : key,
+  useTranslations: () =>
+    Object.assign((key: string, values?: Record<string, unknown>) => (values ? `${key}(${Object.values(values).join(',')})` : key), {
+      // El texto del consentimiento lleva el enlace a /privacy (Q12).
+      rich: (key: string) => key,
+    }),
   useLocale: () => 'es',
 }))
 const refresh = vi.fn()

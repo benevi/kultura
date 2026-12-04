@@ -85,7 +85,7 @@ describe.each(['es', 'en'] as const)('documentos legales (%s)', (locale) => {
     expect(items.length).toBeGreaterThanOrEqual(3)
     expect(items.length).toBeLessThanOrEqual(5)
     // Fecha y versión visibles.
-    expect(container.textContent).toMatch(/2026-1[01]/)
+    expect(container.textContent).toMatch(/2026-1[0-2]/)
     expect(container.textContent).toMatch(/2026/)
     // Cada entrada del índice apunta a una sección que existe.
     const toc = screen.getByRole('navigation', { name: all[locale].legal.doc.tocLabel })
@@ -145,7 +145,18 @@ describe.each(['es', 'en'] as const)('documentos legales (%s)', (locale) => {
     // El borrado de la cuenta nombra el diario y los dispositivos push
     // (user_media_logs y push_subscriptions caen en cascada con el usuario).
     expect(text).toMatch(locale === 'es' ? /tu biblioteca, tu diario,/ : /library, diary,/)
-    expect(text).toMatch(locale === 'es' ? /y los dispositivos con notificaciones push\./ : /and your devices with push notifications are deleted/)
+    expect(text).toMatch(locale === 'es' ? /los dispositivos con notificaciones push y todo lo del resumen semanal/ : /your devices with push notifications and everything related to the weekly email/)
+    // Av0b: al borrar la cuenta se borran también sus avisos en bandejas ajenas.
+    expect(text).toMatch(locale === 'es' ? /los avisos que tu actividad dejó en las bandejas de otras personas/ : /the notifications your activity left in other people's inboxes/)
+    // Correo semanal (Av0g, A4): consentimiento, Resend como encargado y los
+    // plazos del cron diario (Av0f, A29). No se mide la vuelta desde el correo.
+    expect(text).toMatch(locale === 'es' ? /tu consentimiento \(art\. 6\.1\.a RGPD\)/ : /your consent \(Art\. 6\(1\)\(a\) GDPR\)/)
+    expect(text).not.toMatch(locale === 'es' ? /volviste/ : /came back/)
+    expect(text).toMatch(locale === 'es' ? /Resend \(Plus Five Five Inc\., EE\. UU\.\): envía el resumen semanal/ : /Resend \(Plus Five Five Inc\., USA\): sends the weekly email/)
+    expect(text).toMatch(locale === 'es' ? /unas 13 semanas \(90 días\)/ : /about 13 weeks \(90 days\)/)
+    expect(text).toMatch(locale === 'es' ? /los leídos, 90 días desde que los lees; los demás, 12 meses/ : /read ones, 90 days after you read them; all others, 12 months/)
+    expect(text).toMatch(locale === 'es' ? /Eventos de uso: 13 meses/ : /Usage events: 13 months/)
+    expect(text).not.toMatch(locale === 'es' ? /No envío boletines/ : /newsletters/)
     // Los mensajes no se borran: se vacían y quedan sin autor (Q6,
     // messages_clear_orphaned). No se puede prometer que «se borran».
     expect(text).toMatch(locale === 'es' ? /De tus mensajes se borra el texto: en la conversación queda un hueco sin autor/ : /The text of your messages is deleted too: the conversation keeps an empty gap with no author/)
