@@ -5,7 +5,9 @@
 //   cuerpo = "<propósito>:<user_id>:<caduca, segundos Unix>[:<extra>…]"
 //   firma  = HMAC-SHA256(EMAIL_TOKEN_SECRET, "v1." + cuerpo) truncada a 128 bits
 // Dos propósitos, que no se pueden intercambiar (el propósito va firmado):
-//   - "unsub": baja del resumen semanal. Caduca a los 90 días.
+//   - "unsub": baja del resumen semanal. Caduca a los 90 días, pero la baja
+//     acepta un enlace caducado si la firma vale (Av0e, A24): darse de baja
+//     nunca hace daño y el *one-click* de un correo viejo daba 400.
 //   - "optin": confirmación del alta (doble opt-in). Caduca a los 7 días y
 //     lleva la versión del texto aceptado y una huella de la dirección a la
 //     que se envió: si la persona cambia de correo, el enlace viejo no vale.
@@ -52,7 +54,14 @@ function create(purpose: Purpose, userId: string, ttl: number, extra: string[], 
 
 type Raw = { ok: true; fields: string[]; userId: string; expiresAt: Date } | { ok: false; reason: 'malformed' | 'bad_signature' | 'expired' }
 
-function verify(token: unknown, purpose: Purpose, extraCount: number, secret: string, now: Date): Raw {
+function verify(
+  token: unknown,
+  purpose: Purpose,
+  extraCount: number,
+  secret: string,
+  now: Date,
+  acceptExpired = false
+): Raw {
   if (typeof token !== 'string' || token.length > MAX_TOKEN_LENGTH) return { ok: false, reason: 'malformed' }
   const parts = token.split('.')
   if (parts.length !== 3 || parts[0] !== VERSION) return { ok: false, reason: 'malformed' }
@@ -71,7 +80,7 @@ function verify(token: unknown, purpose: Purpose, extraCount: number, secret: st
     return { ok: false, reason: 'malformed' }
   }
   const exp = Number(expRaw)
-  if (exp * 1000 < now.getTime()) return { ok: false, reason: 'expired' }
+  if (!acceptExpired && exp * 1000 < now.getTime()) return { ok: false, reason: 'expired' }
   return { ok: true, fields, userId, expiresAt: new Date(exp * 1000) }
 }
 
@@ -85,6 +94,16 @@ export function createUnsubscribeToken(userId: string, secret: string, now: Date
 
 export function verifyUnsubscribeToken(token: unknown, secret: string, now: Date = new Date()): TokenCheck {
   const raw = verify(token, 'unsub', 0, secret, now)
+  return raw.ok ? { ok: true, userId: raw.userId, expiresAt: raw.expiresAt } : raw
+}
+
+/**
+ * Lo que usan la página y la ruta de baja: como `verifyUnsubscribeToken`, pero
+ * un enlace caducado con firma válida también vale (LSSI art. 22.1: la baja
+ * tiene que ser sencilla; Q9). Solo sirve para dar de baja: nada más lo usa.
+ */
+export function verifyUnsubscribeTokenForOptOut(token: unknown, secret: string, now: Date = new Date()): TokenCheck {
+  const raw = verify(token, 'unsub', 0, secret, now, true)
   return raw.ok ? { ok: true, userId: raw.userId, expiresAt: raw.expiresAt } : raw
 }
 

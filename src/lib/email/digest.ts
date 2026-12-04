@@ -94,7 +94,13 @@ export interface DigestDeps {
   calendar: (userId: string, locale: 'es' | 'en', now: Date) => Promise<CalendarEvent[]>
   send: (message: EmailMessage) => Promise<SendResult>
   /** Enlace de confirmación a la dirección nueva (con topes); por defecto sendOptinRequest. */
-  requestOptin?: (req: { userId: string; email: string; username: string; locale: 'es' | 'en' }) => Promise<string>
+  requestOptin?: (req: {
+    userId: string
+    email: string
+    username: string
+    locale: 'es' | 'en'
+    reason?: 'email_changed'
+  }) => Promise<string>
   config?: WeeklyEmailConfig
   now?: Date
   cap?: number
@@ -215,6 +221,8 @@ export async function runWeeklyDigest(deps: DigestDeps): Promise<DigestResult> {
           email,
           username: profile.username,
           locale: profile.locale,
+          // A5: el correo dice que cambió la dirección, no «has pedido».
+          reason: 'email_changed',
         }).catch(() => 'error')
         skipped++
         continue

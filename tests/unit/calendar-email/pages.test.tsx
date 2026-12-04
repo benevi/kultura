@@ -5,6 +5,7 @@
 // Calendario.
 // ============================================================
 
+import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
 import { render, screen, within } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactElement } from 'react'
@@ -25,8 +26,17 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: async (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    `${ns}.${key}${values ? `(${Object.values(values).join(',')})` : ''}`,
+  getTranslations: async (ns: string) => {
+    const t = (key: string, values?: Record<string, unknown>) =>
+      `${ns}.${key}${values ? `(${Object.values(values).join(',')})` : ''}`
+    // `t.rich`: la clave y, tras ella, lo que pinta cada etiqueta con su valor.
+    t.rich = (key: string, values: Record<string, unknown> = {}) => {
+      const plain = Object.entries(values).filter(([, v]) => typeof v !== 'function')
+      const tags = Object.entries(values).filter(([, v]) => typeof v === 'function') as [string, (c: string) => unknown][]
+      return [`${ns}.${key}`, ...tags.map(([, fn]) => fn(plain.map(([, v]) => String(v)).join(',')))]
+    }
+    return t
+  },
 }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn((to: string) => { throw new Error(`redirect:${to}`) }) }))
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: h.after }))
@@ -369,10 +379,18 @@ describe('/email/unsubscribe', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('enlace falso o caducado: lo dice y ofrece Ajustes', async () => {
+  it('enlace falso: lo dice y ofrece Ajustes y el correo de contacto (A24)', async () => {
     await renderPage({ t: 'v1.Zm9v.YmFy' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('email.unsubscribe.invalidTitle')
     expect(screen.getByRole('link', { name: 'email.unsubscribe.settings' })).toHaveAttribute('href', '/es/settings#email')
+    expect(screen.getByRole('link', { name: LEGAL_CONTACT_EMAIL })).toHaveAttribute('href', `mailto:${LEGAL_CONTACT_EMAIL}`)
+  })
+
+  it('enlace caducado con firma válida: se puede dar de baja igual (A24, Q9)', async () => {
+    const old = createUnsubscribeToken('11111111-1111-4111-8111-111111111111', SECRET, new Date('2020-01-01T00:00:00Z'))
+    await renderPage({ t: old })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('email.unsubscribe.title')
+    expect(screen.getByRole('button', { name: 'email.unsubscribe.confirm' })).toBeInTheDocument()
   })
 
   it('error: permite reintentar con el mismo enlace', async () => {

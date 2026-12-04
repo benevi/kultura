@@ -36,6 +36,8 @@ import {
 } from '@/lib/email/unsubscribe-token'
 import { WEEKLY_EMAIL_CONSENT_VERSION } from '@/lib/email/consent'
 import { buildOptinEmail } from '@/lib/email/optin-template'
+import es from '../../../messages/es.json'
+import en from '../../../messages/en.json'
 import { stripSensitiveQuery } from '@/components/analytics/VercelAnalytics'
 import { _resetStoreForTests } from '@/lib/rate-limit'
 
@@ -358,6 +360,25 @@ describe('correo de confirmación', () => {
     expect(mail.html).not.toContain('<b>ana</b>')
     expect(mail.html).not.toMatch(/<img|<script/i)
     expect(buildOptinEmail({ locale: 'en', username: 'a', confirmUrl: 'https://x' }).subject).toBe('Confirm your KULTURA weekly digest')
+  })
+
+  it('tras un cambio de dirección no dice «Has pedido» (A5)', () => {
+    for (const locale of ['es', 'en'] as const) {
+      const mail = buildOptinEmail({ locale, username: 'ana', confirmUrl: 'https://k.test/x', reason: 'email_changed' })
+      const m = (locale === 'es' ? es : en).email.optin
+      expect(mail.text).toContain(m.bodyNewAddress)
+      expect(mail.text).not.toContain(m.body)
+      expect(mail.text).toContain(m.ignoreNewAddress)
+      expect(mail.html).toContain(m.bodyNewAddress.replace(/'/g, '&#39;'))
+    }
+    expect(buildOptinEmail({ locale: 'es', username: 'ana', confirmUrl: 'https://k.test/x' }).text).toContain(es.email.optin.body)
+  })
+
+  it('pie con las fuentes y los enlaces a Privacidad y Aviso legal de la misma web (A25)', () => {
+    const mail = buildOptinEmail({ locale: 'en', username: 'ana', confirmUrl: 'https://k.test/en/email/confirm?t=v1.a.b' })
+    expect(mail.text).toContain(en.email.footer.sources)
+    expect(mail.text).toContain('https://k.test/en/privacy')
+    expect(mail.html).toContain('href="https://k.test/en/legal"')
   })
 })
 

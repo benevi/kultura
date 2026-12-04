@@ -1545,8 +1545,8 @@
       "confirm": "Darme de baja",
       "doneTitle": "Hecho: ya no recibirás el resumen semanal",
       "doneBody": "Si cambias de idea, lo puedes volver a activar en Ajustes.",
-      "invalidTitle": "Este enlace no es válido o ha caducado",
-      "invalidBody": "Los enlaces de baja duran 90 días. Puedes darte de baja también desde Ajustes, con tu cuenta.",
+      "invalidTitle": "Este enlace no es válido",
+      "invalidBody": "Puede que esté incompleto. Date de baja desde Ajustes, con tu cuenta, o escríbenos a <mail>{email}</mail> y lo hacemos nosotros.",
       "errorTitle": "No hemos podido completar la baja",
       "errorBody": "Ha fallado algo de nuestro lado. Reintenta en unos minutos o date de baja desde Ajustes.",
       "retry": "Reintentar",
@@ -1560,7 +1560,9 @@
       "cta": "Confirmar y activar",
       "expires": "El enlace caduca en 7 días.",
       "ignore": "Si no lo has pedido tú, ignora este correo: no te llegará nada más.",
-      "linkText": "Confirmar: {url}"
+      "linkText": "Confirmar: {url}",
+      "bodyNewAddress": "Has cambiado la dirección de tu cuenta. Para seguir recibiendo aquí el resumen de los lunes, confirma que esta dirección es tuya; si no, no te llegará nada más.",
+      "ignoreNewAddress": "Si no quieres recibirlo en esta dirección, ignora este correo."
     },
     "confirm": {
       "metaTitle": "Confirmar el resumen semanal",
@@ -1578,6 +1580,11 @@
       "retry": "Reintentar",
       "settings": "Ir a Ajustes",
       "calendar": "Ver mi calendario"
+    },
+    "footer": {
+      "sources": "Datos: TMDB, RAWG, AniList y MangaDex.",
+      "privacy": "Privacidad",
+      "legal": "Aviso legal"
     }
   },
   "report": {

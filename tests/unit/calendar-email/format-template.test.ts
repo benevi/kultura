@@ -161,6 +161,31 @@ describe('correo semanal', () => {
     expect(html).toContain('Unsubscribe')
   })
 
+  it('títulos en otra escritura con su `lang` (A16, 3.1.2); el código se valida', () => {
+    const mail = buildWeeklyEmail({
+      ...base,
+      locale: 'es',
+      events: [
+        ev({ id: 'a', title: '葬送のフリーレン', titleLang: 'ja' }),
+        ev({ id: 'b', title: 'Serie', titleLang: 'es' }),
+        ev({ id: 'c', title: 'Otra', titleLang: 'x"><script>' }),
+        ev({ id: 'd', title: '', titleLang: 'ko' }),
+      ],
+    })
+    expect(mail.html).toContain('<strong lang="ja">葬送のフリーレン</strong>')
+    expect(mail.html).toContain('<strong>Serie</strong>')
+    expect(mail.html).toContain('<strong>Otra</strong>')
+    expect(mail.html).not.toContain('lang="ko"')
+  })
+
+  it('pie con las fuentes y Privacidad · Aviso legal (A25)', () => {
+    const mail = buildWeeklyEmail({ ...base, locale: 'es' })
+    expect(mail.text).toContain(es.email.footer.sources)
+    expect(mail.text).toContain('https://kulturaapp.vercel.app/es/privacy')
+    expect(mail.html).toContain('href="https://kulturaapp.vercel.app/es/legal"')
+    expect(mail.html).toContain(`>${es.email.footer.privacy}</a>`)
+  })
+
   it('escapa lo que viene de fuera (títulos y nombre) y quita saltos de línea', () => {
     const evil = ev({ title: '<img src=x onerror=alert(1)>\r\nBcc: x@y', season: 1, episode: 1 })
     const mail = buildWeeklyEmail({ ...base, locale: 'es', username: '"><script>', events: [evil] })
