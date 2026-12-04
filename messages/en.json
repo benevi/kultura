@@ -173,7 +173,7 @@
   },
   "errors": {
     "somethingWentWrong": "Something broke on our side",
-    "tryAgain": "Retry",
+    "tryAgain": "Try again",
     "invalidEmail": "Invalid email address",
     "passwordMismatch": "Passwords do not match",
     "passwordTooShort": "Password must be at least 8 characters",
@@ -193,7 +193,7 @@
     "authCallbackError": "We couldn't finish signing you in. Try again.",
     "authLinkOtherBrowser": "You opened the link in a different browser from the one that requested it. If you were confirming your email, it's already confirmed: sign in with your password. If you wanted to change your password, request a new link and open it in this same browser.",
     "authLinkExpired": "The link has expired or was already used. Request a new one.",
-    "unexpectedDescription": "The page didn't load properly. Retry; if it keeps happening, tell us in Feedback."
+    "unexpectedDescription": "The page didn't load properly. Try again; if it keeps happening, tell us in Feedback."
   },
   "meta": {
     "defaultTitle": "KULTURA — Your watchlist for movies, TV, anime, manga, games, books and comics",
@@ -247,8 +247,8 @@
     "pageN": "Page {n}",
     "noResults": "No results for these filters",
     "fetchError": {
-      "generic": "We can't reach the catalogs right now. Retry in a minute.",
-      "rateLimit": "Lots of people are searching right now. Give it a few seconds and retry."
+      "generic": "We can't reach the catalogs right now. Try again in a minute.",
+      "rateLimit": "Lots of people are searching right now. Give it a few seconds and try again."
     },
     "sala": {
       "searchLabel": "Search the catalog",
@@ -713,8 +713,8 @@
     "generating": "Generating personalized recommendations…",
     "needMoreItems": "Rate 3 titles and we'll start recommending.",
     "error": "We couldn't load recommendations. Try again.",
-    "retry": "Retry",
-    "rateLimited": "Lots of people are asking for picks right now. Give it a few seconds and retry.",
+    "retry": "Try again",
+    "rateLimited": "Lots of people are asking for picks right now. Give it a few seconds and try again.",
     "needMoreItemsHint": "The more you add to your library, the better your recommendations will be.",
     "exploreContent": "Explore content",
     "tryAgainLater": "This service is temporarily unavailable.",
@@ -799,7 +799,7 @@
     "startOver": "Start over",
     "progressLabel": "Import progress",
     "running": "Importing… {processed} of {total}",
-    "retrying": "Retrying the ones that didn't respond…",
+    "retrying": "Trying again with the ones that didn't respond…",
     "waiting": "Waiting a moment so as not to overload the providers…",
     "pause": "Pause",
     "resume": "Continue",
@@ -816,7 +816,7 @@
     },
     "diaryImported": "{count, plural, one {# diary entry} other {# diary entries}}",
     "downloadReport": "Download report (CSV)",
-    "retryPending": "Retry the missing ones",
+    "retryPending": "Try the missing ones again",
     "unmatchedTitle": "Not matched: search for them and add them by hand",
     "unmatchedMore": "{count, plural, one {and # more in the report} other {and # more in the report}}",
     "searchFor": "Search “{title}”",
@@ -843,7 +843,7 @@
         "kept": "Already there",
         "unmatched": "Not matched",
         "excluded": "Outside the catalog",
-        "pending": "No answer (retry)",
+        "pending": "No answer (try again)",
         "invalid": "Invalid"
       },
       "methods": {
@@ -891,7 +891,7 @@
     "unread": "Unread",
     "acceptInvite": "Accept the invitation to {group}",
     "rejectInvite": "Reject the invitation to {group}",
-    "retry": "Retry"
+    "retry": "Try again"
   },
   "recommendations": {
     "recommend": "Recommend",
@@ -1182,7 +1182,7 @@
     "startError": "We couldn't start the conversation. Try again.",
     "notFriendsError": "You can only message your friends.",
     "loadError": "We couldn't load the data.",
-    "retry": "Retry",
+    "retry": "Try again",
     "conversationCount": "{count, plural, =0 {No conversations} one {# conversation} other {# conversations}}",
     "otherLeft": "No longer in this chat",
     "loadingMessages": "Loading messages…",
@@ -1250,7 +1250,7 @@
       "maxReached": "{max, plural, one {You have reached the limit of # character.} other {You have reached the limit of # characters.}}",
       "sending": "Sending…",
       "notSent": "Not sent.",
-      "retryMine": "Retry your message from {time}",
+      "retryMine": "Try sending your message from {time} again",
       "discard": "Discard",
       "discardMine": "Discard your message from {time}",
       "cannotWrite": "You can no longer message each other: you can only message friends.",
@@ -1374,7 +1374,7 @@
     "weeklyEmailSince": "Turned on on {date}.",
     "weeklyEmailOn": "Weekly digest on: it'll arrive on Monday.",
     "weeklyEmailOff": "Weekly digest off.",
-    "weeklyEmailError": "We couldn't save that. Retry.",
+    "weeklyEmailError": "We couldn't save that. Try again.",
     "weeklyEmailStale": "The wording of this notice has changed. Reload the page to read the new one before turning it on.",
     "weeklyEmailDemo": "The demo account doesn't get emails.",
     "weeklyEmailCalendar": "Open the calendar",
@@ -1384,11 +1384,11 @@
     "weeklyEmailCancel": "Cancel weekly email request",
     "weeklyEmailCancelled": "Request canceled. You won't get anything.",
     "weeklyEmailResent": "We've sent it again. Click the link in the latest email (it expires in 7 days).",
-    "weeklyEmailCooldown": "We just sent it. Check your inbox (and spam) or retry in a few minutes.",
+    "weeklyEmailCooldown": "We just sent it. Check your inbox (and spam) or try again in a few minutes.",
     "weeklyEmailUnconfirmed": "You need to confirm your email address first.",
-    "weeklyEmailSendFailed": "We couldn't send the confirmation email. Retry later.",
-    "weeklyEmailDailyLimit": "We've already sent you 3 confirmation emails today. Look for the latest one in your inbox (and spam) or retry tomorrow.",
-    "weeklyEmailBusy": "We can't send more confirmation emails right now. Retry in a few hours.",
+    "weeklyEmailSendFailed": "We couldn't send the confirmation email. Try again later.",
+    "weeklyEmailDailyLimit": "We've already sent you 3 confirmation emails today. Look for the latest one in your inbox (and spam) or try again tomorrow.",
+    "weeklyEmailBusy": "We can't send more confirmation emails right now. Try again in a few hours.",
     "sala": {
       "sections": {
         "account": "Account",
@@ -1548,8 +1548,8 @@
       "invalidTitle": "This link isn't valid",
       "invalidBody": "It may be incomplete. Unsubscribe from Settings, with your account, or write to us at <mail>{email}</mail> and we'll do it for you.",
       "errorTitle": "We couldn't unsubscribe you",
-      "errorBody": "Something failed on our side. Retry in a few minutes or unsubscribe from Settings.",
-      "retry": "Retry",
+      "errorBody": "Something failed on our side. Try again in a few minutes or unsubscribe from Settings.",
+      "retry": "Try again",
       "settings": "Go to Settings",
       "home": "Back to KULTURA"
     },
@@ -1576,8 +1576,8 @@
       "staleTitle": "The wording of this notice has changed",
       "staleBody": "Turn it on again in Settings to read the new wording before confirming.",
       "errorTitle": "We couldn't confirm it",
-      "errorBody": "Something failed on our side. Retry in a few minutes.",
-      "retry": "Retry",
+      "errorBody": "Something failed on our side. Try again in a few minutes.",
+      "retry": "Try again",
       "settings": "Go to Settings",
       "calendar": "Open my calendar"
     },
@@ -2337,7 +2337,7 @@
       "title": "You're offline",
       "body": "There's no internet right now. As soon as it's back, KULTURA will pick up where you left off.",
       "safe": "Your library and lists are safe: they're stored in your account, not on this device.",
-      "retry": "Retry",
+      "retry": "Try again",
       "home": "Go to the home page"
     },
     "install": {
@@ -2529,7 +2529,7 @@
       "unsupported": "This browser doesn't support push notifications.",
       "iosInstall": "On iPhone and iPad, first add KULTURA to your Home Screen (Share → “Add to Home Screen”) and turn them on from the installed app.",
       "demo": "The demo account can't turn on notifications.",
-      "error": "We couldn't change your notifications. Check your connection and retry.",
+      "error": "We couldn't change your notifications. Check your connection and try again.",
       "otherDevices": "{count, plural, one {Also on for # other device.} other {Also on for # other devices.}}",
       "disableAll": "Turn off everywhere"
     },
@@ -2560,7 +2560,7 @@
       "close": "Close",
       "done": "Done: we’ll notify you on this device. You can change it in Settings.",
       "denied": "You’ve blocked KULTURA notifications. Allow them in your site settings if you change your mind.",
-      "error": "We couldn’t turn on notifications. Retry from Settings › Notifications."
+      "error": "We couldn’t turn on notifications. Try again from Settings › Notifications."
     }
   }
 }
