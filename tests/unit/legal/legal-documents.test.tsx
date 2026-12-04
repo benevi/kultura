@@ -148,10 +148,10 @@ describe.each(['es', 'en'] as const)('documentos legales (%s)', (locale) => {
     expect(text).toMatch(locale === 'es' ? /los dispositivos con notificaciones push y todo lo del resumen semanal/ : /your devices with push notifications and everything related to the weekly email/)
     // Av0b: al borrar la cuenta se borran también sus avisos en bandejas ajenas.
     expect(text).toMatch(locale === 'es' ? /los avisos que tu actividad dejó en las bandejas de otras personas/ : /the notifications your activity left in other people's inboxes/)
-    // Correo semanal (Av0g, A4): consentimiento, interés legítimo al volver,
-    // Resend como encargado y los plazos del cron diario (Av0f, A29).
+    // Correo semanal (Av0g, A4): consentimiento, Resend como encargado y los
+    // plazos del cron diario (Av0f, A29). No se mide la vuelta desde el correo.
     expect(text).toMatch(locale === 'es' ? /tu consentimiento \(art\. 6\.1\.a RGPD\)/ : /your consent \(Art\. 6\(1\)\(a\) GDPR\)/)
-    expect(text).toMatch(locale === 'es' ? /interés legítimo en mejorar el resumen \(art\. 6\.1\.f RGPD\)/ : /legitimate interest in improving the email \(Art\. 6\(1\)\(f\) GDPR\)/)
+    expect(text).not.toMatch(locale === 'es' ? /volviste/ : /came back/)
     expect(text).toMatch(locale === 'es' ? /Resend \(Plus Five Five Inc\., EE\. UU\.\): envía el resumen semanal/ : /Resend \(Plus Five Five Inc\., USA\): sends the weekly email/)
     expect(text).toMatch(locale === 'es' ? /unas 13 semanas \(90 días\)/ : /about 13 weeks \(90 days\)/)
     expect(text).toMatch(locale === 'es' ? /los leídos, 90 días desde que los lees; los demás, 12 meses/ : /read ones, 90 days after you read them; all others, 12 months/)

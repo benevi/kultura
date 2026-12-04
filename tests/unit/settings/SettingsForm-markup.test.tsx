@@ -17,6 +17,7 @@ process.env.TZ = 'UTC'
 
 vi.mock('next-intl', async () => {
   const { createElement, Fragment } = await import('react')
+  type Node = import('react').ReactNode
   return {
     useTranslations: (ns?: string) =>
       Object.assign(
@@ -25,7 +26,7 @@ vi.mock('next-intl', async () => {
         {
           // Las etiquetas (<privacy>…) se pintan con su nombre dentro: la
           // instantánea recoge el enlace del consentimiento (Q12).
-          rich: (key: string, tags: Record<string, (chunks: string) => unknown> = {}) =>
+          rich: (key: string, tags: Record<string, (chunks: string) => Node> = {}) =>
             createElement(
               Fragment,
               null,

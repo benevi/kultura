@@ -2,7 +2,7 @@
 // KULTURA — Cron diario: plazos de conservación del correo y de los avisos
 // (fase 8.5 Av0f; A6, Q6–Q8 de Víctor)
 //
-// - `email_sends` (una fila por persona y semana, con `returned_at`): se
+// - `email_sends` (una fila por persona y semana): se
 //   borran las semanas de hace más de 13 (≈ 90 días). `period` es la semana
 //   ISO como texto («2026-W51»): se compara como texto (mismo formato, con
 //   ceros). Con `kind = 'weekly'` (el único que admite la tabla) lo cubre

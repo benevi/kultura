@@ -67,6 +67,7 @@ const ORDER_KEYS: Record<string, string[]> = {
   group_members: ['group_id', 'user_id'],
   blocks: ['blocker_id', 'blocked_id'],
   account_state: ['user_id'],
+  email_preferences: ['user_id'],
 }
 
 /**
@@ -194,6 +195,11 @@ export interface ExportSections {
   blocks: Row[]
   /** Eventos de uso (F-17, analytics_events), sin ids de otras personas. */
   usageEvents: Row[]
+  /**
+   * Resumen semanal ahora mismo (email_preferences): si está activado, con
+   * qué versión del texto y desde cuándo; null si nunca lo ha tocado.
+   */
+  emailPreference: Row | null
   /** Altas y bajas del correo semanal (F-28, email_consent_events). */
   emailConsentEvents: Row[]
   /** Correos semanales enviados (F-28, email_sends), sin datos internos del envío. */
@@ -224,6 +230,7 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
     pushRows,
     blockRows,
     eventRows,
+    prefRows,
     consentRows,
     sendRows,
     stateRows,
@@ -261,6 +268,13 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
     all('blocks', 'blocks', q('blocks', 'blocked_id, created_at', 'blocker_id')),
     // Sin `dedupe_key`: es una clave interna con ids, no un dato del usuario.
     all('usageEvents', 'analytics_events', q('analytics_events', 'id, name, props, created_at', 'user_id')),
+    // Sin `confirmed_email_hash`: es una huella interna para saber si la
+    // dirección cambió, no un dato que la persona nos diera.
+    all(
+      'emailPreference',
+      'email_preferences',
+      q('email_preferences', 'weekly_digest, consent_version, consented_at, unsubscribed_at, optin_requested_at, updated_at', 'user_id')
+    ),
     all(
       'emailConsentEvents',
       'email_consent_events',
@@ -270,7 +284,7 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
     all(
       'emailSends',
       'email_sends',
-      q('email_sends', 'id, kind, period, status, items, sent_at, returned_at, created_at', 'user_id')
+      q('email_sends', 'id, kind, period, status, items, sent_at, created_at', 'user_id')
     ),
     all(
       'accountState',
@@ -486,6 +500,17 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
         createdAt: str(e.created_at),
       }
     }),
+    emailPreference: prefRows[0]
+      ? {
+          weekly: prefRows[0].weekly_digest === true,
+          consentVersion: str(prefRows[0].consent_version),
+          consentedAt: str(prefRows[0].consented_at),
+          unsubscribedAt: str(prefRows[0].unsubscribed_at),
+          // Confirmación pedida por correo y aún sin pulsar (doble opt-in).
+          optinRequestedAt: str(prefRows[0].optin_requested_at),
+          updatedAt: str(prefRows[0].updated_at),
+        }
+      : null,
     emailConsentEvents: [...consentRows].sort(byCreatedAt).map((c) => ({
       id: c.id,
       action: c.action,
@@ -501,7 +526,6 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
       status: s.status,
       items: str(s.items),
       sentAt: str(s.sent_at),
-      returnedAt: str(s.returned_at),
       createdAt: str(s.created_at),
     })),
     accountState: stateRows[0]
