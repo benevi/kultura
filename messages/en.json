@@ -1561,8 +1561,8 @@
       "expires": "The link expires in 7 days.",
       "ignore": "If you didn't ask for this, ignore this email: you won't get anything else.",
       "linkText": "Confirm: {url}",
-      "bodyNewAddress": "You changed your account's email address. To keep getting the Monday digest here, confirm this address is yours; otherwise you won't get anything else.",
-      "ignoreNewAddress": "If you don't want it at this address, ignore this email."
+      "bodyNewAddress": "You had the Monday digest turned on with your previous address. Since your account's email address has changed, we won't send it here until you confirm this address is yours.",
+      "ignoreNewAddress": "If you don't want it at this address, or you didn't change the address yourself, ignore this email: you won't get anything else."
     },
     "confirm": {
       "metaTitle": "Confirm the weekly digest",
@@ -1582,7 +1582,7 @@
       "calendar": "Open my calendar"
     },
     "footer": {
-      "sources": "Data: TMDB, RAWG, AniList and MangaDex.",
+      "sources": "Data: TMDB, <rawg>RAWG</rawg>, AniList and MangaDex.",
       "privacy": "Privacy",
       "legal": "Legal notice"
     }

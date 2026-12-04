@@ -244,6 +244,7 @@ export async function runWeeklyDigest(deps: DigestDeps): Promise<DigestResult> {
         calendarUrl: links.calendar,
         settingsUrl: links.settings,
         unsubscribeUrl: links.unsubscribePage,
+        siteUrl: siteUrl(),
       })
       const result = await deps.send({
         from: config.from,

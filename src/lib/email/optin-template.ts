@@ -21,6 +21,8 @@ export interface OptinEmailInput {
    * semanal pide confirmar la nueva (esa vez no lo pidió: el texto lo dice).
    */
   reason?: 'requested' | 'email_changed'
+  /** URL de la web (`siteUrl()`) para el pie; si falta, el origen de `confirmUrl`. */
+  siteUrl?: string
 }
 
 function oneLine(value: string): string {
@@ -35,7 +37,7 @@ export function buildOptinEmail(input: OptinEmailInput): { subject: string; text
   const changed = input.reason === 'email_changed'
   const body = changed ? t('bodyNewAddress') : t('body')
   const ignore = changed ? t('ignoreNewAddress') : t('ignore')
-  const footer = emailFooter(input.locale, new URL(input.confirmUrl).origin)
+  const footer = emailFooter(input.locale, input.siteUrl ?? new URL(input.confirmUrl).origin)
   const text = [
     t('greeting', { username }),
     '',

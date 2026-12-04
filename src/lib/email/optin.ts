@@ -53,6 +53,7 @@ export async function sendOptinRequest(
     username: req.username,
     confirmUrl: confirmUrl.toString(),
     reason: req.reason,
+    siteUrl: siteUrl(),
   })
   const sent = await (req.send ?? sendEmail)({ from: config.from, to: req.email, ...content })
   return sent.ok ? 'sent' : 'send_failed'

@@ -1561,8 +1561,8 @@
       "expires": "El enlace caduca en 7 días.",
       "ignore": "Si no lo has pedido tú, ignora este correo: no te llegará nada más.",
       "linkText": "Confirmar: {url}",
-      "bodyNewAddress": "Has cambiado la dirección de tu cuenta. Para seguir recibiendo aquí el resumen de los lunes, confirma que esta dirección es tuya; si no, no te llegará nada más.",
-      "ignoreNewAddress": "Si no quieres recibirlo en esta dirección, ignora este correo."
+      "bodyNewAddress": "Tenías activado el resumen de los lunes con tu dirección anterior. Como la dirección de tu cuenta ha cambiado, no lo enviaremos aquí hasta que confirmes que esta dirección es tuya.",
+      "ignoreNewAddress": "Si no lo quieres en esta dirección, o no has cambiado tú la dirección, ignora este correo: no te llegará nada más."
     },
     "confirm": {
       "metaTitle": "Confirmar el resumen semanal",
@@ -1582,7 +1582,7 @@
       "calendar": "Ver mi calendario"
     },
     "footer": {
-      "sources": "Datos: TMDB, RAWG, AniList y MangaDex.",
+      "sources": "Datos: TMDB, <rawg>RAWG</rawg>, AniList y MangaDex.",
       "privacy": "Privacidad",
       "legal": "Aviso legal"
     }

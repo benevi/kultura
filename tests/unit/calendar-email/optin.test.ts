@@ -376,7 +376,8 @@ describe('correo de confirmación', () => {
 
   it('pie con las fuentes y los enlaces a Privacidad y Aviso legal de la misma web (A25)', () => {
     const mail = buildOptinEmail({ locale: 'en', username: 'ana', confirmUrl: 'https://k.test/en/email/confirm?t=v1.a.b' })
-    expect(mail.text).toContain(en.email.footer.sources)
+    expect(mail.text).toContain('Data: TMDB, RAWG (https://rawg.io), AniList and MangaDex.')
+    expect(mail.text).toContain(en.legal.tmdbNotice)
     expect(mail.text).toContain('https://k.test/en/privacy')
     expect(mail.html).toContain('href="https://k.test/en/legal"')
   })
