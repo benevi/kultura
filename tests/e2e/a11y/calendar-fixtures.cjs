@@ -50,7 +50,7 @@ const CAL_USERS = {
   fallo: { id: "00000000-0000-4000-8000-000000000e03", username: "cal_fallo" },
   vacio: { id: "00000000-0000-4000-8000-000000000e04", username: "cal_vacio" },
   // Fase 8.5 Av0c: la única persona a la que se ofrece el correo semanal
-  // (`WEEKLY_EMAIL_ONLY` en `env.cjs`, dirección confirmada en `session.cjs`),
+  // (`WEEKLY_EMAIL_ONLY` en `env.cjs`; el simulado da la dirección por confirmada),
   // con la confirmación pedida y sin pulsar. Sin nada en la biblioteca.
   correo: { id: "00000000-0000-4000-8000-000000000e05", username: "cal_correo" },
 };

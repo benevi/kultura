@@ -150,6 +150,7 @@ export function useAccountSettings({
     | 'on'
     | 'off'
     | 'pending'
+    | 'resent'
     | 'cancelled'
     | 'cooldown'
     | 'dailyLimit'
@@ -290,7 +291,8 @@ export function useAccountSettings({
       })
       if (data.pending) {
         setWeeklyEmail({ ...previous, weekly: false, pending: true })
-        setWeeklyState('pending')
+        // Av0c: «Reenviar» con la confirmación ya pedida dice algo nuevo.
+        setWeeklyState(previous.pending ? 'resent' : 'pending')
         return
       }
       setWeeklyEmail({ weekly: data.weekly === true, consentedAt: data.consentedAt ?? null, pending: false })

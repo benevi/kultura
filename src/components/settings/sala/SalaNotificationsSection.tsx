@@ -37,6 +37,9 @@ type Props = {
 
 const SUB = 'sala-type-label'
 const SWITCH_ID = 'sala-weekly-email'
+const STATUS_ID = 'sala-weekly-email-status'
+/** `aria-disabled` no cambia el aspecto del botón: mientras guarda, como deshabilitado. */
+const BUSY = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 
 export function SalaNotificationsSection({ isDemo, weeklyEmail, weeklyState, handleWeeklyEmail, push }: Props) {
   return (
@@ -79,6 +82,10 @@ function WeeklyEmail({
         ? t('weeklyEmailOff')
         : weeklyState === 'cancelled'
           ? t('weeklyEmailCancelled')
+          : weeklyState === 'resent'
+            ? t('weeklyEmailResent')
+            : weeklyState === 'saving' && pending
+              ? t('saving')
           : weeklyState === 'pending'
           ? t('weeklyEmailPending')
           : weeklyState === 'cooldown'
@@ -110,6 +117,9 @@ function WeeklyEmail({
         disabled={isDemo}
         // Mientras se guarda, aria-disabled (no disabled): el foco se queda en el interruptor (A13).
         aria-disabled={saving || undefined}
+        // El estado (enviado, anulado…) también como descripción: al anular, el
+        // foco vuelve aquí y el lector lo dice aunque se salte la región.
+        aria-describedby={status ? STATUS_ID : undefined}
         onChange={(e) => {
           if (!saving) void handleWeeklyEmail(e.target.checked)
         }}
@@ -127,13 +137,14 @@ function WeeklyEmail({
           </Link>
         </p>
       ) : null}
-      <p role="status" data-sala-settings-notice="weekly-email" className="sala-type-small text-sala-ink-secondary">
+      <p id={STATUS_ID} role="status" data-sala-settings-notice="weekly-email" className="sala-type-small text-sala-ink-secondary">
         {status}
       </p>
       {pending ? (
         <div className="flex flex-wrap gap-3" data-sala-weekly-pending="">
           <SalaButton
             variant="secondary"
+            className={BUSY}
             aria-disabled={saving || undefined}
             onClick={() => {
               if (!saving) void handleWeeklyEmail(true)
@@ -143,6 +154,7 @@ function WeeklyEmail({
           </SalaButton>
           <SalaButton
             variant="quiet"
+            className={BUSY}
             aria-disabled={saving || undefined}
             onClick={() => {
               if (!saving) void handleWeeklyEmail(false)

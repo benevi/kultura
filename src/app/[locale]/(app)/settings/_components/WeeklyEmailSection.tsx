@@ -21,6 +21,27 @@ export function WeeklyEmailSection({ isDemo, weeklyEmail, weeklyState, handleWee
   // Av0c: con la confirmación pedida, reenviar el correo o anular la solicitud.
   const pending = weeklyEmail.pending === true && !weeklyEmail.weekly && !isDemo
 
+  const status =
+    weeklyState === 'on'
+      ? t('weeklyEmailOn')
+      : weeklyState === 'off'
+        ? t('weeklyEmailOff')
+        : weeklyState === 'cancelled'
+          ? t('weeklyEmailCancelled')
+        : weeklyState === 'resent'
+          ? t('weeklyEmailResent')
+        : weeklyState === 'saving' && pending
+          ? t('saving')
+        : weeklyState === 'pending'
+          ? t('weeklyEmailPending')
+          : weeklyState === 'cooldown'
+            ? t('weeklyEmailCooldown')
+            : weeklyState === 'dailyLimit'
+              ? t('weeklyEmailDailyLimit')
+              : weeklyState === 'busy'
+                ? t('weeklyEmailBusy')
+                : ''
+
   // Al anular, los botones desaparecen: el foco vuelve al interruptor.
   useEffect(() => {
     if (weeklyState === 'cancelled') document.getElementById('weekly-email-switch')?.focus()
@@ -47,7 +68,9 @@ export function WeeklyEmailSection({ isDemo, weeklyEmail, weeklyState, handleWee
             type="checkbox"
             role="switch"
             checked={weeklyEmail.weekly}
-            aria-describedby="weekly-email-consent"
+            // El estado (enviado, anulado…) también como descripción: al anular, el
+            // foco vuelve aquí y el lector lo dice aunque se salte la región.
+            aria-describedby={status ? 'weekly-email-consent weekly-email-status' : 'weekly-email-consent'}
             disabled={isDemo}
             // Mientras se guarda, aria-disabled (no disabled): el foco no se pierde (A13).
             aria-disabled={saving || undefined}
@@ -66,28 +89,15 @@ export function WeeklyEmailSection({ isDemo, weeklyEmail, weeklyState, handleWee
             </Link>
           </p>
         ) : null}
-        <p role="status" className="min-h-5 text-meta text-text-tertiary">
-          {weeklyState === 'on'
-            ? t('weeklyEmailOn')
-            : weeklyState === 'off'
-              ? t('weeklyEmailOff')
-              : weeklyState === 'cancelled'
-                ? t('weeklyEmailCancelled')
-              : weeklyState === 'pending'
-                ? t('weeklyEmailPending')
-                : weeklyState === 'cooldown'
-                  ? t('weeklyEmailCooldown')
-                  : weeklyState === 'dailyLimit'
-                    ? t('weeklyEmailDailyLimit')
-                    : weeklyState === 'busy'
-                      ? t('weeklyEmailBusy')
-                      : ''}
+        <p id="weekly-email-status" role="status" className="min-h-5 text-meta text-text-tertiary">
+          {status}
         </p>
         {pending && (
           <div className="flex flex-wrap gap-2" data-weekly-pending="">
             <KButton
               variant="secondary"
               size="sm"
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
               aria-disabled={saving || undefined}
               onClick={() => {
                 if (!saving) void handleWeeklyEmail(true)
@@ -98,6 +108,7 @@ export function WeeklyEmailSection({ isDemo, weeklyEmail, weeklyState, handleWee
             <KButton
               variant="secondary"
               size="sm"
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
               aria-disabled={saving || undefined}
               onClick={() => {
                 if (!saving) void handleWeeklyEmail(false)

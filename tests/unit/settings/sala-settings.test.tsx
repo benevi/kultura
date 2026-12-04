@@ -436,7 +436,8 @@ describe('Ajustes en «Sala» (A3): Avisos', () => {
     fireEvent.click(resend)
     await waitFor(() => expect(putBodies()).toHaveLength(1))
     expect(putBodies()[0]).toMatchObject({ weekly: true })
-    await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailPending'))
+    // Un texto nuevo: si no, reenviar no daba ninguna señal.
+    await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailResent'))
     fireEvent.click(resend)
     await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailCooldown'))
     expect(screen.getByRole('button', { name: 'weeklyEmailCancel' })).toBeInTheDocument()
@@ -449,7 +450,10 @@ describe('Ajustes en «Sala» (A3): Avisos', () => {
     await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailCancelled'))
     expect(putBodies()[0]).toMatchObject({ weekly: false })
     expect(screen.queryByRole('button', { name: 'weeklyEmailCancel' })).toBeNull()
-    expect(screen.getByRole('switch', { name: 'weeklyEmail' })).toHaveFocus()
+    const sw = screen.getByRole('switch', { name: 'weeklyEmail' })
+    expect(sw).toHaveFocus()
+    // El estado va también en la descripción del interruptor (el foco llega ahí).
+    expect(sw).toHaveAccessibleDescription(expect.stringContaining('weeklyEmailCancelled'))
     expect(screen.getByText('weeklyEmailHowTo')).toBeInTheDocument()
   })
 

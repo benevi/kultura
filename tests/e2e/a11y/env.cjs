@@ -53,8 +53,8 @@ const A11Y_ENV = {
   SALA_CHAT: process.env.SALA_CHAT || "prueba",
   // Fase 8.5 Cal1: el Calendario en «Sala», igual: con la cookie en `sala-calendario.spec.ts`.
   SALA_CALENDARIO: process.env.SALA_CALENDARIO || "prueba",
-  // Fase 8.5 Av0c: el correo semanal, solo para `cal_correo` (la única con la
-  // dirección confirmada). Claves falsas: no se envía nada (`fetch` sin red y
+  // Fase 8.5 Av0c: el correo semanal, solo para `cal_correo` (la única en
+  // `WEEKLY_EMAIL_ONLY`). Claves falsas: no se envía nada (`fetch` sin red y
   // los specs contestan `/api/email/preferences`).
   WEEKLY_EMAIL: "1",
   WEEKLY_EMAIL_ONLY: "cal_correo@example.com",

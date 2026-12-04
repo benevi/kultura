@@ -145,7 +145,7 @@ describe('Ajustes › correo semanal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'weeklyEmailResend' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).weekly).toBe(true)
-    await screen.findByText('weeklyEmailPending')
+    await screen.findByText('weeklyEmailResent')
     fireEvent.click(screen.getByRole('button', { name: 'weeklyEmailCancel' }))
     expect(await screen.findByText('weeklyEmailCancelled')).toBeInTheDocument()
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).weekly).toBe(false)
