@@ -54,6 +54,16 @@ async function signInAs(context: BrowserContext, baseURL: string, id: string, sa
   }
 }
 
+/**
+ * Abre Avisos y espera a que haya un solo `main` de «Sala»: con el streaming
+ * de Next (y el `refresh` de la campana), la versión nueva llega un momento
+ * en un `div hidden` junto a la visible.
+ */
+async function openAvisos(page: Page) {
+  await open(page, "/es/notifications");
+  await expect(page.locator(MAIN)).toHaveCount(1);
+}
+
 /** Cada lista de `main` se llama como el `h2` de su grupo. */
 async function listsNamedByHeadings(page: Page) {
   const headings = await page.locator(`${MAIN} h2`).allTextContents();
@@ -96,7 +106,7 @@ test("«Nuevos (N)» arriba y un grupo por día, con h2 y listas con nombre", as
       created_at: threeDaysAgo.toISOString(),
     },
   });
-  await open(page, "/es/notifications");
+  await openAvisos(page);
   await expect(page.locator(MAIN)).toBeVisible();
 
   await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
@@ -112,15 +122,32 @@ test("«Nuevos (N)» arriba y un grupo por día, con h2 y listas con nombre", as
   await expectNoBlockingViolations(page, "avisos sala", "main");
   await page.emulateMedia({ colorScheme: "dark" });
   await expectNoBlockingViolations(page, "avisos sala oscuro", "main");
+});
 
+test("a 320 px, sin desplazamiento lateral", async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, USER_ID);
+  await mock("/__test/insert", {
+    table: "notifications",
+    row: {
+      id: "00000000-0000-4000-8000-0000000000e3",
+      user_id: USER_ID,
+      type: "recommendation",
+      payload: { fromUserId: FRIEND_ID, fromUsername: "lucia_lee", mediaId: "movie_603", mediaTitle: "Matrix", message: "Tienes que verla" },
+      read_at: null,
+      created_at: new Date().toISOString(),
+    },
+  });
+  // Como en el resto de specs: la página se abre ya a 320 (no se redimensiona una cargada a 1440).
   await page.setViewportSize({ width: 320, height: 720 });
+  await openAvisos(page);
+  await expect(page.locator(`${MAIN} ul[role="list"]`).first()).toBeVisible();
   await expectNoHorizontalScroll(page, 320);
 });
 
 test("si no se pueden cargar: SalaBlockState con h2 y «Reintentar» que recarga Avisos", async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, USER_ID);
   await mock("/__test/fail", { table: "notifications" });
-  await open(page, "/es/notifications");
+  await openAvisos(page);
 
   const block = page.locator(`${MAIN} [data-sala-block-state="error"]`);
   await expect(block.getByRole("heading", { level: 2, name: t.loadError })).toBeVisible();
@@ -136,7 +163,7 @@ test("si no se pueden cargar: SalaBlockState con h2 y «Reintentar» que recarga
 
 test("sin avisos: SalaBlockState con h2 y enlace a Amigos", async ({ page, context, baseURL }) => {
   await signInAs(context, baseURL!, CAL_USERS.eventos.id);
-  await open(page, "/es/notifications");
+  await openAvisos(page);
 
   const block = page.locator(`${MAIN} [data-sala-block-state="neutral"]`);
   await expect(block.getByRole("heading", { level: 2, name: t.noNotifications })).toBeVisible();
