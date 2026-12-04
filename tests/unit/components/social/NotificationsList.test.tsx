@@ -299,3 +299,35 @@ describe('NotificationsList — invite_accepted (saneamiento 3.4)', () => {
     expect(screen.getByText(/joinedWithInvite/)).toBeInTheDocument()
   })
 })
+
+describe('NotificationsList — a 320 px y fechas (Av0d)', () => {
+  const recommendation: AppNotification = {
+    id: 'r1',
+    type: 'recommendation',
+    payload: {
+      fromUserId: 'u2',
+      fromUsername: 'ada',
+      mediaId: 'movie_603',
+      mediaTitle: 'Matrix',
+      message: 'Un mensaje largo que antes se cortaba con puntos suspensivos a 320 px',
+    },
+    readAt: null,
+    createdAt: '2026-06-04T10:00:00Z',
+  }
+
+  it('el mensaje de la recomendación sale entero (A10) y las frases parten palabras largas', () => {
+    render(<NotificationsList notifications={[recommendation]} />)
+    const msg = screen.getByText(/Un mensaje largo/)
+    expect(msg.className).not.toContain('truncate')
+    expect(msg.className).toContain('[overflow-wrap:anywhere]')
+    expect(screen.getByText('recommendedYou', { exact: false }).closest('p')!.className).toContain('[overflow-wrap:anywhere]')
+  })
+
+  it('la fecha va en <time> con la fecha exacta en dateTime', () => {
+    const { container } = render(<NotificationsList notifications={[recommendation]} />)
+    const time = container.querySelector('time')
+    expect(time).not.toBeNull()
+    expect(time).toHaveAttribute('dateTime', '2026-06-04T10:00:00Z')
+    expect(time!.textContent).not.toBe('')
+  })
+})

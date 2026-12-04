@@ -34,7 +34,9 @@ export function NotificationsBell({ unreadCount, skin }: { unreadCount: number; 
   return (
     <Link
       href="/notifications"
-      aria-label={t('notificationsLabel', { count })}
+      // A19: con más de 99 el globo dice «99+»; el nombre dice lo mismo
+      // («más de 99») para que el control por voz y el lector coincidan.
+      aria-label={count > 99 ? t('notificationsLabelMany') : t('notificationsLabel', { count })}
       aria-current={current ? 'page' : undefined}
       className={sala ? cn(SALA_HEADER_ICON_BOX, current && SALA_HEADER_ICON_CURRENT) : cn(HEADER_ICON_BOX, current && HEADER_ICON_CURRENT)}
     >

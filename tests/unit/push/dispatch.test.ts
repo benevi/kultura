@@ -274,7 +274,8 @@ describe('push · textos', () => {
     ]
     expect(bad).toEqual([])
     expect(es.push.settings.error).toMatch(/^No hemos podido .+ reintenta\.$/)
-    expect(en.push.settings.error).toMatch(/^We couldn't .+ try again\.$/)
+    // TXT-11 (Av0d): en inglés, «Retry», como el botón.
+    expect(en.push.settings.error).toMatch(/^We couldn't .+ retry\.$/)
   })
 
   it('cada tipo de notificación tiene su frase y hay un texto genérico para lo desconocido', () => {

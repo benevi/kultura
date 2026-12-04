@@ -15,12 +15,13 @@
     "profileTab": "Profile",
     "social": "Social",
     "socialLabel": "{count, plural, =0 {Social: messages, friends and groups} one {Social: messages, friends and groups. # unread message} other {Social: messages, friends and groups. # unread messages}}",
-    "notificationsLabel": "{count, plural, =0 {Notifications} one {Notifications. # unread} other {Notifications. # unread}}",
+    "notificationsLabel": "{count, plural, =0 {Notifications} other {Notifications: # unread}}",
     "accountMenu": "Account menu for {username}",
     "accountNav": "Account",
     "language": "Language",
     "footerNav": "Information",
-    "dismiss": "Dismiss notice"
+    "dismiss": "Dismiss notice",
+    "notificationsLabelMany": "Notifications: more than 99 unread"
   },
   "auth": {
     "signIn": "Sign in",
@@ -871,8 +872,8 @@
   },
   "notifications": {
     "title": "Notifications",
-    "noNotifications": "No notifications",
-    "noNotificationsHint": "Recommendations, friend requests and invitations will appear here",
+    "noNotifications": "You have no notifications",
+    "noNotificationsHint": "Here you'll see what your friends recommend and your invitations to lists and groups.",
     "recommendedYou": "recommended",
     "invitedYou": "invited you to the list",
     "groupInvite": "invited you to the group",
@@ -886,10 +887,11 @@
     "inviteRejectedNamed": "You rejected the invitation to {group}.",
     "inviteResolved": "This invitation was already answered.",
     "inviteGone": "This invitation no longer exists.",
-    "loadError": "We couldn't load notifications. Try again.",
+    "loadError": "We couldn't load your notifications.",
     "unread": "Unread",
     "acceptInvite": "Accept the invitation to {group}",
-    "rejectInvite": "Reject the invitation to {group}"
+    "rejectInvite": "Reject the invitation to {group}",
+    "retry": "Retry"
   },
   "recommendations": {
     "recommend": "Recommend",
@@ -1372,7 +1374,7 @@
     "weeklyEmailSince": "Turned on on {date}.",
     "weeklyEmailOn": "Weekly digest on: it'll arrive on Monday.",
     "weeklyEmailOff": "Weekly digest off.",
-    "weeklyEmailError": "We couldn't save that. Try again.",
+    "weeklyEmailError": "We couldn't save that. Retry.",
     "weeklyEmailStale": "The wording of this notice has changed. Reload the page to read the new one before turning it on.",
     "weeklyEmailDemo": "The demo account doesn't get emails.",
     "weeklyEmailCalendar": "Open the calendar",
@@ -1382,11 +1384,11 @@
     "weeklyEmailCancel": "Cancel weekly email request",
     "weeklyEmailCancelled": "Request canceled. You won't get anything.",
     "weeklyEmailResent": "We've sent it again. Click the link in the latest email (it expires in 7 days).",
-    "weeklyEmailCooldown": "We just sent it. Check your inbox (and spam) or try again in a few minutes.",
+    "weeklyEmailCooldown": "We just sent it. Check your inbox (and spam) or retry in a few minutes.",
     "weeklyEmailUnconfirmed": "You need to confirm your email address first.",
-    "weeklyEmailSendFailed": "We couldn't send the confirmation email. Try again later.",
-    "weeklyEmailDailyLimit": "We've already sent you 3 confirmation emails today. Look for the latest one in your inbox (and spam) or try again tomorrow.",
-    "weeklyEmailBusy": "We can't send more confirmation emails right now. Try again in a few hours.",
+    "weeklyEmailSendFailed": "We couldn't send the confirmation email. Retry later.",
+    "weeklyEmailDailyLimit": "We've already sent you 3 confirmation emails today. Look for the latest one in your inbox (and spam) or retry tomorrow.",
+    "weeklyEmailBusy": "We can't send more confirmation emails right now. Retry in a few hours.",
     "sala": {
       "sections": {
         "account": "Account",
@@ -1546,7 +1548,7 @@
       "invalidTitle": "This link is invalid or has expired",
       "invalidBody": "Unsubscribe links last 90 days. You can also unsubscribe from Settings, signed in.",
       "errorTitle": "We couldn't unsubscribe you",
-      "errorBody": "Something failed on our side. Try again in a few minutes or unsubscribe from Settings.",
+      "errorBody": "Something failed on our side. Retry in a few minutes or unsubscribe from Settings.",
       "retry": "Retry",
       "settings": "Go to Settings",
       "home": "Back to KULTURA"
@@ -1572,7 +1574,7 @@
       "staleTitle": "The wording of this notice has changed",
       "staleBody": "Turn it on again in Settings to read the new wording before confirming.",
       "errorTitle": "We couldn't confirm it",
-      "errorBody": "Something failed on our side. Try again in a few minutes.",
+      "errorBody": "Something failed on our side. Retry in a few minutes.",
       "retry": "Retry",
       "settings": "Go to Settings",
       "calendar": "Open my calendar"
@@ -2516,11 +2518,11 @@
       "allOff": "Off on all your devices.",
       "saving": "Saving…",
       "denied": "You've blocked KULTURA notifications in this browser. Allow them in the site settings and come back here.",
-      "dismissed": "You didn't give permission. You can try again whenever you like.",
+      "dismissed": "You didn't give permission. Tap the switch again whenever you like.",
       "unsupported": "This browser doesn't support push notifications.",
       "iosInstall": "On iPhone and iPad, first add KULTURA to your Home Screen (Share → “Add to Home Screen”) and turn them on from the installed app.",
       "demo": "The demo account can't turn on notifications.",
-      "error": "We couldn't change your notifications. Check your connection and try again.",
+      "error": "We couldn't change your notifications. Check your connection and retry.",
       "otherDevices": "{count, plural, one {Also on for # other device.} other {Also on for # other devices.}}",
       "disableAll": "Turn off everywhere"
     },
@@ -2551,7 +2553,7 @@
       "close": "Close",
       "done": "Done: we’ll notify you on this device. You can change it in Settings.",
       "denied": "You’ve blocked KULTURA notifications. Allow them in your site settings if you change your mind.",
-      "error": "We couldn’t turn on notifications. Try again from Settings."
+      "error": "We couldn’t turn on notifications. Retry from Settings › Notifications."
     }
   }
 }

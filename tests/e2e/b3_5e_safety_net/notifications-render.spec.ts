@@ -27,7 +27,7 @@ test.describe('Notifications — render de items [B3.5e]', () => {
 
     // Verificar que la página cargó (el título está presente)
     await expect(
-      page.getByRole('heading', { name: /notificaciones/i })
+      page.getByRole('heading', { name: /^avisos$/i })
     ).toBeVisible({ timeout: 8_000 })
 
     // ASERCIÓN: debe existir al menos un item de notificación renderizado.
@@ -38,7 +38,7 @@ test.describe('Notifications — render de items [B3.5e]', () => {
     // (el "roto" es que nunca llegan). Ajustar creando una notificación manualmente
     // en Supabase para el usuario de prueba antes de ejecutar los tests.
     const notifItems = page.locator('div.divide-y > div')
-    const emptyState = page.locator('text=/no tienes notificaciones/i')
+    const emptyState = page.locator('text=/no tienes avisos/i')
 
     // El test falla si aparece el estado vacío cuando el usuario SÍ tiene notificaciones.
     // Verificar que hay items (bg-surface border rounded-xl con divide-y).

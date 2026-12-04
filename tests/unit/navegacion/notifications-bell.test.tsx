@@ -5,12 +5,14 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
-    key === 'notificationsLabel'
-      ? (values?.count ? `Notificaciones, ${values.count} sin leer` : 'Notificaciones')
-      : key,
-}))
+// Los textos de verdad (Av0d): el nombre es lo que oye el lector y lo que
+// dice quien usa control por voz.
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await vi.importActual<typeof import('next-intl')>('next-intl')
+  const messages = (await import('../../../messages/es.json')).default
+  const t = createTranslator({ locale: 'es', messages, namespace: 'nav' })
+  return { useTranslations: () => t }
+})
 
 const mockPathname = vi.hoisted(() => ({ value: '/home' }))
 vi.mock('@/i18n/navigation', () => ({
@@ -29,19 +31,25 @@ describe('NotificationsBell', () => {
 
   it('sin no leídas: sin contador y nombre simple', () => {
     render(<NotificationsBell unreadCount={0} />)
-    expect(screen.getByRole('link', { name: 'Notificaciones' })).toHaveAttribute('href', '/notifications')
+    expect(screen.getByRole('link', { name: 'Avisos' })).toHaveAttribute('href', '/notifications')
     expect(screen.queryByText(/^\d+$/)).toBeNull()
   })
 
   it('el contador va en el nombre accesible; el número pintado es decorativo', () => {
     render(<NotificationsBell unreadCount={3} />)
-    expect(screen.getByRole('link', { name: 'Notificaciones, 3 sin leer' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Avisos: 3 sin leer' })).toBeInTheDocument()
     expect(screen.getByText('3')).toHaveAttribute('aria-hidden')
   })
 
-  it('más de 99 → 99+', () => {
+  it('más de 99 → 99+, y el nombre dice lo mismo (A19)', () => {
     render(<NotificationsBell unreadCount={100} />)
     expect(screen.getByText('99+')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Avisos: más de 99 sin leer' })).toBeInTheDocument()
+  })
+
+  it('con 1 sin leer', () => {
+    render(<NotificationsBell unreadCount={1} />)
+    expect(screen.getByRole('link', { name: 'Avisos: 1 sin leer' })).toBeInTheDocument()
   })
 
   it('caja de 44×44 con radio 16', () => {
@@ -70,7 +78,7 @@ describe('NotificationsBell', () => {
   it('en /notifications no cuenta: ni número ni «sin leer» en el nombre', () => {
     mockPathname.value = '/notifications'
     render(<NotificationsBell unreadCount={3} />)
-    expect(screen.getByRole('link', { name: 'Notificaciones' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Avisos' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByText('3')).toBeNull()
   })
 
@@ -79,6 +87,6 @@ describe('NotificationsBell', () => {
     const { rerender } = render(<NotificationsBell unreadCount={3} />)
     mockPathname.value = '/home'
     rerender(<NotificationsBell unreadCount={3} />)
-    expect(screen.getByRole('link', { name: 'Notificaciones, 3 sin leer' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Avisos: 3 sin leer' })).toBeInTheDocument()
   })
 })

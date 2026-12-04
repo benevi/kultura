@@ -74,13 +74,17 @@ export const MENU_ROW = [
   'focus-visible:outline-offset-[-2px]',
 ].join(' ')
 
-/** Contador de la cabecera. Decorativo: el número va en el nombre del botón. */
+/**
+ * Contador de la cabecera. Decorativo: el número va en el nombre del botón.
+ * A 14 px (A19): a 12 px no se leía bien; la caja crece a 20 px. «99+» se
+ * queda en 12 px para no tapar la campana.
+ */
 export function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null
   return (
     <span
       aria-hidden
-      className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-accent-pink text-on-accent-pink text-xs font-bold leading-none flex items-center justify-center ring-2 ring-surface-default"
+      className={`absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-accent-pink text-on-accent-pink ${count > 99 ? 'text-xs' : 'text-sm'} font-bold leading-none flex items-center justify-center ring-2 ring-surface-default`}
     >
       {count > 99 ? '99+' : count}
     </span>
@@ -103,13 +107,13 @@ export const SALA_HEADER_ICON_BOX = [
 export const SALA_HEADER_ICON_CURRENT =
   'bg-sala-background after:absolute after:inset-x-2 after:bottom-0 after:h-1 after:bg-sala-ink'
 
-/** Contador de la cabecera en «Sala». Decorativo: el número va en el nombre del botón. */
+/** Contador de la cabecera en «Sala». Decorativo: el número va en el nombre del botón. A 14 px (A19); «99+», a 12. */
 export function SalaCountBadge({ count }: { count: number }) {
   if (count <= 0) return null
   return (
     <span
       aria-hidden
-      className="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 bg-sala-ink text-sala-background text-xs font-bold leading-none tabular-nums flex items-center justify-center outline outline-2 outline-sala-background"
+      className={`absolute top-0.5 right-0.5 min-w-5 h-5 px-1 bg-sala-ink text-sala-background ${count > 99 ? 'text-xs' : 'text-sm'} font-bold leading-none tabular-nums flex items-center justify-center outline outline-2 outline-sala-background`}
     >
       {count > 99 ? '99+' : count}
     </span>

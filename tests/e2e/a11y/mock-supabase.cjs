@@ -33,6 +33,15 @@ const { calendarLibraryFails } = require("./calendar-fixtures.cjs");
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT || 54329);
 
+/**
+ * Av0d: tablas cuya lectura falla (500) para ver los estados de error que se
+ * pintan en el servidor, donde `page.route` no llega. `POST /__test/fail`
+ * con `{"table":"notifications"}` la añade; `POST /__test/insert` con
+ * `{"table","row"}` añade una fila a una tabla de WRITABLE. `/__test/reset`
+ * deshace las dos cosas.
+ */
+const failing = new Set();
+
 // ── PostgREST mínimo ────────────────────────────────────────────────────────
 
 /** Divide por comas de primer nivel (fuera de paréntesis). */
@@ -443,6 +452,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/health") return send(res, 200, { ok: true });
   if (url.pathname === "/__test/reset" && req.method === "POST") {
     for (const t of WRITABLE) tables[t] = initial[t].map((r) => ({ ...r }));
+    failing.clear();
     return send(res, 204, null);
   }
   // El cuerpo solo lo usan los argumentos de las RPC (`has_block_with`); el
@@ -455,6 +465,21 @@ const server = http.createServer((req, res) => {
   req.on("end", () => {
     try {
       if (url.pathname.startsWith("/auth/v1/")) return auth(req, res, url, body);
+      if (url.pathname === "/__test/fail" && req.method === "POST") {
+        const { table } = JSON.parse(body);
+        if (typeof table !== "string") return send(res, 400, { message: "falta table" });
+        failing.add(table);
+        return send(res, 204, null);
+      }
+      if (url.pathname === "/__test/insert" && req.method === "POST") {
+        const { table, row } = JSON.parse(body);
+        if (!WRITABLE.includes(table) || !row) return send(res, 400, { message: "tabla no escribible o sin row" });
+        tables[table].push(row);
+        return send(res, 204, null);
+      }
+      if (req.method === "GET" && failing.has(url.pathname.slice("/rest/v1/".length))) {
+        return send(res, 500, { code: "XX000", message: "fallo simulado" });
+      }
       if (url.pathname.startsWith("/rest/v1/")) return rest(req, res, url, body);
       return send(res, 404, { msg: "not found" });
     } catch (err) {
