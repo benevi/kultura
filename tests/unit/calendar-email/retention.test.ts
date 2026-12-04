@@ -64,6 +64,8 @@ describe('purgeRetention', () => {
   it('13 semanas de email_sends, también al cambiar de año (semana ISO como texto)', () => {
     expect(emailSendsCutoffWeek(NOW)).toBe('2026-W38')
     expect(emailSendsCutoffWeek(new Date('2027-02-01T03:00:00Z'))).toBe('2026-W45')
+    // 2026 tiene semana 53: el corte puede caer en ella.
+    expect(emailSendsCutoffWeek(new Date('2027-03-31T10:00:00Z'))).toBe('2026-W53')
     // Comparar como texto funciona porque el formato lleva ceros.
     expect('2026-W09' < '2026-W38').toBe(true)
     expect('2025-W52' < '2026-W01').toBe(true)

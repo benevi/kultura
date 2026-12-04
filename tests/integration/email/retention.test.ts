@@ -2,7 +2,9 @@
  * Fase 8.5 Av0f · plazos de conservación del cron diario contra el proyecto
  * Supabase de TEST (se salta sin SUPABASE_TEST_*). Comprueba con el service
  * role de verdad (permisos, filtros de PostgREST y `count`) que se borra lo
- * viejo y se queda lo reciente. Solo mira las filas de su usuario de prueba.
+ * viejo y se queda lo reciente. OJO: `purgeRetention` borra en TODA la base de
+ * test lo que cumple el plazo; las comprobaciones miran solo su usuario.
+ * Ningún otro test de integración crea filas viejas de estas tablas.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminClient, configured, createUser, deleteCreatedUsers, type TestUser } from "../rls/helpers";
@@ -48,6 +50,12 @@ describe.skipIf(!configured)("Av0f retención (proyecto de test)", () => {
 
     const r = await purgeRetention(admin);
     expect(r.status).toBe("done");
+    // `count: 'exact'` llega de PostgREST: al menos las filas de este usuario.
+    expect(r.emailSends).toMatchObject({ status: "done" });
+    expect((r.emailSends as { deleted: number }).deleted).toBeGreaterThanOrEqual(1);
+    expect((r.optinRequests as { deleted: number }).deleted).toBeGreaterThanOrEqual(1);
+    expect((r.readNotifications as { deleted: number }).deleted).toBeGreaterThanOrEqual(1);
+    expect((r.oldNotifications as { deleted: number }).deleted).toBeGreaterThanOrEqual(1);
 
     const sends = await admin.from("email_sends").select("period").eq("user_id", user.id);
     expect(sends.data?.map((x) => x.period)).toEqual([recentWeek]);

@@ -87,15 +87,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return { status: 'error' as const }
   })
 
+  // 6. Plazos de conservación (después del correo y antes de TMDB: son unos
+  // pocos DELETE y así no se quedan sin tiempo los lunes; nunca lanza).
+  const retention = await purgeRetention(admin)
+
   // 5. Datos de TMDB de más de 6 meses (después del correo: es lo que puede esperar a mañana).
   const tmdb = await refreshTmdbData({ admin }).catch((e: unknown) => {
     log.error(`datos de TMDB: ${e instanceof Error ? e.message : String(e)}`)
     return { status: 'error' as const }
   })
-
-  // 6. Plazos de conservación (después del correo: así el de esta semana no
-  // compite con el borrado; nunca lanza).
-  const retention = await purgeRetention(admin)
 
   const ok =
     health.ok === true &&
