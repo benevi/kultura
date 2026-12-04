@@ -62,6 +62,8 @@ function session(id = USER_ID) {
       app_metadata: { provider: "email", providers: ["email"] },
       user_metadata: { username: p.username },
       created_at: p.created_at,
+      // Av0c: el correo semanal solo se ofrece con la dirección confirmada.
+      ...(id === CAL_USERS.correo.id ? { email_confirmed_at: p.created_at } : {}),
     },
   };
 }

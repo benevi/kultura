@@ -135,6 +135,24 @@ describe('Ajustes › correo semanal', () => {
     expect(screen.getByRole('switch')).not.toBeChecked()
   })
 
+  // Av0c: pendiente → «Reenviar» y «Anular» (también en los Ajustes de hoy).
+  it('pendiente: «Reenviar» pide otra vez la confirmación y «Anular» la anula con el foco en el interruptor', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { weekly: false, pending: true } }), { status: 202 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { weekly: false, pending: false, consentedAt: null } }), { status: 200 }))
+    render(<SettingsForm {...PROPS} initialWeeklyEmail={{ weekly: false, consentedAt: null, pending: true }} />)
+    expect(screen.queryByText('weeklyEmailHowTo')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'weeklyEmailResend' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).weekly).toBe(true)
+    await screen.findByText('weeklyEmailPending')
+    fireEvent.click(screen.getByRole('button', { name: 'weeklyEmailCancel' }))
+    expect(await screen.findByText('weeklyEmailCancelled')).toBeInTheDocument()
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).weekly).toBe(false)
+    expect(screen.queryByRole('button', { name: 'weeklyEmailResend' })).toBeNull()
+    expect(screen.getByRole('switch')).toHaveFocus()
+  })
+
   it('desactivar', async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ data: { weekly: false, pending: false, consentedAt: '2026-12-01T00:00:00Z' } }), { status: 200 })
