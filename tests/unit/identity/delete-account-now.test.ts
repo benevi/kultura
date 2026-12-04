@@ -29,6 +29,10 @@ function fakeAdmin() {
           op = 'delete'
           return q
         },
+        in: (col: string, vals: string[]) => {
+          filters.push(`${col}=(${vals.join(',')})`)
+          return q
+        },
         eq: (col: string, val: string) => {
           filters.push(`${col}=${val}`)
           return q
@@ -65,7 +69,7 @@ describe('deleteAccountNow', () => {
     expect(res).toEqual({ ok: true, transferred: { groups: 1, lists: 0 } })
     expect(log).toEqual([
       'rpc:transfer_owned_content',
-      `delete:notifications:payload->>fromUserId=${ME}`,
+      `delete:notifications:type=(recommendation,list_invite,group_invite)&payload->>fromUserId=${ME}`,
       `delete:notifications:type=invite_accepted&payload->>userId=${ME}`,
       `deleteUser:${ME}`,
     ])

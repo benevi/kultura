@@ -125,7 +125,11 @@ export async function readDeletionPreview(admin: SupabaseClient, userId: string)
  * unió con tu invitación» guarda `userId`.
  */
 async function deleteAuthoredNotifications(admin: SupabaseClient, userId: string): Promise<string | null> {
-  const sent = await admin.from('notifications').delete().eq('payload->>fromUserId', userId)
+  const sent = await admin
+    .from('notifications')
+    .delete()
+    .in('type', ['recommendation', 'list_invite', 'group_invite'])
+    .eq('payload->>fromUserId', userId)
   if (sent.error) return sent.error.message
   const joined = await admin
     .from('notifications')

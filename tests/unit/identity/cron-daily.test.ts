@@ -24,7 +24,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       // Av0b: antes de borrar, sus avisos en bandejas ajenas (tests propios
       // en delete-account-now.test.ts).
       if (table === 'notifications') {
-        const n = { delete: () => n, eq: () => n, then: (ok: (v: unknown) => unknown) => ok({ error: null }) }
+        const n = { delete: () => n, in: () => n, eq: () => n, then: (ok: (v: unknown) => unknown) => ok({ error: null }) }
         return n
       }
       const c = h.query
