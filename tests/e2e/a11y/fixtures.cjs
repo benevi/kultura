@@ -649,6 +649,25 @@ const tables = {
   tables.media.push(...cal.media);
 }
 
+// Fase 8.5 Av0c: `cal_correo` pidió el correo semanal hace una hora y aún no
+// ha pulsado el enlace (caduca a los 7 días: la hora es la de verdad).
+{
+  const { CAL_USERS } = require("./calendar-fixtures.cjs");
+  const requested = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  tables.email_preferences = [
+    {
+      user_id: CAL_USERS.correo.id,
+      weekly_digest: false,
+      consent_version: null,
+      consented_at: null,
+      unsubscribed_at: null,
+      optin_requested_at: requested,
+      confirmed_email_hash: null,
+      updated_at: requested,
+    },
+  ];
+}
+
 module.exports = {
   USER_ID,
   FRIEND_ID,

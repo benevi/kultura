@@ -409,6 +409,68 @@ describe('Ajustes en «Sala» (A3): Avisos', () => {
     expect(sw).not.toBeChecked()
   })
 
+  // Av0c: con la confirmación pedida no se podía anular (el interruptor ya
+  // estaba apagado) aunque el Calendario dice «Reenviar o anular en Ajustes».
+  const PENDING = { weekly: false, consentedAt: null, pending: true }
+  const putBodies = () =>
+    (global.fetch as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => url === '/api/email/preferences')
+      .map(([, init]) => JSON.parse(init.body as string))
+
+  it('correo semanal pendiente: lo dice, con «Reenviar» y «Anular» y sin el «te enviaremos»', () => {
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={PENDING} />)
+    expect(notice('weekly-email')).toHaveTextContent('weeklyEmailPending')
+    expect(screen.getByRole('button', { name: 'weeklyEmailResend' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'weeklyEmailCancel' })).toBeInTheDocument()
+    expect(screen.queryByText('weeklyEmailHowTo')).toBeNull()
+    expect(screen.getByRole('switch', { name: 'weeklyEmail' })).not.toBeChecked()
+  })
+
+  it('«Reenviar correo» vuelve a pedir la confirmación; el tope se dice sin quitar los botones', async () => {
+    replies = [
+      { status: 202, body: { data: { weekly: false, pending: true } } },
+      { status: 429, body: { error: { code: 'rate_limited', message: 'cooldown' } } },
+    ]
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={PENDING} />)
+    const resend = screen.getByRole('button', { name: 'weeklyEmailResend' })
+    fireEvent.click(resend)
+    await waitFor(() => expect(putBodies()).toHaveLength(1))
+    expect(putBodies()[0]).toMatchObject({ weekly: true })
+    // Un texto nuevo: si no, reenviar no daba ninguna señal.
+    await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailResent'))
+    fireEvent.click(resend)
+    await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailCooldown'))
+    expect(screen.getByRole('button', { name: 'weeklyEmailCancel' })).toBeInTheDocument()
+  })
+
+  it('«Anular» manda la baja, lo dice, quita los botones y deja el foco en el interruptor', async () => {
+    replies = [{ status: 200, body: { data: { weekly: false, pending: false, consentedAt: null } } }]
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={PENDING} />)
+    fireEvent.click(screen.getByRole('button', { name: 'weeklyEmailCancel' }))
+    await waitFor(() => expect(notice('weekly-email')).toHaveTextContent('weeklyEmailCancelled'))
+    expect(putBodies()[0]).toMatchObject({ weekly: false })
+    expect(screen.queryByRole('button', { name: 'weeklyEmailCancel' })).toBeNull()
+    const sw = screen.getByRole('switch', { name: 'weeklyEmail' })
+    expect(sw).toHaveFocus()
+    // El estado va también en la descripción del interruptor (el foco llega ahí).
+    expect(sw).toHaveAccessibleDescription(expect.stringContaining('weeklyEmailCancelled'))
+    expect(screen.getByText('weeklyEmailHowTo')).toBeInTheDocument()
+  })
+
+  it('mientras se guarda, el interruptor va con aria-disabled (no disabled) y no manda otra vez', async () => {
+    let release: (r: Response) => void = () => {}
+    global.fetch = vi.fn().mockImplementation(() => new Promise<Response>((r) => (release = r)))
+    render(<SalaSettings {...PROPS} initialWeeklyEmail={{ weekly: false, consentedAt: null }} />)
+    const sw = screen.getByRole('switch', { name: 'weeklyEmail' })
+    fireEvent.click(sw)
+    await waitFor(() => expect(sw).toHaveAttribute('aria-disabled', 'true'))
+    expect(sw).not.toBeDisabled()
+    fireEvent.click(sw)
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    release(new Response(JSON.stringify({ data: { weekly: false, pending: true } }), { status: 202 }))
+    await waitFor(() => expect(sw).not.toHaveAttribute('aria-disabled'))
+  })
+
   it('demo: el interruptor se ve pero no se cambia', () => {
     render(<SalaSettings {...PROPS} isDemo initialWeeklyEmail={{ weekly: false, consentedAt: null }} />)
     expect(screen.getByRole('switch', { name: 'weeklyEmail' })).toBeDisabled()

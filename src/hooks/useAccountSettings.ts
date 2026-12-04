@@ -145,7 +145,20 @@ export function useAccountSettings({
   const push = usePushSettings(currentLocale, { disabled: isDemo })
   const [weeklyEmail, setWeeklyEmail] = useState(initialWeeklyEmail)
   const [weeklyState, setWeeklyState] = useState<
-    'idle' | 'saving' | 'on' | 'off' | 'pending' | 'cooldown' | 'dailyLimit' | 'busy' | 'unconfirmed' | 'sendFailed' | 'error' | 'stale'
+    | 'idle'
+    | 'saving'
+    | 'on'
+    | 'off'
+    | 'pending'
+    | 'resent'
+    | 'cancelled'
+    | 'cooldown'
+    | 'dailyLimit'
+    | 'busy'
+    | 'unconfirmed'
+    | 'sendFailed'
+    | 'error'
+    | 'stale'
   >(initialWeeklyEmail?.pending && !initialWeeklyEmail.weekly ? 'pending' : 'idle')
 
   // Cambio de email (R1 / art. 16 RGPD): formulario en línea.
@@ -278,11 +291,14 @@ export function useAccountSettings({
       })
       if (data.pending) {
         setWeeklyEmail({ ...previous, weekly: false, pending: true })
-        setWeeklyState('pending')
+        // Av0c: «Reenviar» con la confirmación ya pedida dice algo nuevo.
+        setWeeklyState(previous.pending ? 'resent' : 'pending')
         return
       }
       setWeeklyEmail({ weekly: data.weekly === true, consentedAt: data.consentedAt ?? null, pending: false })
-      setWeeklyState(data.weekly ? 'on' : 'off')
+      // Av0c: «Anular» con la confirmación pendiente no es una baja: el enlace
+      // enviado deja de valer y no llega nada.
+      setWeeklyState(data.weekly ? 'on' : previous.pending && !enabled ? 'cancelled' : 'off')
     } catch (err) {
       setWeeklyEmail(previous)
       setWeeklyState(weeklyErrorState(err))

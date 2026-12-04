@@ -18,6 +18,7 @@
 // - Anclas `#email` y `#push` como hoy (los correos enlazan a `#email`).
 // ============================================================
 
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { SalaButton } from '@/components/sala/SalaButton'
@@ -35,6 +36,10 @@ type Props = {
 }
 
 const SUB = 'sala-type-label'
+const SWITCH_ID = 'sala-weekly-email'
+const STATUS_ID = 'sala-weekly-email-status'
+/** `aria-disabled` no cambia el aspecto del botón: mientras guarda, como deshabilitado. */
+const BUSY = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 
 export function SalaNotificationsSection({ isDemo, weeklyEmail, weeklyState, handleWeeklyEmail, push }: Props) {
   return (
@@ -60,13 +65,28 @@ function WeeklyEmail({
 }) {
   const t = useTranslations('settings')
   const locale = useLocale()
+  const saving = weeklyState === 'saving'
+  // Av0c: con la confirmación pedida, el interruptor sigue apagado (no llega
+  // nada) y aquí se puede reenviar el correo o anular la solicitud.
+  const pending = weeklyEmail.pending === true && !weeklyEmail.weekly && !isDemo
+
+  // Al anular, los botones desaparecen: el foco vuelve al interruptor.
+  useEffect(() => {
+    if (weeklyState === 'cancelled') document.getElementById(SWITCH_ID)?.focus()
+  }, [weeklyState])
 
   const status =
     weeklyState === 'on'
       ? t('weeklyEmailOn')
       : weeklyState === 'off'
         ? t('weeklyEmailOff')
-        : weeklyState === 'pending'
+        : weeklyState === 'cancelled'
+          ? t('weeklyEmailCancelled')
+          : weeklyState === 'resent'
+            ? t('weeklyEmailResent')
+            : weeklyState === 'saving' && pending
+              ? t('saving')
+          : weeklyState === 'pending'
           ? t('weeklyEmailPending')
           : weeklyState === 'cooldown'
             ? t('weeklyEmailCooldown')
@@ -90,15 +110,22 @@ function WeeklyEmail({
     <div id="email" className="flex scroll-mt-24 flex-col gap-3" data-sala-weekly-email="">
       <h3 className={SUB}>{t('emailSection')}</h3>
       <SalaSwitch
-        id="sala-weekly-email"
+        id={SWITCH_ID}
         label={t('weeklyEmail')}
         hint={t('weeklyEmailConsent')}
         checked={weeklyEmail.weekly}
-        disabled={isDemo || weeklyState === 'saving'}
-        onChange={(e) => void handleWeeklyEmail(e.target.checked)}
+        disabled={isDemo}
+        // Mientras se guarda, aria-disabled (no disabled): el foco se queda en el interruptor (A13).
+        aria-disabled={saving || undefined}
+        // El estado (enviado, anulado…) también como descripción: al anular, el
+        // foco vuelve aquí y el lector lo dice aunque se salte la región.
+        aria-describedby={status ? STATUS_ID : undefined}
+        onChange={(e) => {
+          if (!saving) void handleWeeklyEmail(e.target.checked)
+        }}
         error={error}
       />
-      {!weeklyEmail.weekly && !isDemo ? (
+      {!weeklyEmail.weekly && !isDemo && !pending ? (
         <p className="sala-type-small text-sala-ink-secondary">{t('weeklyEmailHowTo')}</p>
       ) : null}
       {isDemo ? <p className="sala-type-small text-sala-ink-secondary">{t('weeklyEmailDemo')}</p> : null}
@@ -110,9 +137,33 @@ function WeeklyEmail({
           </Link>
         </p>
       ) : null}
-      <p role="status" data-sala-settings-notice="weekly-email" className="sala-type-small text-sala-ink-secondary">
+      <p id={STATUS_ID} role="status" data-sala-settings-notice="weekly-email" className="sala-type-small text-sala-ink-secondary">
         {status}
       </p>
+      {pending ? (
+        <div className="flex flex-wrap gap-3" data-sala-weekly-pending="">
+          <SalaButton
+            variant="secondary"
+            className={BUSY}
+            aria-disabled={saving || undefined}
+            onClick={() => {
+              if (!saving) void handleWeeklyEmail(true)
+            }}
+          >
+            {t('weeklyEmailResend')}
+          </SalaButton>
+          <SalaButton
+            variant="quiet"
+            className={BUSY}
+            aria-disabled={saving || undefined}
+            onClick={() => {
+              if (!saving) void handleWeeklyEmail(false)
+            }}
+          >
+            {t('weeklyEmailCancel')}
+          </SalaButton>
+        </div>
+      ) : null}
     </div>
   )
 }
