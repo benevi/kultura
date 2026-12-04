@@ -318,7 +318,7 @@ export const LIMITS = {
   search: { windowMs: 60_000, max: 60 },
   /** POST/DELETE /api/lists — 20 req/min por usuario */
   lists: { windowMs: 60_000, max: 20 },
-  /** PATCH /api/notifications — 30 req/min por usuario */
+  /** PATCH /api/email/preferences — 30 req/min por usuario */
   notifications: { windowMs: 60_000, max: 30 },
   /** POST /api/chat — crear conversación, 10/hora por usuario */
   chat_create: { windowMs: 60 * 60_000, max: 10 },

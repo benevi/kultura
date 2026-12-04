@@ -158,7 +158,16 @@ const TYPE_ACCENT: Record<string, { fg: string }> = {
   friend_request: { fg: 'text-accent-purple' },
 }
 
-function NotificationItem({ notif, groupInvites }: { notif: AppNotification; groupInvites?: GroupInviteState }) {
+function NotificationItem({
+  notif,
+  groupInvites,
+  unread,
+}: {
+  notif: AppNotification
+  groupInvites?: GroupInviteState
+  /** ¿Estaba sin leer al abrir Avisos? Lo decide la lista, no `readAt` (Av0a). */
+  unread: boolean
+}) {
   const t = useTranslations('notifications')
   const locale = useLocale()
   const p = notif.payload
@@ -259,7 +268,6 @@ function NotificationItem({ notif, groupInvites }: { notif: AppNotification; gro
     )
   }
 
-  const unread = !notif.readAt
 
   // Artboard: filas SUELTAS (gap 10, radio 18), fondo --surface si NO está
   // leída y transparente si lo está, punto pink de 8px a la derecha. Antes era
@@ -294,6 +302,21 @@ function NotificationItem({ notif, groupInvites }: { notif: AppNotification; gro
 
 export function NotificationsList({ notifications, groupInvites }: Props) {
   const t = useTranslations('notifications')
+  const router = useRouter()
+  // Av0a: lo que estaba sin leer al abrir. La página lo marca leído al
+  // cargar y el `refresh` de abajo trae `readAt` puesto: sin guardarlo, el
+  // punto de «sin leer» desaparecía al instante.
+  const [unreadAtOpen] = useState(() => new Set(notifications.filter((n) => !n.readAt).map((n) => n.id)))
+
+  // El layout no se vuelve a pintar al navegar: la campana seguía con el
+  // número de antes hasta recargar. Un `refresh` (solo si había algo sin
+  // leer) se lo pide al servidor, que ya lo tiene marcado. Una sola vez.
+  const refreshed = useRef(false)
+  useEffect(() => {
+    if (refreshed.current || unreadAtOpen.size === 0) return
+    refreshed.current = true
+    router.refresh()
+  }, [unreadAtOpen, router])
 
   if (notifications.length === 0) {
     return (
@@ -308,7 +331,7 @@ export function NotificationsList({ notifications, groupInvites }: Props) {
   return (
     <ul className="flex flex-col gap-2.5 max-w-[720px]">
       {notifications.map((n) => (
-        <NotificationItem key={n.id} notif={n} groupInvites={groupInvites} />
+        <NotificationItem key={n.id} notif={n} groupInvites={groupInvites} unread={unreadAtOpen.has(n.id) || !n.readAt} />
       ))}
     </ul>
   )
