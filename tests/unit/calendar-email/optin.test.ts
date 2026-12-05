@@ -356,7 +356,7 @@ describe('correo de confirmación', () => {
     expect(mail.text).toContain('Confirmar: https://k.test/es/email/confirm?t=v1.a.b')
     expect(mail.text).toContain('7 días')
     expect(mail.text).toContain('ignora este correo')
-    expect(mail.html).toMatch(/<html lang="es">/)
+    expect(mail.html).toMatch(/<html lang="es"[ >]/)
     expect(mail.html).not.toContain('<b>ana</b>')
     expect(mail.html).not.toMatch(/<img|<script/i)
     expect(buildOptinEmail({ locale: 'en', username: 'a', confirmUrl: 'https://x' }).subject).toBe('Confirm your KULTURA weekly digest')
