@@ -874,7 +874,7 @@
     "title": "Notifications",
     "noNotifications": "You have no notifications",
     "noNotificationsHint": "Here you'll see what your friends recommend and your invitations to lists and groups.",
-    "recommendedYou": "recommended",
+    "recommendedYou": "recommended you",
     "invitedYou": "invited you to the list",
     "groupInvite": "invited you to the group",
     "joinedWithInvite": "joined Kultura with your invite",
@@ -892,7 +892,16 @@
     "acceptInvite": "Accept the invitation to {group}",
     "rejectInvite": "Reject the invitation to {group}",
     "retry": "Try again",
-    "salaNew": "New ({count})"
+    "salaNew": "New ({count})",
+    "sala": {
+      "new": "New",
+      "someone": "Someone",
+      "answered": "Already answered.",
+      "openGroup": "Open {group}",
+      "accepting": "Accepting the invitation…",
+      "rejecting": "Rejecting the invitation…",
+      "quote": "“{message}”"
+    }
   },
   "recommendations": {
     "recommend": "Recommend",

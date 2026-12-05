@@ -60,11 +60,12 @@ describe('SalaNotificationsList', () => {
     // Los nuevos (sin leer al abrir) no se repiten en su día.
     const nuevos = within(screen.getByRole('list', { name: 'notifications.salaNew(2)' }))
     expect(nuevos.getAllByRole('listitem')).toHaveLength(2)
-    expect(nuevos.getByText('persona_n1')).toBeInTheDocument()
-    expect(nuevos.getByText('persona_n3')).toBeInTheDocument()
+    expect(nuevos.getByText('@persona_n1')).toBeInTheDocument()
+    expect(nuevos.getByText('@persona_n3')).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'chat.sala.today' })).getAllByRole('listitem')).toHaveLength(1)
-    // La fila de hoy, con su «Sin leer» oculto, sigue igual.
-    expect(nuevos.getAllByText('notifications.unread')).toHaveLength(2)
+    // Av2: «Nuevo» delante de lo que se lee en cada nueva, y en ninguna otra.
+    expect(nuevos.getAllByText('notifications.sala.new.')).toHaveLength(2)
+    expect(screen.getAllByText('notifications.sala.new.')).toHaveLength(2)
   })
 
   it('sin nada sin leer, sin «Nuevos»', () => {
@@ -78,5 +79,12 @@ describe('SalaNotificationsList', () => {
     expect(screen.getByText('notifications.noNotificationsHint')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'chat.sala.goToFriends' })).toHaveAttribute('href', '/friends')
     expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  it('un tipo que no se conoce no sale ni cuenta en «Nuevos» (A21)', () => {
+    const raro = { ...aviso('n9', '2026-12-14T11:00:00Z', null), type: 'friend_request' } as unknown as AppNotification
+    render(<SalaNotificationsList now={NOW} notifications={[raro, aviso('n1', '2026-12-14T10:00:00Z', null)]} />)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['notifications.salaNew(1)'])
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 })

@@ -9,16 +9,19 @@
 //   servidor: la lista se pinta allí y en el navegador, y con la zona o el
 //   reloj de cada uno un aviso cambiaría de grupo al hidratar.
 // - Vacío: `SalaBlockState` con `h2` y la salida a Amigos.
-// - Las filas son aún las de hoy (`NotificationItem`); Av2 las cambia.
+// - Las filas, `SalaNotificationRow` (Av2). Un tipo que no se conoce no sale
+//   ni cuenta en «Nuevos» (A21).
 // ============================================================
 
 import { useTranslations, useLocale } from 'next-intl'
 import type { AppNotification, GroupInviteState } from '@/lib/social/notifications'
-import { NotificationItem, useUnreadAtOpen } from '@/app/[locale]/(app)/notifications/NotificationsList'
+import { useUnreadAtOpen } from '@/app/[locale]/(app)/notifications/NotificationsList'
 import { SalaBlockState } from '@/components/sala/SalaBlockState'
 import { SalaLink } from '@/components/sala/SalaLink'
 import { groupItemsByDay } from '@/components/chat/sala/messages-by-day'
 import { CALENDAR_TIME_ZONE } from '@/lib/calendar/types'
+import { SalaNotificationRow } from './SalaNotificationRow'
+import { notificationPhrase } from './notification-phrase'
 
 interface Props {
   notifications: AppNotification[]
@@ -34,12 +37,16 @@ function SalaAvisosGroup({
   items,
   groupInvites,
   isUnread,
+  now,
+  dayInHeading,
 }: {
   id: string
   title: string
   items: AppNotification[]
   groupInvites?: GroupInviteState
   isUnread: (n: AppNotification) => boolean
+  now: string
+  dayInHeading: boolean
 }) {
   return (
     <div data-sala-notifications-group={id}>
@@ -48,7 +55,14 @@ function SalaAvisosGroup({
       </h2>
       <ul role="list" aria-labelledby={id} className="flex list-none flex-col gap-0.5">
         {items.map((n) => (
-          <NotificationItem key={n.id} notif={n} groupInvites={groupInvites} unread={isUnread(n)} />
+          <SalaNotificationRow
+            key={n.id}
+            notif={n}
+            groupInvites={groupInvites}
+            unread={isUnread(n)}
+            now={now}
+            dayInHeading={dayInHeading}
+          />
         ))}
       </ul>
     </div>
@@ -60,8 +74,9 @@ export function SalaNotificationsList({ notifications, groupInvites, now }: Prop
   const tChat = useTranslations('chat')
   const locale = useLocale()
   const isUnread = useUnreadAtOpen(notifications)
+  const shown = notifications.filter((n) => notificationPhrase(n, groupInvites) !== null)
 
-  if (notifications.length === 0) {
+  if (shown.length === 0) {
     return (
       <SalaBlockState
         title={t('noNotifications')}
@@ -75,9 +90,9 @@ export function SalaNotificationsList({ notifications, groupInvites, now }: Prop
     )
   }
 
-  const fresh = notifications.filter(isUnread)
+  const fresh = shown.filter(isUnread)
   const days = groupItemsByDay(
-    notifications.filter((n) => !isUnread(n)),
+    shown.filter((n) => !isUnread(n)),
     { locale, now: new Date(now), timeZone: CALENDAR_TIME_ZONE, dateOf: (n) => n.createdAt },
   )
   return (
@@ -89,6 +104,8 @@ export function SalaNotificationsList({ notifications, groupInvites, now }: Prop
           items={fresh}
           groupInvites={groupInvites}
           isUnread={isUnread}
+          now={now}
+          dayInHeading={false}
         />
       ) : null}
       {days.map((g) => (
@@ -99,6 +116,8 @@ export function SalaNotificationsList({ notifications, groupInvites, now }: Prop
           items={g.messages}
           groupInvites={groupInvites}
           isUnread={isUnread}
+          now={now}
+          dayInHeading
         />
       ))}
     </div>

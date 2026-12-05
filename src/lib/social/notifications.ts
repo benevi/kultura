@@ -10,12 +10,26 @@ import { blockedAmong } from '@/lib/social/block-check'
 
 const log = createLogger('social/notifications')
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Quien manda el aviso, tal como es hoy (fase 8.5 Av2, Q5): el avatar y el nombre al día. */
+export interface NotificationPerson {
+  username: string
+  avatarInitials: string
+  avatarColor: string | null
+  avatarIcon: string | null
+}
+
 export interface AppNotification {
   id: string
   type: 'recommendation' | 'list_invite' | 'group_invite' | 'invite_accepted'
   payload: Record<string, unknown>
   readAt: string | null
   createdAt: string
+  /** Av2 (Q5): el perfil de quien lo manda; `null` si no se encontró (cuenta borrada, error). */
+  person?: NotificationPerson | null
+  /** Av2 (Q5): la portada de la obra recomendada; `null` si no hay. */
+  poster?: string | null
 }
 
 function mapNotification(row: DbNotification): AppNotification {
@@ -28,7 +42,12 @@ function mapNotification(row: DbNotification): AppNotification {
   }
 }
 
-export async function getNotifications(userId: string): Promise<AppNotification[]> {
+/**
+ * Los últimos 50 avisos. `withPeople` (Avisos en «Sala», Av2): con el perfil
+ * de quien manda cada uno y la portada de las recomendaciones; la página de
+ * hoy no los usa y no los pide.
+ */
+export async function getNotifications(userId: string, { withPeople = false }: { withPeople?: boolean } = {}): Promise<AppNotification[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -48,11 +67,76 @@ export async function getNotifications(userId: string): Promise<AppNotification[
     .filter((n) => n.type === 'group_invite')
     .map((n) => n.payload.fromUserId)
     .filter((v): v is string => typeof v === 'string')
-  if (inviters.length === 0) return notifications
-  const blocked = await blockedAmong(supabase, userId, inviters)
-  return notifications.filter(
+  const blocked = inviters.length === 0 ? new Set<string>() : await blockedAmong(supabase, userId, inviters)
+  const visible = notifications.filter(
     (n) => !(n.type === 'group_invite' && typeof n.payload.fromUserId === 'string' && blocked.has(n.payload.fromUserId))
   )
+  return withPeople ? withPeopleAndPosters(supabase, visible) : visible
+}
+
+type Supabase = Awaited<ReturnType<typeof createClient>>
+
+/** Quién manda el aviso: `fromUserId`; en `invite_accepted`, quien entró (`userId`). */
+export function senderIdOf(n: AppNotification): string | null {
+  const id = n.type === 'invite_accepted' ? (n.payload.userId ?? n.payload.fromUserId) : n.payload.fromUserId
+  return typeof id === 'string' && UUID_RE.test(id) ? id : null
+}
+
+/** La obra de una recomendación (`movie_603`). */
+function mediaIdOf(n: AppNotification): string | null {
+  const id = n.payload.mediaId
+  return n.type === 'recommendation' && typeof id === 'string' && id.length <= 200 ? id : null
+}
+
+/**
+ * Fase 8.5 Av2 (Q5): el perfil de quien manda cada aviso (avatar y nombre de
+ * hoy, no el que tenía al mandarlo) y la portada de las recomendaciones. Dos
+ * consultas, en paralelo y solo si hace falta. Ante un error, los avisos
+ * salen sin ellos: la fila usa el nombre guardado y ninguna portada.
+ */
+async function withPeopleAndPosters(supabase: Supabase, notifications: AppNotification[]): Promise<AppNotification[]> {
+  const personIds = [...new Set(notifications.map(senderIdOf).filter((v): v is string => v !== null))]
+  const mediaIds = [...new Set(notifications.map(mediaIdOf).filter((v): v is string => v !== null))]
+  if (personIds.length === 0 && mediaIds.length === 0) return notifications
+
+  let people: { data: unknown[] | null; error: { code?: string } | null }
+  let media: { data: unknown[] | null; error: { code?: string } | null }
+  try {
+    ;[people, media] = await Promise.all([
+    personIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : supabase.from('users').select('id, username, avatar_initials, avatar_color, avatar_icon').in('id', personIds),
+    mediaIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : supabase.from('media').select('id, poster').in('id', mediaIds),
+    ])
+  } catch (err) {
+    // Un fallo de red no tumba la página: los avisos salen sin ellos.
+    log.error('notification senders/posters threw', { err })
+    return notifications
+  }
+  if (people.error) log.error('notification senders failed', { code: people.error.code })
+  if (media.error) log.error('notification posters failed', { code: media.error.code })
+
+  type PersonRow = { id: string; username: string; avatar_initials: string; avatar_color: string | null; avatar_icon: string | null }
+  const personById = new Map(
+    ((people.error ? [] : people.data ?? []) as PersonRow[]).map((r) => [
+      r.id,
+      { username: r.username, avatarInitials: r.avatar_initials, avatarColor: r.avatar_color, avatarIcon: r.avatar_icon },
+    ])
+  )
+  const posterById = new Map(
+    ((media.error ? [] : media.data ?? []) as { id: string; poster: string | null }[]).map((r) => [r.id, r.poster])
+  )
+  return notifications.map((n) => {
+    const personId = senderIdOf(n)
+    const mediaId = mediaIdOf(n)
+    return {
+      ...n,
+      person: personId ? (personById.get(personId) ?? null) : null,
+      poster: mediaId ? (posterById.get(mediaId) ?? null) : null,
+    }
+  })
 }
 
 /**
@@ -71,8 +155,6 @@ export interface GroupInviteState {
    */
   readableGroupIds: string[]
 }
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function payloadIds(notifications: AppNotification[], key: 'invitationId' | 'groupId'): string[] {
   const ids = notifications
