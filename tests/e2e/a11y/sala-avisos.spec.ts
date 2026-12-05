@@ -19,7 +19,7 @@ const { sessionCookie } = require("./session.cjs");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { SUPABASE_URL } = require("./env.cjs");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { USER_ID, FRIEND_ID } = require("./fixtures.cjs");
+const { USER_ID, FRIEND_ID, GROUP_INVITATION_ID } = require("./fixtures.cjs");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { CAL_USERS } = require("./calendar-fixtures.cjs");
 
@@ -132,7 +132,13 @@ test("a 320 px, sin desplazamiento lateral", async ({ page, context, baseURL }) 
       id: "00000000-0000-4000-8000-0000000000e3",
       user_id: USER_ID,
       type: "recommendation",
-      payload: { fromUserId: FRIEND_ID, fromUsername: "lucia_lee", mediaId: "movie_603", mediaTitle: "Matrix", message: "Tienes que verla" },
+      payload: {
+        fromUserId: FRIEND_ID,
+        fromUsername: "lucia_lee",
+        mediaId: "anime_52991",
+        mediaTitle: "葬送のフリーレン葬送のフリーレン葬送のフリーレン",
+        message: "Tienesqueverlaentera".repeat(6),
+      },
       read_at: null,
       created_at: new Date().toISOString(),
     },
@@ -178,3 +184,80 @@ test("sin la cookie de prueba, Avisos de hoy", async ({ page, context, baseURL }
   await expect(page.locator(MAIN)).toHaveCount(0);
   await expect(page.locator("main h2")).toHaveCount(0);
 });
+
+// ---- Av2: las filas ----
+
+const GROUP = "Club privado";
+const named = (template: string) => template.replace("{group}", GROUP);
+
+/** Contesta la invitación del simulado con `status`; el simulado no cambia sus datos. */
+async function fakeInvitationApi(page: Page, status = 200, error?: { code: string }) {
+  const sent: string[] = [];
+  await page.route(`**/api/groups/invitations/${GROUP_INVITATION_ID}`, async (route) => {
+    sent.push(route.request().method());
+    await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(status < 400 ? { data: null } : { error }) });
+  });
+  return sent;
+}
+
+test("cada fila: `time[datetime]`, la persona enlazada y el título con su `lang` (A15, A16)", async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, USER_ID);
+  await mock("/__test/insert", {
+    table: "notifications",
+    row: {
+      id: "00000000-0000-4000-8000-0000000000e4",
+      user_id: USER_ID,
+      type: "recommendation",
+      payload: { fromUserId: FRIEND_ID, fromUsername: "lucia_lee", mediaId: "anime_52991", mediaTitle: "葬送のフリーレン", message: "見て" },
+      read_at: null,
+      created_at: new Date().toISOString(),
+    },
+  });
+  await openAvisos(page);
+  const rows = page.locator(`${MAIN} li[data-sala-notification]`);
+  // El insertado y la invitación de las fixtures (la de quien tiene un bloqueo no sale, G0d).
+  const count = 2;
+  await expect(rows).toHaveCount(count);
+  await expect(page.locator(`${MAIN} li[data-sala-notification] time[datetime]`)).toHaveCount(count);
+  const datetimes = await page.locator(`${MAIN} time[datetime]`).evaluateAll((ts) => ts.map((x) => x.getAttribute("datetime")));
+  for (const d of datetimes) expect(Number.isNaN(Date.parse(d!))).toBe(false);
+
+  const nuevo = page.getByRole("list", { name: t.salaNew.replace("{count}", "1") }).getByRole("listitem");
+  await expect(nuevo.getByRole("link", { name: "葬送のフリーレン" })).toHaveAttribute("lang", "ja");
+  await expect(nuevo.locator('[lang="ja"]', { hasText: "見て" })).toHaveCount(1);
+  // «Nuevo» va delante de lo que se lee, no solo en el color.
+  await expect(nuevo.locator("p").first()).toContainText(t.sala.new);
+  await expect(nuevo).toHaveAttribute("data-unread", "");
+  await expectNoBlockingViolations(page, "avisos sala filas", "main");
+});
+
+test("Aceptar: el resultado recibe el foco y se lee una vez (sin role)", async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, USER_ID);
+  const sent = await fakeInvitationApi(page);
+  await openAvisos(page);
+  const accept = page.getByRole("button", { name: named(t.acceptInvite) });
+  await accept.focus();
+  await page.keyboard.press("Enter");
+  const outcome = page.locator('[data-sala-invite-outcome="accepted"]');
+  await expect(outcome).toBeFocused();
+  await expect(outcome).toContainText(named(t.inviteAcceptedNamed));
+  await expect(outcome).not.toHaveAttribute("role");
+  await expect(outcome.locator("[role]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: named(t.acceptInvite) })).toHaveCount(0);
+  expect(sent).toEqual(["PATCH"]);
+  await expectNoBlockingViolations(page, "avisos sala aceptada", "main");
+});
+
+test("un 500 al aceptar: aviso de error y el foco sigue en «Aceptar»", async ({ page, context, baseURL }) => {
+  await signInAs(context, baseURL!, USER_ID);
+  await fakeInvitationApi(page, 500, { code: "internal" });
+  await openAvisos(page);
+  const accept = page.getByRole("button", { name: named(t.acceptInvite) });
+  await accept.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: t.inviteActionError })).toBeVisible();
+  await expect(accept).toBeFocused();
+  await expect(accept).not.toHaveAttribute("aria-disabled", "true");
+  await expectNoBlockingViolations(page, "avisos sala error al aceptar", "main");
+});
+

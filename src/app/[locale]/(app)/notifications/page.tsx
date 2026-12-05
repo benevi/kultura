@@ -39,11 +39,15 @@ export default async function NotificationsPage() {
 
   const t = await getTranslations('notifications')
 
+  // Fase 8.5 Av1: con `SALA_AVISOS`, el armazón de «Sala»; Av2: sus filas
+  // llevan la persona y la portada (Q5), que solo se piden entonces.
+  const sala = await salaAvisosEnabled()
+
   let notifications: Awaited<ReturnType<typeof getNotifications>> = []
   let groupInvites: GroupInviteState = { pendingIds: null, readableGroupIds: [] }
   let fetchError = false
   try {
-    notifications = await getNotifications(user.id)
+    notifications = await getNotifications(user.id, { withPeople: sala })
     // G0a: qué invitaciones a grupo siguen abiertas (leídas o no) y qué
     // grupos se pueden abrir ya. No lanza: ante un error, lo sabe la API.
     groupInvites = await getGroupInviteState(user.id, notifications)
@@ -57,9 +61,9 @@ export default async function NotificationsPage() {
   // cuente ya lo leído; sin esperar, ese `refresh` aún vería los avisos.
   if (!fetchError) await markAllRead(user.id)
 
-  // Fase 8.5 Av1: con `SALA_AVISOS`, el armazón de «Sala» (h1, «Nuevos» y
-  // grupos por día; vacío y error con `SalaBlockState`). Apagada, lo de hoy.
-  if (await salaAvisosEnabled()) {
+  // Con `SALA_AVISOS`: h1, «Nuevos» y grupos por día; vacío y error con
+  // `SalaBlockState`. Apagada, lo de hoy.
+  if (sala) {
     return (
       <SalaNotifications
         locale={locale}

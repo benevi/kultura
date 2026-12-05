@@ -158,8 +158,8 @@ const TYPE_ACCENT: Record<string, { fg: string }> = {
   friend_request: { fg: 'text-accent-purple' },
 }
 
-/** La fila de hoy (también dentro de los grupos de «Sala» hasta Av2). */
-export function NotificationItem({
+/** La fila de hoy (con la bandera apagada). */
+function NotificationItem({
   notif,
   groupInvites,
   unread,

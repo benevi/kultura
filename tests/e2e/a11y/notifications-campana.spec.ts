@@ -67,7 +67,9 @@ for (const sala of [false, true]) {
     await expect(bell(page)).toHaveAttribute("aria-current", "page");
     // Lo que estaba sin leer sigue marcado tras el refresco, aunque el servidor ya lo tenga leído.
     await expect.poll(() => rsc, { message: "el refresh de la lista" }).toBeGreaterThanOrEqual(2);
-    await expect(page.locator("main li").filter({ hasText: es.notifications.unread })).toHaveCount(1);
+    // Con la cookie, Avisos también va en «Sala» (SALA_AVISOS en «prueba»): ahí es «Nuevo» (Av2).
+    const unread = sala ? es.notifications.sala.new : es.notifications.unread;
+    await expect(page.locator("main li").filter({ hasText: unread })).toHaveCount(1);
     await expect(page.getByText("olga_bloquea")).toHaveCount(0);
     await expectNoBlockingViolations(page, `Avisos recién abiertos${sala ? " (Sala)" : ""}`);
 

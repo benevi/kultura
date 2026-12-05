@@ -892,7 +892,16 @@
     "acceptInvite": "Aceptar la invitación a {group}",
     "rejectInvite": "Rechazar la invitación a {group}",
     "retry": "Reintentar",
-    "salaNew": "Nuevos ({count})"
+    "salaNew": "Nuevos ({count})",
+    "sala": {
+      "new": "Nuevo",
+      "someone": "Alguien",
+      "answered": "Ya respondida.",
+      "openGroup": "Abrir {group}",
+      "accepting": "Aceptando la invitación…",
+      "rejecting": "Rechazando la invitación…",
+      "quote": "«{message}»"
+    }
   },
   "recommendations": {
     "recommend": "Recomendar",
