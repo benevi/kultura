@@ -181,10 +181,11 @@ export function salaCalendarioEnabled(): Promise<boolean> {
 }
 
 /**
- * Avisos en «Sala» (`SALA_AVISOS`, fase 8.5 Av1): `/notifications`. La misma
- * cookie y la misma lógica que las otras: con `0` Avisos sale como hoy. La
- * página ya es dinámica (sesión), así que en `prueba` leer la cookie no
- * cambia nada.
+ * Avisos en «Sala» (`SALA_AVISOS`, fase 8.5 Av1): `/notifications` y, desde
+ * Av3, `/email/confirm` y `/email/unsubscribe` (sin sesión). La misma cookie
+ * y la misma lógica que las otras: con `0` salen como hoy. Las tres páginas
+ * ya son dinámicas (sesión o `searchParams`), así que en `prueba` leer la
+ * cookie no cambia nada.
  */
 export function salaAvisosEnabled(): Promise<boolean> {
   return salaFlagEnabled(process.env.SALA_AVISOS);
