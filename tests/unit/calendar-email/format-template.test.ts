@@ -10,6 +10,8 @@ import en from '../../../messages/en.json'
 import { dayHeading, describeEvent, eventTitle, languageName, laterHeading, sectionize, type CalendarT } from '@/lib/calendar/format'
 import { addDays, compareEvents, dateInZone, isoWeek, isoWeekday, type CalendarEvent } from '@/lib/calendar/types'
 import { buildWeeklyEmail, escapeHtml, WEEKLY_EMAIL_MAX_ITEMS } from '@/lib/email/weekly-template'
+import { buildOptinEmail } from '@/lib/email/optin-template'
+import { EMAIL_COLORS } from '@/lib/email/layout'
 import { TODAY } from './fixtures'
 
 const tEs = createTranslator({ locale: 'es', messages: es, namespace: 'calendar' }) as unknown as CalendarT
@@ -153,7 +155,7 @@ describe('correo semanal', () => {
 
   it('HTML accesible: idioma, maquetación con role=presentation, un h1 y sin imágenes remotas', () => {
     const { html } = buildWeeklyEmail({ ...base, locale: 'en' })
-    expect(html).toMatch(/^<!doctype html>\n<html lang="en">/)
+    expect(html).toMatch(/^<!doctype html>\n<html lang="en"[ >]/)
     expect(html.match(/<table/g)?.length).toBe(html.match(/<table role="presentation"/g)?.length)
     expect(html.match(/<h1/g)).toHaveLength(1)
     expect(html).not.toMatch(/<img|<script|url\(/i)
@@ -173,8 +175,8 @@ describe('correo semanal', () => {
       ],
     })
     expect(mail.html).toContain('<strong lang="ja" dir="auto">葬送のフリーレン</strong>')
-    expect(mail.html).toContain('<strong>Serie</strong>')
-    expect(mail.html).toContain('<strong>Otra</strong>')
+    expect(mail.html).toContain('<strong dir="auto">Serie</strong>')
+    expect(mail.html).toContain('<strong dir="auto">Otra</strong>')
     expect(mail.html).not.toContain('lang="ko"')
   })
 
@@ -210,5 +212,92 @@ describe('correo semanal', () => {
     expect(mail.text.match(/^· /gm)).toHaveLength(WEEKLY_EMAIL_MAX_ITEMS)
     expect(mail.text).toContain('Y 3 más en tu calendario.')
     expect(mail.subject).toBe(`Esta semana en KULTURA: ${WEEKLY_EMAIL_MAX_ITEMS + 3} novedades`)
+  })
+})
+
+// Av4: estética «Sala» en los correos. Lo que se mide aquí es el HTML tal
+// cual sale (estilos en línea); axe y medidas en el navegador, en
+// `tests/e2e/a11y/correo-html.spec.ts`.
+describe('correos con la estética «Sala» (Av4)', () => {
+  const C = EMAIL_COLORS
+  const weekly = buildWeeklyEmail({
+    locale: 'es',
+    username: 'ana',
+    events: [ev({ title: 'The Last of Us', season: 3, episode: 3 })],
+    calendarUrl: 'https://k.test/es/calendar',
+    settingsUrl: 'https://k.test/es/settings#email',
+    unsubscribeUrl: 'https://k.test/es/email/unsubscribe?t=x',
+  }).html
+  const optin = buildOptinEmail({ locale: 'en', username: 'ana', confirmUrl: 'https://k.test/en/email/confirm?t=x' }).html
+  const changed = buildOptinEmail({ locale: 'es', username: 'ana', confirmUrl: 'https://k.test/es/email/confirm?t=x', reason: 'email_changed' }).html
+
+  /** Contraste WCAG entre dos colores `#rrggbb`. */
+  function contrast(a: string, b: string): number {
+    const lum = (hex: string) => {
+      const [r, g, bl] = [1, 3, 5].map((i) => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+    }
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m)
+    return (x + 0.05) / (y + 0.05)
+  }
+
+  it.each([
+    ['semanal', weekly],
+    ['confirmación', optin],
+    ['dirección nueva', changed],
+  ])('%s: solo colores de la paleta, tarjeta y botón sin radio, color-scheme claro', (_, html) => {
+    const used = new Set(html.match(/#[0-9a-f]{6}\b/gi)?.map((c) => c.toLowerCase()))
+    expect([...used].sort()).toEqual(Object.values(C).filter((c) => used.has(c)).sort())
+    expect([...used]).toEqual(expect.arrayContaining([C.background, C.card, C.ink, C.secondary]))
+    expect(html).not.toMatch(/border-radius/)
+    expect(html).toContain('<meta name="color-scheme" content="light">')
+    expect(html).toContain('<meta name="supported-color-schemes" content="light">')
+    expect(html).toMatch(/<html lang="(es|en)" style="color-scheme:light">/)
+    expect(html).toContain(`<body style="margin:0;padding:0;background:${C.background};color:${C.ink};`)
+    expect(html).toContain(`max-width:600px;background:${C.card}"`)
+    expect(html.match(/<h1/g)).toHaveLength(1)
+    expect(html.match(/<table/g)?.length).toBe(html.match(/<table role="presentation"/g)?.length)
+    expect(html).not.toMatch(/<img|<script|<style|url\(/i)
+  })
+
+  it('botón: rectángulo de tinta de 48 px (14 + 20 + 14) con el texto en el color de la tarjeta', () => {
+    for (const html of [weekly, optin, changed]) {
+      // Outlook de escritorio: el relleno y el fondo también en la celda.
+      expect(html).toContain(`<td bgcolor="${C.ink}" style="background:${C.ink};mso-padding-alt:14px 24px"><a href=`)
+      const button = html.match(/<a href="[^"]+" style="([^"]+)">(Ver mi calendario|Confirm and turn on|Confirmar y activar)<\/a>/)
+      expect(button?.[1]).toBe(`display:inline-block;padding:14px 24px;background:${C.ink};color:${C.card};font-size:16px;line-height:20px;font-weight:700;text-decoration:none`)
+    }
+  })
+
+  it('pie a 14 px en el color secundario, enlaces de tinta subrayados y «·» oculto al lector', () => {
+    for (const html of [weekly, optin]) {
+      expect(html).toContain(`<td style="padding:16px 24px;font-size:14px;line-height:20px;color:${C.secondary}">`)
+      expect(html).toContain('</a> <span aria-hidden="true">·</span> <a href')
+      expect(html).not.toMatch(/<\/a> · <a/)
+      expect(html).toMatch(new RegExp(`<a href="[^"]+/privacy" style="color:${C.ink};text-decoration:underline;display:inline-block;padding:4px 0">`))
+      expect(html).not.toMatch(/font-size:13px/)
+    }
+  })
+
+  it('cada texto, sobre su fondo, pasa 4,5:1 (1.4.3); el subrayado distingue los enlaces del pie', () => {
+    expect(contrast(C.ink, C.card)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(C.secondary, C.card)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(C.ink, C.background)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(C.secondary, C.background)).toBeGreaterThanOrEqual(4.5)
+    // Texto del botón (color de la tarjeta) sobre la tinta.
+    expect(contrast(C.card, C.ink)).toBeGreaterThanOrEqual(4.5)
+    // Tinta y secundaria se parecen (< 3:1): por eso los enlaces del pie van subrayados.
+    expect(contrast(C.ink, C.secondary)).toBeLessThan(3)
+  })
+
+  it('se mantiene lo aprobado en Av0e: pie sin logo de TMDB y baja con un clic', () => {
+    expect(weekly).toContain(es.legal.tmdbNotice)
+    expect(weekly).toContain('href="https://k.test/es/email/unsubscribe?t=x"')
+    expect(weekly).toContain(`>${es.email.weekly.unsubscribe}</a>`)
+    expect(changed).toContain(es.email.optin.bodyNewAddress.replace(/'/g, '&#39;'))
+    for (const html of [weekly, optin, changed]) expect(html).not.toMatch(/tmdb\.org|themoviedb/i)
   })
 })
