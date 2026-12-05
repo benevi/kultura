@@ -16,6 +16,8 @@ import { KButton } from '@/components/ui/KButton'
 import { EMAIL_TOKEN_SECRET_MIN } from '@/lib/email/config'
 import { isCurrentConsentVersion } from '@/lib/email/consent'
 import { verifyOptinToken } from '@/lib/email/unsubscribe-token'
+import { salaAvisosEnabled } from '@/lib/flags/sala'
+import { SalaEmailPage } from '@/components/email/sala/SalaEmailPage'
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -58,6 +60,31 @@ export default async function ConfirmPage({ params, searchParams }: Props) {
   const title = { confirm: t('title'), done: t('doneTitle'), invalid: t('invalidTitle'), stale: t('staleTitle'), error: t('errorTitle') }[view]
   const body = { confirm: t('body'), done: t('doneBody'), invalid: t('invalidBody'), stale: t('staleBody'), error: t('errorBody') }[view]
   const showForm = view === 'confirm' || (view === 'error' && token !== '')
+
+  // Fase 8.5 Av3: con `SALA_AVISOS` (la cookie de prueba; no hace falta sesión), en «Sala».
+  if (await salaAvisosEnabled()) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <SalaEmailPage
+          view={view}
+          tone={view === 'confirm' || view === 'done' ? 'neutral' : 'error'}
+          title={title}
+          body={body}
+          form={
+            showForm
+              ? { action: '/api/email/confirm', token, locale, submit: view === 'error' ? t('retry') : t('confirm') }
+              : undefined
+          }
+          links={[
+            ...(view === 'done' ? [{ href: '/calendar', label: t('calendar') }] : []),
+            { href: '/settings#email', label: t('settings') },
+          ]}
+        />
+        <Footer />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen flex flex-col">

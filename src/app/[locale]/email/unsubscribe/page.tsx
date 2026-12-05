@@ -16,6 +16,8 @@ import { KButton } from '@/components/ui/KButton'
 import { EMAIL_TOKEN_SECRET_MIN } from '@/lib/email/config'
 import { verifyUnsubscribeTokenForOptOut } from '@/lib/email/unsubscribe-token'
 import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
+import { salaAvisosEnabled } from '@/lib/flags/sala'
+import { SalaEmailLink, SalaEmailPage } from '@/components/email/sala/SalaEmailPage'
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -60,21 +62,51 @@ export default async function UnsubscribePage({ params, searchParams }: Props) {
   const token = first(query.t).slice(0, 200)
   const view = viewFor(first(query.status), token)
   const t = await getTranslations('email.unsubscribe')
+  // Fase 8.5 Av3: con `SALA_AVISOS` (la cookie de prueba; no hace falta sesión), en «Sala».
+  const sala = await salaAvisosEnabled()
 
   const title = { confirm: t('title'), done: t('doneTitle'), invalid: t('invalidTitle'), error: t('errorTitle') }[view]
   // Con el enlace roto, otra salida además de Ajustes: escribirnos (A24).
   const invalidBody = t.rich('invalidBody', {
     email: LEGAL_CONTACT_EMAIL,
-    mail: (chunks) => (
-      <a
-        href={`mailto:${LEGAL_CONTACT_EMAIL}`}
-        className="underline underline-offset-4 text-text-primary focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-      >
-        {chunks}
-      </a>
-    ),
+    mail: (chunks) =>
+      sala ? (
+        <SalaEmailLink href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{chunks}</SalaEmailLink>
+      ) : (
+        <a
+          href={`mailto:${LEGAL_CONTACT_EMAIL}`}
+          className="underline underline-offset-4 text-text-primary focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          {chunks}
+        </a>
+      ),
   })
   const body = { confirm: t('body'), done: t('doneBody'), invalid: invalidBody, error: t('errorBody') }[view]
+  const showForm = view === 'confirm' || (view === 'error' && token !== '')
+
+  if (sala) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <SalaEmailPage
+          view={view}
+          tone={view === 'confirm' || view === 'done' ? 'neutral' : 'error'}
+          title={title}
+          body={body}
+          form={
+            showForm
+              ? { action: '/api/email/unsubscribe', token, locale, submit: view === 'error' ? t('retry') : t('confirm') }
+              : undefined
+          }
+          links={[
+            { href: '/settings#email', label: t('settings') },
+            ...(showForm ? [] : [{ href: '/', label: t('home') }]),
+          ]}
+        />
+        <Footer />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -87,7 +119,7 @@ export default async function UnsubscribePage({ params, searchParams }: Props) {
           </h1>
           <p className="text-text-secondary leading-relaxed mb-6">{body}</p>
 
-          {view === 'confirm' || (view === 'error' && token) ? (
+          {showForm ? (
             <form method="post" action="/api/email/unsubscribe" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <input type="hidden" name="t" value={token} />
               <input type="hidden" name="l" value={locale} />
