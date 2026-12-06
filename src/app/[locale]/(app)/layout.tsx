@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
-import { loginRedirectPath } from '@/lib/utils/safe-redirect'
+import { loginRedirectPath, termsRedirectPath } from '@/lib/utils/safe-redirect'
+import { createClient } from '@/lib/supabase/server'
+import { readTermsGate } from '@/lib/account/account-state'
 import { getUnreadCount } from '@/lib/social/notifications'
 import { AppChrome, getChromeSession } from '@/components/layout/AppChrome'
 import { getTranslations } from 'next-intl/server'
@@ -25,11 +27,22 @@ export default async function AppLayout({
   if (!user) redirect(loginRedirectPath(locale, (await headers()).get('x-pathname')))
   if (!profile) redirect(`/${locale}/login`)
 
-  const [unreadCount, t, sala] = await Promise.all([
+  const [terms, unreadCount, t, sala] = await Promise.all([
+    readTermsGate(await createClient(), user),
     getUnreadCount(user.id),
     getTranslations({ locale, namespace: 'pwa.install' }),
     salaMarcaEnabled(),
   ])
+
+  // En0a: sin la casilla de edad y términos aceptada (en `account_state`), la
+  // app no se usa. Pasa con altas de Google que salieron de /welcome sin
+  // marcarla y con cuentas de antes de la casilla: van a /welcome, que se la
+  // pide (y vuelve aquí). Si la lectura falla, se deja pasar: se vuelve a
+  // mirar en la siguiente carga completa (al navegar dentro de la app Next no
+  // repite este layout). La demo no la necesita. Ojo: la página se pinta en
+  // paralelo y puede haber hecho su lectura antes del salto; la API no mira
+  // la casilla (queda para otro PR).
+  if (terms === 'missing') redirect(termsRedirectPath(locale, (await headers()).get('x-pathname')))
 
   return (
     <AppChrome user={user} profile={profile} unreadCount={unreadCount} sala={sala}>

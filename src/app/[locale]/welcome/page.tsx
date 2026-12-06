@@ -56,7 +56,9 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
     supabase.from('users').select('username').eq('id', user.id).maybeSingle(),
     readAccountState(supabase, user.id),
   ])
-  if (account.state?.onboarded_at || user.app_metadata?.onboarded_at) redirect(finish)
+  const onboarded = Boolean(account.state?.onboarded_at || user.app_metadata?.onboarded_at)
+  const termsAccepted = hasAcceptedTerms(account.state)
+  if (onboarded && termsAccepted) redirect(finish)
 
   const currentUsername = (profile as { username?: string } | null)?.username ?? ''
   const all = await getMessages()
@@ -73,7 +75,11 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
         // Un nombre generado (`u_xxxxxx`) se ofrece cambiar con el campo vacío;
         // uno ya elegido se deja escrito.
         suggestChange={GENERATED_USERNAME_REGEX.test(currentUsername)}
-        needsTerms={!hasAcceptedTerms(account.state, user)}
+        needsTerms={!termsAccepted}
+        // En0a: cuenta que ya hizo el onboarding pero no tiene la aceptación
+        // guardada (anterior a la casilla, o alta con Google que se la saltó):
+        // solo se le pide la casilla.
+        termsOnly={onboarded && !termsAccepted}
         rateFirst={process.env.WELCOME_RATE_FIRST === '1'}
         // F-26: textos del paso opcional "Importar", solo en esta página (el
         // paso los envuelve en su propio <ImportMessages>).

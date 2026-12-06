@@ -76,3 +76,13 @@ export function loginRedirectPath(locale: string, currentPath: string | null | u
   if (next === home && path !== home) return base;
   return `${base}?next=${encodeURIComponent(next)}`;
 }
+
+/**
+ * A dónde manda la zona con sesión a quien aún no ha aceptado los términos
+ * (En0a): `/welcome`, con la página de la que venía como `next` (saneada; sin
+ * ella, el inicio).
+ */
+export function termsRedirectPath(locale: string, currentPath: string | null | undefined): string {
+  const next = resolveAuthNext(safeInternalPath(currentPath, "") || null, locale);
+  return `/${locale}/welcome?next=${encodeURIComponent(next)}`;
+}

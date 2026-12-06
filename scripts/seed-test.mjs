@@ -69,6 +69,21 @@ async function waitForPublicUser(userId) {
   throw new Error(`public.users row never created for ${userId} — trigger failed?`)
 }
 
+async function ensureTermsAccepted(userId) {
+  // En0a: la app solo da por buena la aceptación guardada en account_state
+  // (el layout de (app) manda a /welcome si falta). Los usuarios del seed
+  // entran con contraseña en los CUJ, así que la llevan ya puesta.
+  const now = new Date().toISOString()
+  const { error } = await admin
+    .from('account_state')
+    .upsert(
+      { user_id: userId, terms_accepted_at: now, terms_version: '2026-10', onboarded_at: now, updated_at: now },
+      { onConflict: 'user_id' }
+    )
+  if (error) throw new Error(`account_state(${userId.slice(0, 8)}) failed: ${error.message}`)
+  log('synced', 'account_state', userId.slice(0, 8))
+}
+
 async function findOrCreateFriendship(requesterId, receiverId) {
   const { data: existing } = await admin
     .from('friendships')
@@ -263,6 +278,8 @@ async function main() {
 
   const userBId = await findOrCreateUser(userBEmail, userAPassword)
   await waitForPublicUser(userBId)
+  await ensureTermsAccepted(userAId)
+  await ensureTermsAccepted(userBId)
 
   // Get username of B for notification payload
   const { data: userBRow } = await admin.from('users').select('username').eq('id', userBId).single()

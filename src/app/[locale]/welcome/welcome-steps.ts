@@ -13,12 +13,16 @@ export type Step = (typeof STEPS)[number]
  * a ser un filtro opcional dentro de ese paso y el nombre va después.
  */
 const RATE_FIRST_STEPS: readonly Step[] = ['rate', 'name', 'recs']
+/** En0a: solo el paso de la casilla (sin nombre ni lo demás). */
+const TERMS_ONLY_STEPS: readonly Step[] = ['name']
 
 /**
  * Orden de los pasos. Puntuar primero no se aplica si falta la casilla de
  * edad y términos (alta con Google): esa va siempre lo primero.
  */
-export function initialSteps(rateFirst: boolean, needsTerms: boolean): readonly Step[] {
+export function initialSteps(rateFirst: boolean, needsTerms: boolean, termsOnly = false): readonly Step[] {
+  // En0a: cuenta ya con onboarding a la que solo le falta la casilla.
+  if (termsOnly) return TERMS_ONLY_STEPS
   return rateFirst && !needsTerms ? RATE_FIRST_STEPS : STEPS
 }
 

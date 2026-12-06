@@ -7,7 +7,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
 
-const h = vi.hoisted(() => ({ replace: vi.fn() }))
+const h = vi.hoisted(() => ({ replace: vi.fn(), signOut: vi.fn(async () => ({ error: null })) }))
 
 vi.mock('next-intl', () => {
   const t = (key: string, values?: Record<string, unknown>) =>
@@ -30,6 +30,8 @@ vi.mock('@/i18n/navigation', () => ({
     </a>
   ),
 }))
+vi.mock('@/lib/supabase/lazy', () => ({ getSupabase: async () => ({ auth: { signOut: h.signOut } }) }))
+vi.mock('@/lib/push/client', () => ({ unsubscribeCurrentDevice: vi.fn(async () => undefined) }))
 vi.mock('@/components/media/PosterImage', () => ({ PosterImage: () => null }))
 vi.mock('@/components/home/AiRecommendations', () => ({
   AiRecommendations: () => <section aria-label="ai-recs-stub" />,
@@ -457,5 +459,73 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     renderFlow({ needsTerms: false })
     await toRateStep()
     expect(screen.queryByRole('group', { name: 'formatsTitle' })).not.toBeInTheDocument()
+  })
+
+  describe('solo la casilla (En0a: cuenta con onboarding sin aceptación)', () => {
+    it('no pide nombre, ni deja saltar, ni enseña progreso', () => {
+      renderFlow({ termsOnly: true, suggestChange: false, currentUsername: 'antigua' })
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('termsOnlyTitle')
+      expect(screen.queryByLabelText('nameLabel')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'skipAll' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+      expect(screen.getByRole('checkbox')).toBeInTheDocument()
+    })
+
+    it('sin marcar no avanza; marcada guarda solo la aceptación y vuelve a su destino', async () => {
+      renderFlow({ termsOnly: true, suggestChange: false, currentUsername: 'antigua', next: '/es/library' })
+      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+      expect(await screen.findByText('termsRequired')).toBeInTheDocument()
+      expect(calls('/api/settings')).toEqual([])
+
+      fireEvent.click(screen.getByRole('checkbox'))
+      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+      await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/library'))
+      expect(calls('/api/settings')).toEqual([{ accept_terms: true }])
+    })
+
+    it('con un nombre generado tampoco lo pide', async () => {
+      renderFlow({ termsOnly: true, suggestChange: true, currentUsername: 'u_3f9a1c' })
+      fireEvent.click(screen.getByRole('checkbox'))
+      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+      await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
+      expect(calls('/api/settings')).toEqual([{ accept_terms: true }])
+    })
+
+    it('«Cerrar sesión» sale al login sin aceptar nada', async () => {
+      renderFlow({ termsOnly: true, suggestChange: false, currentUsername: 'antigua' })
+      fireEvent.click(screen.getByRole('button', { name: 'signOut' }))
+      await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/login'))
+      expect(h.signOut).toHaveBeenCalled()
+      expect(calls('/api/settings')).toEqual([])
+    })
+
+    it('si cerrar sesión falla, lo dice y no se va al login', async () => {
+      h.signOut.mockResolvedValueOnce({ error: new Error('red') } as never)
+      renderFlow({ termsOnly: true, suggestChange: false, currentUsername: 'antigua' })
+      fireEvent.click(screen.getByRole('button', { name: 'signOut' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('signOutError')
+      expect(h.replace).not.toHaveBeenCalled()
+    })
+
+    it('el foco va al título al cargar (se llega rebotado de otra página)', () => {
+      renderFlow({ termsOnly: true, suggestChange: false, currentUsername: 'antigua' })
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    })
+
+    it('ofrece cómo borrar la cuenta sin aceptar', () => {
+      renderFlow({ termsOnly: true, suggestChange: false, currentUsername: 'antigua' })
+      expect(screen.getByText(/termsOnlyDelete/)).toBeInTheDocument()
+    })
+  })
+
+  it('en el alta con Google, mientras falte la casilla también se puede cerrar sesión', () => {
+    renderFlow({ needsTerms: true })
+    expect(screen.getByRole('button', { name: 'signOut' })).toBeInTheDocument()
+    expect(screen.queryByText(/termsOnlyDelete/)).not.toBeInTheDocument()
+  })
+
+  it('sin casilla pendiente no hay «Cerrar sesión»', () => {
+    renderFlow({ needsTerms: false })
+    expect(screen.queryByRole('button', { name: 'signOut' })).not.toBeInTheDocument()
   })
 })

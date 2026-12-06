@@ -64,7 +64,9 @@ export function useNameForm({ currentUsername, suggestChange, needsTerms, onDone
     setTermsError(termsErr)
     setNameFailed('')
     if (nameErr) return usernameRef.current?.focus()
-    if (termsErr) return termsRef.current?.focus()
+    // Tras pintar el error: la casilla ya lleva aria-invalid y su descripción
+    // cuando recibe el foco (el lector no lo oye a medias).
+    if (termsErr) return void requestAnimationFrame(() => termsRef.current?.focus())
 
     const body: SettingsPatch = {}
     if (changed) body.username = value
