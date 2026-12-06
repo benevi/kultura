@@ -41,7 +41,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'ana@x.es' } } }) },
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u1', username: 'ana', avatar_color: 'blue', avatar_initials: 'AN' } }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'u1', username: 'ana', avatar_color: 'blue', avatar_initials: 'AN', terms_accepted_at: '2026-10-01T00:00:00Z' } }) }) }),
     }),
   }),
 }))

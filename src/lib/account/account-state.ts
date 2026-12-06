@@ -3,9 +3,10 @@
 //
 // `account_state` (migración 20261101120001_identity_privacy.sql) guarda lo
 // que solo debe ver el dueño: aceptación de términos, onboarding y borrado
-// pendiente. Las cuentas de antes de la tabla pueden tener términos y
-// onboarding en `app_metadata` (solo lo escribe el service role): se siguen
-// leyendo, pero ya no se escribe ahí (migración aplicada; F0, §7.5).
+// pendiente. Las cuentas de antes de la tabla pueden tener el onboarding en
+// `app_metadata` (solo lo escribe el service role): se sigue leyendo, pero ya
+// no se escribe ahí (migración aplicada; F0, §7.5). Los términos solo cuentan
+// si están en `account_state` (En0a).
 // ============================================================
 
 import type { SupabaseClient, User } from '@supabase/supabase-js'
@@ -55,13 +56,38 @@ export async function needsOnboarding(supabase: SupabaseClient, user: MaybeUser)
   return Number.isFinite(created) && Date.now() - created < NEW_ACCOUNT_WINDOW_MS
 }
 
-/** ¿Aceptó ya los términos? (registro por email o paso 1 de `/welcome`). */
-export function hasAcceptedTerms(state: AccountState | null, user: MaybeUser): boolean {
-  return Boolean(
-    state?.terms_accepted_at ||
-      user.app_metadata?.terms_accepted_at ||
-      user.user_metadata?.terms_accepted === true,
-  )
+/**
+ * ¿Aceptó ya los términos? Solo cuenta `account_state.terms_accepted_at` (con
+ * su versión), que escribe el servidor: en el alta por correo, el disparador
+ * `handle_new_user`; en `/welcome`, `recordTermsAcceptance`. Los metadatos del
+ * usuario no valen: `user_metadata` lo puede escribir él mismo con
+ * `auth.updateUser` y no lleva fecha ni versión (En0a, fase 8.5).
+ */
+export function hasAcceptedTerms(state: Pick<AccountState, 'terms_accepted_at'> | null): boolean {
+  return Boolean(state?.terms_accepted_at)
+}
+
+/**
+ * Puerta de términos de la zona con sesión (En0a): `missing` si la lectura ha
+ * ido bien y no hay aceptación; `unknown` si la lectura falla (entrar nunca
+ * depende de un fallo de la base: se vuelve a mirar en la siguiente página).
+ * La demo no acepta nada (la comparte todo el mundo y no escribe).
+ */
+export type TermsGate = 'accepted' | 'missing' | 'unknown'
+
+export async function readTermsGate(supabase: SupabaseClient, user: MaybeUser): Promise<TermsGate> {
+  if (isDemoUser(user)) return 'accepted'
+  try {
+    const { data, error } = await supabase
+      .from('account_state')
+      .select('terms_accepted_at')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (error) return 'unknown'
+    return hasAcceptedTerms(data as Pick<AccountState, 'terms_accepted_at'> | null) ? 'accepted' : 'missing'
+  } catch {
+    return 'unknown'
+  }
 }
 
 /** Escribe en `account_state` con el cliente admin. Devuelve false si falla. */

@@ -217,11 +217,17 @@ export function LoginPage({ locale }: LoginPageProps) {
             type="button"
             onClick={handleGoogleLogin}
             disabled={form.loading || !hydrated}
+            aria-describedby="google-note"
             className="flex w-full items-center justify-center gap-2 rounded-pill border-2 border-surface-border py-[13px] font-body text-sm font-bold text-text-secondary transition-colors duration-base ease-standard hover:bg-surface-elevated hover:text-text-primary disabled:opacity-50"
           >
             <GoogleIcon className="h-4 w-4 shrink-0" />
             {tAuth("continueWithGoogle")}
           </button>
+          {/* En0a: con Google, «Entrar» también crea la cuenta si no existe; la
+              casilla de edad y términos se pide después, en /welcome. */}
+          <p id="google-note" className="mt-2 text-center font-body text-meta text-text-secondary">
+            {tAuth("googleCreatesAccount")}
+          </p>
 
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-surface-border" />

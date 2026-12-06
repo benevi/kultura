@@ -80,7 +80,7 @@ export async function updateSettings(supabase: SupabaseClient, user: User, input
   // aceptado los términos, en esta misma petición o antes.
   if (onboarding_done && !accept_terms) {
     const { state } = await readAccountState(supabase, user.id)
-    if (!hasAcceptedTerms(state, user)) {
+    if (!hasAcceptedTerms(state)) {
       return failure('conflict', { message: SETTINGS_ERRORS.termsRequired })
     }
   }

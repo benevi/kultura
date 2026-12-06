@@ -26,7 +26,8 @@ const { tables, user, USER_ID, CONVERSATION_LEFT_ID, CONVERSATION_EMPTY_ID } = r
  * /__test/reset` deja esas tablas como al arrancar: los specs que escriben de
  * verdad lo llaman antes y después.
  */
-const WRITABLE = ["group_members", "group_bans", "groups", "notifications"];
+// En0a: `account_state` también, para quitar la aceptación de alguien (DELETE).
+const WRITABLE = ["group_members", "group_bans", "groups", "notifications", "account_state"];
 const initial = Object.fromEntries(WRITABLE.map((t) => [t, (tables[t] ?? []).map((r) => ({ ...r }))]));
 const { TOKENS, PEOPLE, session } = require("./session.cjs");
 const { calendarLibraryFails } = require("./calendar-fixtures.cjs");
@@ -316,6 +317,26 @@ function rest(req, res, url, reqBody) {
     const out = changed.map((r) => project(r, name, select));
     if (wantsObject) return out.length === 1 ? send(res, 200, out[0]) : send(res, 406, { code: "PGRST116", message: "not one row" });
     return send(res, 200, out);
+  }
+
+  // Upsert (`resolution=merge-duplicates` + `on_conflict`) en una tabla de
+  // WRITABLE: mezcla o añade la fila. Lo usa la aceptación de términos (En0a),
+  // para que tras marcar la casilla el layout la encuentre.
+  if (req.method === "POST" && WRITABLE.includes(name) && prefer.includes("resolution=merge-duplicates")) {
+    const keys = (url.searchParams.get("on_conflict") || "id").split(",");
+    let body = [];
+    try {
+      body = reqBody ? JSON.parse(reqBody) : [];
+    } catch {
+      body = [];
+    }
+    for (const row of Array.isArray(body) ? body : [body]) {
+      const i = tables[name].findIndex((r) => keys.every((k) => r[k] === row[k]));
+      if (i >= 0) tables[name][i] = { ...tables[name][i], ...row };
+      else tables[name].push({ ...row });
+    }
+    if (prefer.includes("return=representation")) return send(res, 201, wantsObject ? {} : []);
+    return send(res, 201, null);
   }
 
   if (req.method !== "GET" && req.method !== "HEAD") {

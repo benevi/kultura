@@ -108,12 +108,12 @@ describe('/welcome', () => {
   })
 
   it('quien ya lo hizo va directo a su destino', async () => {
-    h.tables.account_state = single({ onboarded_at: '2026-10-01T00:00:00Z' })
+    h.tables.account_state = single({ onboarded_at: '2026-10-01T00:00:00Z', terms_accepted_at: '2026-10-01T00:00:00Z' })
     await expect(page('/es/library')).rejects.toThrow('REDIRECT /es/library')
   })
 
   it('un `next` externo se sanea', async () => {
-    h.tables.account_state = single({ onboarded_at: '2026-10-01T00:00:00Z' })
+    h.tables.account_state = single({ onboarded_at: '2026-10-01T00:00:00Z', terms_accepted_at: '2026-10-01T00:00:00Z' })
     await expect(page('https://evil.com')).rejects.toThrow('REDIRECT /es/home')
   })
 
@@ -127,6 +127,25 @@ describe('/welcome', () => {
       suggestChange: true,
       needsTerms: true,
     })
+  })
+
+  it('En0a: con onboarding pero sin aceptación guardada → solo la casilla, con su destino', async () => {
+    h.tables.account_state = single({ onboarded_at: '2026-10-01T00:00:00Z', terms_accepted_at: null })
+    const { WelcomeFlow } = await import('@/app/[locale]/welcome/WelcomeFlow')
+    expect(findProps(await page('/es/library'), WelcomeFlow)).toMatchObject({ next: '/es/library', needsTerms: true, termsOnly: true })
+  })
+
+  it('En0a: onboarding antiguo en app_metadata y sin aceptación → solo la casilla', async () => {
+    h.tables.account_state = single(null)
+    h.user = { ...NEW_USER, app_metadata: { onboarded_at: '2026-09-01T00:00:00Z', terms_accepted_at: '2026-09-01T00:00:00Z' } }
+    const { WelcomeFlow } = await import('@/app/[locale]/welcome/WelcomeFlow')
+    expect(findProps(await page(), WelcomeFlow)).toMatchObject({ needsTerms: true, termsOnly: true })
+  })
+
+  it('En0a: los metadatos que escribe el usuario no cuentan como aceptación', async () => {
+    h.user = { ...NEW_USER, user_metadata: { terms_accepted: true } }
+    const { WelcomeFlow } = await import('@/app/[locale]/welcome/WelcomeFlow')
+    expect(findProps(await page(), WelcomeFlow)).toMatchObject({ needsTerms: true, termsOnly: false })
   })
 
   it('alta por email (términos en el alta): no vuelve a pedirlos', async () => {

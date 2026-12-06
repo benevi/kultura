@@ -8,6 +8,9 @@ import { ApiError } from '@/lib/api/client'
 import { updateSettings } from '@/lib/settings/client'
 import { SETTINGS_ERRORS } from '@/lib/settings/errors'
 import { pickStarterTitles } from '@/lib/recommendations/starter-titles'
+import { getSupabase } from '@/lib/supabase/lazy'
+import { unsubscribeCurrentDevice } from '@/lib/push/client'
+import { clearAllProgress } from '@/lib/import/import-storage'
 import type { MediaType } from '@/types/media'
 import { FormatsStep } from './FormatsStep'
 import { NameStep } from './NameStep'
@@ -33,20 +36,32 @@ interface WelcomeFlowProps {
    * con el orden de siempre.
    */
   rateFirst?: boolean
+  /**
+   * En0a: la cuenta ya hizo el onboarding y solo le falta aceptar los términos
+   * (anterior a la casilla, o alta con Google que salió sin marcarla). Solo se
+   * pinta la casilla, sin saltar ni progreso, con «Cerrar sesión» como salida.
+   */
+  termsOnly?: boolean
   /** F-26: textos del paso opcional "Importar" (sin ellos no se ofrece). */
   importMessages?: AbstractIntlMessages | null
   /** F-26: cuenta de la sesión, para el avance guardado del importador. */
   userId?: string | null
 }
 
-export function WelcomeFlow({ locale, next, currentUsername, suggestChange, needsTerms, rateFirst = false, importMessages = null, userId = null }: WelcomeFlowProps) {
+export function WelcomeFlow({ locale, next, currentUsername, suggestChange, needsTerms, rateFirst = false, termsOnly = false, importMessages = null, userId = null }: WelcomeFlowProps) {
   const t = useTranslations('onboarding')
   const router = useRouter()
 
-  const { steps, step, setStep, stepIndex, isFirstStep, goNext, goBack, headingRef } = useWelcomeSteps(rateFirst, needsTerms)
+  const { steps, step, setStep, stepIndex, isFirstStep, goNext, goBack, headingRef } = useWelcomeSteps(rateFirst, needsTerms, termsOnly)
 
   // Paso "nombre" (+ términos si entró con Google)
-  const nameForm = useNameForm({ currentUsername, suggestChange, needsTerms, onDone: goNext })
+  const nameForm = useNameForm({
+    currentUsername,
+    suggestChange,
+    needsTerms,
+    // En0a: con solo la casilla, al guardarla se vuelve a donde iba.
+    onDone: termsOnly ? () => router.replace(next) : goNext,
+  })
 
   // Paso "formatos" (o filtro dentro de "puntuar")
   const [formats, setFormats] = useState<MediaType[]>([])
@@ -56,6 +71,28 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
   const ratings = useStarterRatings(locale)
 
   const [finishing, setFinishing] = useState(false)
+
+  // En0a: quien no quiere aceptar los términos puede salir.
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState('')
+
+  async function signOut() {
+    if (signingOut) return
+    setSigningOut(true)
+    setSignOutFailed('')
+    try {
+      await unsubscribeCurrentDevice().catch(() => undefined)
+      const supabase = await getSupabase()
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+      clearAllProgress()
+      router.replace(`/${locale}/login`)
+    } catch {
+      // Con la sesión aún viva, /login devolvería aquí: se dice y se queda.
+      setSignOutFailed(t('signOutError'))
+      setSigningOut(false)
+    }
+  }
 
   // -------------------------------------------------------------------------
   // Fin (o saltar)
@@ -94,21 +131,24 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
       <div className="page-grid flex flex-col gap-8">
         <header className="flex items-center justify-between gap-4">
           <Logo size={28} />
-          {/* Saltar todo: nadie se queda atrapado en el onboarding. */}
-          <button
-            type="button"
-            onClick={finish}
-            disabled={finishing}
-            className="min-h-[44px] rounded-pill px-3 font-body text-meta font-bold text-text-tertiary underline-offset-4 transition-colors hover:text-text-primary hover:underline disabled:opacity-40"
-          >
-            {t('skipAll')}
-          </button>
+          {/* Saltar todo: nadie se queda atrapado en el onboarding. Con solo la
+              casilla (En0a) no hay nada que saltar: la salida es cerrar sesión. */}
+          {!termsOnly && (
+            <button
+              type="button"
+              onClick={finish}
+              disabled={finishing}
+              className="min-h-[44px] rounded-pill px-3 font-body text-meta font-bold text-text-tertiary underline-offset-4 transition-colors hover:text-text-primary hover:underline disabled:opacity-40"
+            >
+              {t('skipAll')}
+            </button>
+          )}
         </header>
 
-        <WelcomeProgress steps={steps} current={stepIndex} />
+        {!termsOnly && <WelcomeProgress steps={steps} current={stepIndex} />}
 
         {step === 'name' && (
-          <NameStep form={nameForm} headingRef={headingRef} isFirstStep={isFirstStep} suggestChange={suggestChange} onBack={goBack} />
+          <NameStep form={nameForm} headingRef={headingRef} isFirstStep={isFirstStep} suggestChange={suggestChange} onBack={goBack} termsOnly={termsOnly} onSignOut={signOut} signingOut={signingOut} signOutFailed={signOutFailed} />
         )}
 
         {step === 'formats' && (

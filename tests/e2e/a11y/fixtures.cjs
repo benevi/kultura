@@ -668,6 +668,17 @@ const tables = {
   ];
 }
 
+// Fase 8.5 En0a: sin la aceptación de edad y términos en `account_state`, el
+// layout de la app manda a /welcome. Todas las personas del simulado la tienen
+// (y el onboarding hecho); un spec que quiera la casilla quita la fila.
+tables.account_state = tables.users.map((u) => ({
+  user_id: u.id,
+  terms_accepted_at: NOW,
+  terms_version: "2026-10",
+  onboarded_at: NOW,
+  deletion_requested_at: null,
+}));
+
 module.exports = {
   USER_ID,
   FRIEND_ID,
