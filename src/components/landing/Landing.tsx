@@ -327,6 +327,14 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
             ))}
           </div>
         </section>
+
+        {/* A33: tras las preguntas, la misma acción que arriba. En tinta sobre
+            fondo (no con el color de la escena), que siempre pasa el contraste. */}
+        <div className="kl-closing kl-actions" data-reveal="">
+          <a className="kl-btn" href={href("/login?mode=register")}>
+            {copy.hero.cta}
+          </a>
+        </div>
       </main>
 
       <LandingFooter copy={{ ...copy.footer, attribution: copy.attribution }} base={base} bigWord />

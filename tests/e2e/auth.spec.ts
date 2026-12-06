@@ -11,19 +11,19 @@ test.describe("Auth flow", () => {
     await page.goto(`/es`);
     await expect(page.getByRole("heading", { name: /Descubre, registra/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Registrarse" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Crear cuenta" }).first()).toBeVisible();
   });
 
   test("login page renders form fields and the sign-up link", async ({ page }) => {
     await page.goto(`/es/login`);
     await expect(page.getByLabel("Correo electrónico")).toBeVisible();
     await expect(passwordField(page)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Regístrate" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Crea una" })).toBeVisible();
   });
 
   test("sign-up link switches to register without confirm password", async ({ page }) => {
     await page.goto(`/es/login`);
-    await page.getByRole("link", { name: "Regístrate" }).click();
+    await page.getByRole("link", { name: "Crea una" }).click();
     await expect(page).toHaveURL(/mode=register/);
     await expect(page.getByLabel("Confirmar contraseña")).toHaveCount(0);
     await page.getByRole("button", { name: "Mostrar contraseña" }).click();

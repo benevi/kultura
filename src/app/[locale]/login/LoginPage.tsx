@@ -343,7 +343,7 @@ export function LoginPage({ locale }: LoginPageProps) {
           {mode === "login"
             ? tAuth("signIn")
             : mode === "register"
-              ? tAuth("signUp")
+              ? tAuth("createAccount")
               : tAuth("sendResetLink")}
         </KButton>
 
@@ -362,20 +362,23 @@ export function LoginPage({ locale }: LoginPageProps) {
       )}
 
       {/* Cambio de modo al PIE, como el mockup ("¿No tienes cuenta?
-          Regístrate"), como enlace de verdad (ROJO-10): se puede abrir en otra
+          Crea una"), como enlace de verdad (ROJO-10): se puede abrir en otra
           pestaña y funciona antes de hidratar. */}
       <p className="mt-2 text-center font-body text-meta text-text-tertiary">
         {mode === "reset" ? (
-          <Link
-            href={modeHref("login")}
-            className={`${FOOT_LINK} font-bold text-accent-pink`}
-          >
-            {tAuth("backToSignIn")}
-          </Link>
+          <>
+            {tAuth("rememberedIt")}{" "}
+            <Link
+              href={modeHref("login")}
+              className={`${FOOT_LINK} font-bold text-accent-pink`}
+            >
+              {tAuth("signIn")}
+            </Link>
+          </>
         ) : (
           <>
             {mode === "login" ? tAuth("dontHaveAccount") : tAuth("alreadyHaveAccount")}{" "}
-            {/* Imperativo, no infinitivo: el artboard pone "Regístrate". */}
+            {/* A14: «Crea una» tras «¿No tienes cuenta?»; «Entrar» al revés. */}
             <Link
               href={modeHref(mode === "login" ? "register" : "login")}
               className={`${FOOT_LINK} font-bold text-accent-pink`}

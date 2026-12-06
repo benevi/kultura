@@ -41,6 +41,7 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
   const [status, setStatus] = useState<Status>("checking");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
+  const [othersClosed, setOthersClosed] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<{ password?: string; repeat?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -113,14 +114,17 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
         setStatus("invalid");
         return;
       }
-      setError(tErrors(key));
+      setError(key === "somethingWentWrong" ? tErrors("authGeneric") : tErrors(key));
       return;
     }
 
     // Quien recupera una contraseña puede estar echando a alguien que la
     // conocía: se cierran las demás sesiones. Un fallo aquí no deshace el
-    // cambio, así que no se enseña.
-    await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
+    // cambio, pero se dice (A38): no se promete lo que no ha pasado.
+    const { error: othersError } = await supabase.auth
+      .signOut({ scope: "others" })
+      .catch((e: unknown) => ({ error: e }));
+    setOthersClosed(!othersError);
 
     setSaving(false);
     setPassword("");
@@ -173,7 +177,7 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
             role="status"
             className="font-body text-sm text-text-secondary outline-none"
           >
-            {tAuth("passwordUpdated")}
+            {othersClosed ? tAuth("passwordUpdated") : tAuth("passwordUpdatedOthersOpen")}
           </p>
           <KButton size="lg" className="w-full" onClick={() => router.replace(dest)}>
             {tAuth("continue")}

@@ -23,7 +23,7 @@ export async function Header({ locale }: { locale?: string } = {}) {
   const lang = locale ?? (await getLocale());
   // Fase 8.5 M2: «Sala» solo con `SALA_MARCA=1` (sin leer cookies: hay públicas estáticas).
   const t = await getTranslations({ locale: lang, namespace: "auth" });
-  if (salaMarcaForAll()) return <SalaPublicHeader lang={lang} signIn={t("signIn")} signUp={t("signUp")} />;
+  if (salaMarcaForAll()) return <SalaPublicHeader lang={lang} signIn={t("signIn")} signUp={t("createAccount")} />;
   const compact = "h-9 px-2 min-[360px]:px-3 text-xs sm:h-10 sm:px-4 sm:text-sm";
 
   return (
@@ -39,7 +39,7 @@ export async function Header({ locale }: { locale?: string } = {}) {
             </a>
           </KButton>
           <KButton variant="primary" size="md" className={compact} asChild>
-            <a href={`/${lang}/login?mode=register`}>{t("signUp")}</a>
+            <a href={`/${lang}/login?mode=register`}>{t("createAccount")}</a>
           </KButton>
         </nav>
       </div>

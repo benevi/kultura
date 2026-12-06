@@ -7,7 +7,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => {
     const map: Record<string, string> = {
       signIn: "Entrar",
-      signUp: "Registrarse",
+      createAccount: "Crear cuenta",
     };
     return map[key] ?? key;
   }),
@@ -57,7 +57,7 @@ describe("Header", () => {
   it("con `locale` explícito los enlaces llevan ese idioma (páginas estáticas)", async () => {
     render(await Header({ locale: "en" }));
     expect(screen.getByText("kultura").closest("a")).toHaveAttribute("href", "/en");
-    expect(screen.getByRole("link", { name: /registrarse/i })).toHaveAttribute("href", "/en/login?mode=register");
+    expect(screen.getByRole("link", { name: /crear cuenta/i })).toHaveAttribute("href", "/en/login?mode=register");
   });
 
   it("renderiza enlace de Entrar hacia /login?mode=login", async () => {
@@ -68,10 +68,10 @@ describe("Header", () => {
     expect(signInLink).toHaveAttribute("href", "/es/login?mode=login");
   });
 
-  it("renderiza enlace de Registrarse hacia /login?mode=register", async () => {
+  it("renderiza enlace de «Crear cuenta» hacia /login?mode=register", async () => {
     const HeaderResolved = await Header();
     render(HeaderResolved);
-    const signUpLink = screen.getByRole("link", { name: /registrarse/i });
+    const signUpLink = screen.getByRole("link", { name: /crear cuenta/i });
     expect(signUpLink).toBeInTheDocument();
     expect(signUpLink).toHaveAttribute("href", "/es/login?mode=register");
   });

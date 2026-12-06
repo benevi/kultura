@@ -125,7 +125,24 @@ describe("callback de auth", () => {
   it("token caducado → aviso de enlace caducado", async () => {
     mockVerifyOtp.mockResolvedValue({ error: { message: "Token has expired or is invalid", code: "otp_expired" } });
     const res = await call("?token_hash=th&type=recovery&next=%2Fes%2Freset-password");
-    expect(res.headers.get("location")).toBe("https://k.test/es/login?error=auth_link_expired");
+    // A15: era de recuperar → el login abre «recuperar» para pedir otro.
+    expect(res.headers.get("location")).toBe("https://k.test/es/login?error=auth_link_expired&mode=reset");
+  });
+
+  it("enlace de recuperar caducado sin `type` (PKCE): se reconoce por el destino", async () => {
+    const res = await call("?error_code=otp_expired&error=access_denied&next=%2Fes%2Freset-password");
+    expect(res.headers.get("location")).toBe("https://k.test/es/login?error=auth_link_expired&mode=reset");
+  });
+
+  it("enlace de alta caducado (`link=signup`) → el login ofrece reenviar la confirmación", async () => {
+    const res = await call("?error_code=otp_expired&error=access_denied&link=signup&next=%2Fes%2Fhome");
+    expect(res.headers.get("location")).toBe("https://k.test/es/login?error=auth_link_expired&resend=1");
+  });
+
+  it("alta con plantilla propia (`type=signup`) caducada → reenviar", async () => {
+    mockVerifyOtp.mockResolvedValue({ error: { message: "Token has expired or is invalid", code: "otp_expired" } });
+    const res = await call("?token_hash=th&type=signup&next=%2Fes%2Fhome");
+    expect(res.headers.get("location")).toBe("https://k.test/es/login?error=auth_link_expired&resend=1");
   });
 
   // Con "Secure email change", el primer enlace vuelve sin código y con un

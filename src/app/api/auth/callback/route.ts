@@ -10,6 +10,8 @@ import { needsOnboarding } from "@/lib/account/account-state";
 import { parseAttribution, type AttributionParams } from "@/lib/analytics/attribution";
 import { recordSignup } from "@/lib/analytics/signup";
 import {
+  authLinkKind,
+  failSuffix,
   getCallbackErrorCode,
   getProviderErrorCode,
   type AuthErrorLike,
@@ -180,8 +182,11 @@ export async function GET(request: NextRequest) {
   // creada (CSRF).
   const signupFlow = searchParams.get("flow") === "signup" && isSameOriginRequest(request, origin);
 
+  // A15: el login necesita saber qué enlace era para ofrecer la salida buena:
+  // pedir otro (recuperar) o reenviar la confirmación (alta).
+  const linkKind = authLinkKind(type, resolveAuthNext(rawNext, locale), searchParams.get("link"));
   const fail = (code: CallbackErrorCode) =>
-    NextResponse.redirect(`${origin}/${locale}/login?error=${code}`);
+    NextResponse.redirect(`${origin}/${locale}/login?error=${code}${failSuffix(code, linkKind)}`);
   const done = async (supabase?: ServerClient) => {
     let welcome = false;
     if (supabase && type !== "recovery" && type !== "email_change") {
@@ -243,3 +248,4 @@ export async function GET(request: NextRequest) {
 
   return fail("auth_callback_error");
 }
+

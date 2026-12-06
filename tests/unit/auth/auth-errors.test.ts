@@ -7,6 +7,8 @@ import {
   getAuthErrorKeyFromError,
   getCallbackErrorCode,
   callbackErrorKey,
+  authLinkKind,
+  failSuffix,
 } from "@/lib/utils/auth-errors";
 import es from "../../../messages/es.json";
 import en from "../../../messages/en.json";
@@ -98,5 +100,26 @@ describe("callback de auth", () => {
       expect((es.errors as Record<string, string>)[k]).toBeTruthy();
       expect((en.errors as Record<string, string>)[k]).toBeTruthy();
     }
+  });
+});
+
+describe("enlace caducado: qué ofrece el login (A15)", () => {
+  it("authLinkKind: recuperar por `type` o por destino; alta por `type` o `link=signup`", () => {
+    expect(authLinkKind("recovery", "/es/home", null)).toBe("recovery");
+    expect(authLinkKind(null, "/es/reset-password", null)).toBe("recovery");
+    expect(authLinkKind(null, "/en/reset-password?x=1", null)).toBe("recovery");
+    expect(authLinkKind(null, "/es/reset-passwordx", null)).toBeNull();
+    expect(authLinkKind("signup", "/es/home", null)).toBe("signup");
+    expect(authLinkKind("email", "/es/home", null)).toBe("signup");
+    expect(authLinkKind(null, "/es/home", "signup")).toBe("signup");
+    expect(authLinkKind(null, "/es/home", null)).toBeNull();
+  });
+
+  it("failSuffix: recuperar abre «recuperar»; alta caducada pide reenviar", () => {
+    expect(failSuffix("auth_link_expired", "recovery")).toBe("&mode=reset");
+    expect(failSuffix("auth_link_other_browser", "recovery")).toBe("&mode=reset");
+    expect(failSuffix("auth_link_expired", "signup")).toBe("&resend=1");
+    expect(failSuffix("auth_link_other_browser", "signup")).toBe("");
+    expect(failSuffix("auth_link_expired", null)).toBe("");
   });
 });

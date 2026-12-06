@@ -114,7 +114,7 @@ describe("Revisa tu correo: reenviar (ROJO-2)", () => {
       expect(h.fake.auth.resend).toHaveBeenCalledWith({
         type: "signup",
         email: "new@example.com",
-        options: { emailRedirectTo: `${ORIGIN}/api/auth/callback?next=%2Fes%2Fhome` },
+        options: { emailRedirectTo: `${ORIGIN}/api/auth/callback?next=%2Fes%2Fhome&link=signup` },
       })
     );
     expect(await screen.findByText("resent")).toBeInTheDocument();
@@ -200,6 +200,37 @@ describe("errores del callback (R1a)", () => {
     h.params = new URLSearchParams(`error=${code}`);
     render(<LoginPage locale="es" />);
     expect(await screen.findByRole("alert")).toHaveTextContent(key);
+  });
+
+  // A15: el enlace caducado dice qué hacer según de dónde venía.
+  it("caducado al recuperar (mode=reset) → pide otro desde el mismo formulario", async () => {
+    h.params = new URLSearchParams("error=auth_link_expired&mode=reset");
+    render(<LoginPage locale="es" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("authLinkExpiredReset");
+    expect(screen.getByRole("button", { name: "sendResetLink" })).toBeInTheDocument();
+  });
+
+  it("caducado al confirmar (resend=1) → ofrece reenviar; sin correo lo pide en el campo", async () => {
+    h.params = new URLSearchParams("error=auth_link_expired&resend=1");
+    render(<LoginPage locale="es" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("authLinkExpiredConfirm");
+    fireEvent.click(screen.getByRole("button", { name: "resendConfirmation" }));
+    expect(h.fake.auth.resend).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("email")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "resendConfirmation" })).toBeInTheDocument();
+
+    type("email", "pending@example.com");
+    fireEvent.click(screen.getByRole("button", { name: "resendConfirmation" }));
+    await waitFor(() => expect(h.fake.auth.resend).toHaveBeenCalled());
+  });
+
+  it("un fallo sin nombre al entrar dice qué hacer (authGeneric), no «se nos ha escapado»", async () => {
+    h.fake.auth.signInWithPassword.mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: "boom" } } as never);
+    render(<LoginPage locale="es" />);
+    type("email", "ana@example.com");
+    type("password", "password123");
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("authGeneric");
   });
 
   it("un ?error= desconocido no pinta nada", () => {

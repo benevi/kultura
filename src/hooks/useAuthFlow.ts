@@ -98,10 +98,17 @@ function authOrigin(): string {
  * alta (`utm_*`, `ref`, `inv`) viaja también aquí, para Google y para el
  * enlace del correo, sin guardar nada en el navegador.
  */
-function callbackUrl(next: string, attribution?: AttributionParams, flow?: "signup"): string {
+function callbackUrl(
+  next: string,
+  attribution?: AttributionParams,
+  flow?: "signup",
+  link?: "signup"
+): string {
   const params = new URLSearchParams({ next });
   if (attribution) for (const [key, value] of attributionEntries(attribution)) params.set(key, value);
   if (flow) params.set("flow", flow);
+  // A15: enlace del correo de alta. Si caduca, el login ofrece reenviarlo.
+  if (link) params.set("link", link);
   return `${authOrigin()}/api/auth/callback?${params.toString()}`;
 }
 
@@ -194,14 +201,29 @@ export function useAuthFlow(locale: string) {
         ? tAuth("accountDeleted")
         : null;
 
+  // A15: el enlace caducado dice qué hacer según de dónde venía (el callback
+  // añade `mode=reset` si era de recuperar y `resend=1` si era de confirmar).
+  const expiredKey =
+    callbackKey === "authLinkExpired"
+      ? mode === "reset"
+        ? "authLinkExpiredReset"
+        : searchParams.get("resend") === "1"
+          ? "authLinkExpiredConfirm"
+          : callbackKey
+      : callbackKey;
   const initialError =
     errorParam === "demo_unavailable"
       ? tAuth("demoUnavailable")
-      : callbackKey
-        ? tErrors(callbackKey)
+      : expiredKey
+        ? tErrors(expiredKey)
         : null;
 
-  const [form, setForm] = useState<FormState>({ ...EMPTY_FORM, error: initialError });
+  const [form, setForm] = useState<FormState>({
+    ...EMPTY_FORM,
+    error: initialError,
+    // Con la confirmación caducada se ofrece reenviarla, como al entrar sin confirmar.
+    errorKey: expiredKey === "authLinkExpiredConfirm" ? "emailNotConfirmed" : EMPTY_FORM.errorKey,
+  });
   const [sent, setSent] = useState<SentKind | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [resending, setResending] = useState(false);
@@ -315,7 +337,9 @@ export function useAuthFlow(locale: string) {
 
   function fail(error: AuthErrorLike | null) {
     const key = getAuthErrorKeyFromError(error);
-    setForm((prev) => ({ ...prev, loading: false, error: tErrors(key), errorKey: key }));
+    // A15: el fallo sin nombre dice qué hacer (conexión), no «se nos ha escapado».
+    const text = key === "somethingWentWrong" ? tErrors("authGeneric") : tErrors(key);
+    setForm((prev) => ({ ...prev, loading: false, error: text, errorKey: key }));
   }
 
   function showSent(kind: SentKind) {
@@ -385,7 +409,7 @@ export function useAuthFlow(locale: string) {
         // R2: sin esto el enlace de confirmación volvía a la Site URL sin
         // canjear el código. El idioma viaja a los metadatos para que las
         // plantillas del correo salgan en el idioma del alta.
-        emailRedirectTo: callbackUrl(dest, attribution),
+        emailRedirectTo: callbackUrl(dest, attribution, undefined, "signup"),
         // El personaje también viaja aquí: si se confirma desde otro
         // navegador, el callback lo aplica (el `localStorage` no está allí).
         // SEG-7: la aceptación la convierte en `terms_accepted_at` el
@@ -469,6 +493,14 @@ export function useAuthFlow(locale: string) {
 
   /** Reenvía el último correo (confirmación o recuperación). */
   async function handleResend(kind: SentKind) {
+    // Sin un correo válido no hay a quién reenviar (se llega aquí también desde
+    // un enlace caducado, con el campo vacío): se pide en el campo y el aviso
+    // con su botón se queda.
+    if (!isValidEmail(form.email)) {
+      setForm((prev) => ({ ...prev, fieldErrors: { ...prev.fieldErrors, email: tErrors("invalidEmail") } }));
+      emailRef.current?.focus();
+      return;
+    }
     setResending(true);
     setResent(false);
     const supabase = await getSupabase();
@@ -477,7 +509,7 @@ export function useAuthFlow(locale: string) {
         ? await supabase.auth.resend({
             type: "signup",
             email: form.email,
-            options: { emailRedirectTo: callbackUrl(dest, attribution) },
+            options: { emailRedirectTo: callbackUrl(dest, attribution, undefined, "signup") },
           })
         : await supabase.auth.resetPasswordForEmail(form.email, {
             redirectTo: callbackUrl(`/${locale}/reset-password`),

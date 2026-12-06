@@ -171,7 +171,7 @@ test.describe("pública con SALA_MARCA=1", () => {
     await open(page, "/es/privacy");
     const header = page.locator(HEADER);
     await expect(header.getByRole("link", { name: es.auth.signIn })).toHaveAttribute("href", "/es/login?mode=login");
-    await expect(header.getByRole("link", { name: es.auth.signUp })).toHaveAttribute("href", "/es/login?mode=register");
+    await expect(header.getByRole("link", { name: es.auth.createAccount })).toHaveAttribute("href", "/es/login?mode=register");
     await expectNoBlockingViolations(page, "cabecera pública", HEADER);
     await expectNoBlockingViolations(page, "pie público", FOOTER);
     await page.setViewportSize({ width: 320, height: 640 });

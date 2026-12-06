@@ -50,6 +50,12 @@ export function RateStep({
     <section aria-labelledby="welcome-heading" className="animate-toast-in flex flex-col gap-7">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
+          {/* A13: «Ya estás dentro» en el primer paso, sea cual sea. */}
+          {isFirstStep && (
+            <p className="mb-5 inline-block rotate-[-4deg] rounded-pill bg-accent-lime px-3.5 py-1.5 font-display text-xs font-extrabold tracking-wide text-on-accent-lime shadow-sticker">
+              {t('welcomeBadge')}
+            </p>
+          )}
           <h1 id="welcome-heading" ref={headingRef} tabIndex={-1} className={HEADING_CLASS}>
             {t('rateTitle')}
           </h1>
@@ -131,7 +137,7 @@ export function RateStep({
               onNext()
             }}
           >
-            {t('toRecommendations')}
+            {t('continue')}
           </KButton>
         </div>
       </div>
