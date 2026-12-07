@@ -168,8 +168,8 @@ describe('varios', () => {
     const en = JSON.parse(readFileSync(path.resolve(__dirname, '../../../messages/en.json'), 'utf8'))
     expect(es.legal.terms.version).toBe(`Versión ${TERMS_VERSION}`)
     expect(en.legal.terms.version).toBe(`Version ${TERMS_VERSION}`)
-    expect(es.legal.terms.updated).toContain('octubre de 2026')
-    expect(TERMS_VERSION).toBe('2026-10')
+    expect(es.legal.terms.updated).toContain('diciembre de 2026')
+    expect(TERMS_VERSION).toBe('2026-12')
   })
 
   it('el borrado se cumple a los 7 días', () => {

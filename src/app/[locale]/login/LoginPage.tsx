@@ -10,6 +10,7 @@ import { useAuthFlow } from "@/hooks/useAuthFlow";
 import { AuthShell } from "./AuthShell";
 import { PasswordField } from "./PasswordField";
 import { TermsCheckbox } from "./TermsCheckbox";
+import { PrivacyFirstLayer } from "./PrivacyFirstLayer";
 import { AuthError } from "./AuthError";
 
 // La lógica vive en `src/hooks/useAuthFlow.ts` (rescate F0); se reexporta lo
@@ -315,6 +316,8 @@ export function LoginPage({ locale }: LoginPageProps) {
             error={form.fieldErrors.terms}
           />
         )}
+        {/* A23: primera capa del art. 13, antes del botón que crea la cuenta. */}
+        {mode === "register" && <PrivacyFirstLayer />}
 
         {/* Error global (A7): tinta sobre panel, el rojo en el borde y el
             dibujo. Se anuncia (ACC-3) y el foco se queda en «Entrar» (A16). */}

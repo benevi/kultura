@@ -157,6 +157,18 @@ describe('WelcomeFlow', () => {
     expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  // A23 (En0h): quien se da de alta con Google acepta aquí; la primera capa
+  // del art. 13 va junto a la casilla, y no sale si ya la aceptó.
+  it('con la casilla pendiente enseña la primera capa de privacidad', () => {
+    const { unmount } = renderFlow({ needsTerms: true })
+    const layer = document.querySelector('[data-first-layer]') as HTMLElement
+    expect(layer).toHaveTextContent('privacyFirstLayer')
+    expect(within(layer).getByRole('link')).toHaveAttribute('href', '/privacy')
+    unmount()
+    renderFlow({ needsTerms: false })
+    expect(document.querySelector('[data-first-layer]')).toBeNull()
+  })
+
   it('con la casilla marcada, saltar todo acepta y termina en la misma petición', async () => {
     renderFlow({ next: '/es/u/benevi' })
     fireEvent.click(screen.getByRole('checkbox'))

@@ -186,7 +186,7 @@ export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon =
   const showSkip = !termsOnly && !(nameLast && step === 'name')
 
   return (
-    <main className="min-h-dvh bg-surface-base py-6 md:py-10">
+    <main className="flex-1 bg-surface-base py-6 md:py-10">
       <div className="page-grid flex flex-col gap-8">
         <header className="flex items-center justify-between gap-4">
           <Logo size={28} />

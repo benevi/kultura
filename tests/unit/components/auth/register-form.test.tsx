@@ -94,8 +94,9 @@ describe("LoginPage — modo register", () => {
     render(<LoginPage locale="es" />);
     expect(screen.getByText("valueLine")).toBeInTheDocument();
     // A39: abren otra pestaña y lo dicen.
-    expect(screen.getByRole("link", { name: /^terms\s*newTab$/ })).toHaveAttribute("href", "/terms");
-    expect(screen.getByRole("link", { name: /^privacy\s*newTab$/ })).toHaveAttribute("href", "/privacy");
+    const terms = screen.getByRole("checkbox").closest("label") as HTMLElement;
+    expect(within(terms).getByRole("link", { name: /^terms\s*newTab$/ })).toHaveAttribute("href", "/terms");
+    expect(within(terms).getByRole("link", { name: /^privacy\s*newTab$/ })).toHaveAttribute("href", "/privacy");
   });
 
   // SEG-7: sin la casilla no hay alta, y el error lleva el foco a la casilla.
@@ -215,6 +216,20 @@ describe("LoginPage — modo register", () => {
     await waitFor(() =>
       expect(h.replace).toHaveBeenCalledWith("/es/welcome?next=%2Fes%2Fu%2Fbenevi%2Fl%2F3")
     );
+  });
+
+  // A23 (En0h): primera capa del art. 13 junto al alta, con la política en otra pestaña.
+  it("enseña la primera capa de privacidad bajo el alta", () => {
+    render(<LoginPage locale="es" />);
+    const layer = document.querySelector("[data-first-layer]") as HTMLElement;
+    expect(layer).toHaveTextContent("privacyFirstLayer");
+    const link = within(layer).getByRole("link");
+    expect(link).toHaveAttribute("href", "/privacy");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveTextContent("newTab");
+    // Se lee antes del botón que crea la cuenta.
+    const submit = screen.getByRole("button", { name: "createAccount" });
+    expect(layer.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // Q9 (A10): no confirma que el correo tenga cuenta; ofrece las dos salidas.

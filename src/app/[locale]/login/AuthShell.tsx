@@ -24,10 +24,13 @@ interface AuthShellProps {
  * Marco común de login y contraseña nueva: enlace de vuelta a la portada
  * (DIS-13) y la tarjeta. El gutter derecho es 6px mayor en móvil para que
  * tarjeta + sombra queden con ≥ 16px a cada lado.
+ *
+ * Ocupa el alto que deja el pie legal (En0h): la página lo envuelve con
+ * `AUTH_PAGE` (`components/legal/AuthFooter`) y pone el pie después.
  */
 export function AuthShell({ children, backLabel, cardClassName }: AuthShellProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-surface-base py-10 pl-4 pr-[22px] md:px-4">
+    <main className="flex flex-1 flex-col items-center justify-center bg-surface-base py-10 pl-4 pr-[22px] md:px-4">
       <div className="w-full max-w-[440px]">
         <Link
           href="/"

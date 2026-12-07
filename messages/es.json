@@ -86,6 +86,7 @@
     "demoNoPassword": "La cuenta demo no tiene contraseña que cambiar. Crea tu cuenta para tener la tuya.",
     "termsLabel": "Tengo 14 años o más, acepto los <terms>Términos</terms> y he leído la <privacy>Política de privacidad</privacy>.",
     "termsRequired": "Marca la casilla para continuar.",
+    "privacyFirstLayer": "Responsable: Víctor Franco. Uso tus datos para darte la cuenta y el servicio, como parte del contrato que aceptas, y por interés legítimo para la seguridad y las estadísticas. Los reciben los proveedores que hacen funcionar KULTURA, algunos de EE. UU., con garantías; no hay anuncios ni vendo datos. Puedes ver, corregir, llevarte o borrar tus datos, oponerte y reclamar ante la AEPD. <privacy>Más información en Privacidad</privacy>.",
     "deletionScheduled": "Tu cuenta se borrará el {date}. Si cambias de idea, entra antes y cancélalo en Ajustes.",
     "accountDeleted": "Tu cuenta y tus datos se han borrado. Gracias por pasar por KULTURA.",
     "characters": {
@@ -1354,7 +1355,7 @@
     "errorUsernameReserved": "Ese nombre está reservado. Prueba con otro.",
     "privacy": "Privacidad",
     "libraryVisibility": "Quién ve tu biblioteca",
-    "libraryVisibilityHint": "Tus títulos, notas y estadísticas. Sin cuenta no la ve nadie.",
+    "libraryVisibilityHint": "Tus títulos, notas y estadísticas. Con «Cualquiera con cuenta», también quien abra la demo sin registrarse.",
     "visibility": {
       "public": "Cualquiera con cuenta",
       "publicHint": "Cualquier persona registrada en KULTURA.",
@@ -1807,7 +1808,7 @@
       "appHeader": "App",
       "yes": "Sí",
       "no": "No",
-      "note": "Formato principal de cada app según su web (diciembre de 2026). Letterboxd, Trakt, MyAnimeList, Goodreads y Backloggd son marcas de sus dueños; KULTURA no está afiliada a ellas."
+      "note": "Formato principal de cada app según su web (diciembre de 2026): un «No» quiere decir que ese formato no es el suyo, aunque a veces se pueda apuntar algo. Letterboxd, Trakt, MyAnimeList, Goodreads y Backloggd son marcas de sus dueños; KULTURA no está afiliada a ellas."
     },
     "faq": {
       "title": "Preguntas",
@@ -2056,12 +2057,12 @@
     "privacy": {
       "title": "Política de privacidad",
       "metaDescription": "Qué datos trata KULTURA, para qué, con qué proveedores, cuánto tiempo y cómo ejercer tus derechos, explicado sin rodeos.",
-      "updated": "Última actualización: 4 de diciembre de 2026",
-      "version": "Versión 2026-12",
+      "updated": "Última actualización: 7 de diciembre de 2026",
+      "version": "Versión 2026-12-07",
       "summary": {
         "s1": "KULTURA la hago yo, Víctor Franco, como proyecto personal gratuito y sin anuncios. Para cualquier cosa sobre tus datos, escríbeme a <mail>{email}</mail>.",
         "s2": "Solo trato lo necesario para que la app funcione (tu correo, tu nombre de usuario y lo que guardas y compartes) y lo que tú activas, como el resumen semanal por correo. No vendo datos ni hago publicidad.",
-        "s3": "Tu biblioteca la ven por defecto solo tus amigos y lo puedes cambiar en <settings>Ajustes</settings>. Sin cuenta, nadie la ve.",
+        "s3": "Tu biblioteca la ven por defecto solo tus amigos y lo puedes cambiar en <settings>Ajustes</settings>. Si eliges «Cualquiera con cuenta», también la ve quien abra la cuenta de demostración, sin registrarse.",
         "s4": "La IA de Anthropic solo recibe una lista corta de títulos y notas cuando pulsas «Recomiéndame», nunca tu nombre ni tu correo.",
         "s5": "Puedes descargar tus datos y borrar tu cuenta desde Ajustes. Si mi respuesta no te convence, puedes reclamar ante la <aepd>AEPD</aepd>."
       },
@@ -2078,7 +2079,7 @@
           "list": {
             "account": "<b>Cuenta</b>: correo y contraseña (la guarda cifrada Supabase; yo no puedo verla) o, si entras con Google, tu correo y los datos básicos de perfil que comparte Google (nombre y foto, que KULTURA no muestra). También tu nombre de usuario, avatar, biografía opcional, idioma y la fecha y versión de los términos que aceptaste.",
             "library": "<b>Biblioteca</b>: títulos guardados, estado, notas, progreso y fechas.",
-            "social": "<b>Actividad social</b>: amistades y solicitudes, bloqueos, mensajes privados, listas, grupos y sus publicaciones, recomendaciones entre amigos y notificaciones.",
+            "social": "<b>Actividad social</b>: amistades y solicitudes, bloqueos, mensajes privados, listas, grupos y sus publicaciones, recomendaciones entre amigos y notificaciones. Si te registras con el enlace de invitación de alguien, quedáis como amigos y, con la visibilidad por defecto, cada uno ve la biblioteca del otro. Puedes quitar la amistad cuando quieras.",
             "weekly": "<b>Resumen semanal por correo</b>, si lo activas: si está activado, cuándo lo aceptaste o te diste de baja y con qué versión del texto, una huella (hash) de la dirección que confirmaste para saber si ha cambiado, qué semanas te lo envié y cuándo te mandé enlaces de confirmación, para no mandar demasiados.",
             "sent": "<b>Lo que me envías</b>: sugerencias y denuncias. En el <report>formulario de denuncia sin cuenta</report>, también el correo de contacto si decides dejarlo.",
             "technical": "<b>Datos técnicos</b>: dirección IP y datos del navegador para servir la web, frenar abusos y limitar peticiones; informes de errores, y datos de uso agregados (ver «Analítica y cookies»). Si activas las notificaciones push en un dispositivo, también la dirección de avisos que crea su navegador, sus claves de cifrado y el idioma de los avisos."
@@ -2089,7 +2090,7 @@
         "purposes": {
           "title": "Para qué y con qué base legal",
           "list": {
-            "service": "<b>Prestarte el servicio</b> (cuenta, biblioteca, listas, amigos, chat y grupos): ejecución del contrato que aceptas al registrarte (art. 6.1.b RGPD).",
+            "service": "<b>Prestarte el servicio</b> (cuenta, biblioteca, listas, amigos, chat y grupos): ejecución del contrato que aceptas al registrarte o al entrar por primera vez (art. 6.1.b RGPD).",
             "ai": "<b>Recomendaciones con IA</b>, solo cuando pulsas el botón: es una función que pides tú, dentro del mismo contrato. Si no lo pulsas, no se envía nada.",
             "security": "<b>Seguridad</b> (límite de peticiones, prevención de abusos, diagnóstico de errores y copias de seguridad): interés legítimo en que el servicio funcione y sea seguro (art. 6.1.f RGPD).",
             "moderation": "<b>Denuncias y moderación</b>: cumplir el Reglamento de Servicios Digitales (art. 6.1.c RGPD) e interés legítimo en proteger a quienes usan KULTURA.",
@@ -2108,11 +2109,12 @@
         "visibility": {
           "title": "Quién ve lo que compartes",
           "list": {
-            "library": "<b>Tu biblioteca</b> (títulos, notas y estadísticas): por defecto, solo tus amigos. En <settings>Ajustes</settings> eliges entre «Cualquiera con cuenta», «Solo mis amigos» y «Solo yo». Sin sesión no la ve nadie.",
-            "profile": "<b>Tu perfil público</b> ({site}/u/tu-usuario): nombre de usuario, avatar, biografía y las listas que marques como públicas. Lo puede ver cualquiera, también sin cuenta.",
+            "library": "<b>Tu biblioteca</b> (títulos, notas y estadísticas): por defecto, solo tus amigos. En <settings>Ajustes</settings> eliges entre «Cualquiera con cuenta», «Solo mis amigos» y «Solo yo». Sin cuenta propia no la ve nadie, salvo quien abra la cuenta de demostración si la tienes en «Cualquiera con cuenta». La excepción es la nota de un título que compartas tú con su enlace: quien tenga ese enlace ve tu nota de ese título, también la que pongas después y también sin cuenta. El enlace no caduca; deja de funcionar si pones tu biblioteca en «Solo yo» o quitas el título.",
+            "profile": "<b>Tu perfil público</b> ({site}/u/tu-usuario): nombre de usuario, avatar, biografía y las listas que marques como públicas. Lo puede ver cualquiera, también sin cuenta. Quien tiene cuenta puede ver además cuándo te registraste, tu idioma y la visibilidad que has elegido para tu biblioteca.",
             "lists": "<b>Listas</b>: privadas salvo que elijas hacerlas públicas. Las compartidas las ven también sus miembros.",
             "messages": "<b>Mensajes privados</b>: solo las personas de esa conversación. Solo puedes escribir a tus amigos, y quien hayas bloqueado no puede escribirte.",
-            "groups": "<b>Grupos</b>: las publicaciones solo las ven sus miembros; el nombre y la descripción de un grupo público, cualquiera con cuenta."
+            "groups": "<b>Grupos</b>: las publicaciones solo las ven sus miembros. El nombre, la descripción y la lista de miembros de un grupo público los ve cualquiera con cuenta.",
+            "demo": "<b>Cuenta de demostración</b>: la abre cualquiera desde la portada, sin registrarse, y ve lo mismo que cualquier persona con cuenta: tu perfil, tu biblioteca si la tienes en «Cualquiera con cuenta» y los grupos públicos con sus miembros. No puede escribir ni publicar. Si le mandas una solicitud de amistad, tu nombre de usuario lo verá quien la abra."
           },
           "p1": "Tu nombre de usuario no se saca de tu correo y tu correo no se muestra a nadie."
         },
@@ -2121,7 +2123,7 @@
           "p1": "Para que KULTURA funcione uso estos proveedores, que tratan datos por encargo mío y con un contrato de tratamiento de datos:",
           "list": {
             "vercel": "<b>Vercel</b> (Vercel Inc., EE. UU.): alojamiento de la web, con el servidor en Fráncfort (UE), medición de visitas y optimización y caché temporal de imágenes, incluidas las imágenes para compartir enlaces.",
-            "supabase": "<b>Supabase</b> (Supabase Inc., EE. UU.): base de datos e inicio de sesión, alojados en la UE (Fráncfort).",
+            "supabase": "<b>Supabase</b> (Supabase Inc., EE. UU.): base de datos e inicio de sesión, alojados en la UE (Fráncfort). También envía los correos de acceso: confirmar la cuenta y el cambio de correo, recuperar la contraseña y los códigos de seguridad.",
             "anthropic": "<b>Anthropic</b> (Anthropic PBC, EE. UU.): recomendaciones con IA, solo al pulsar el botón.",
             "sentry": "<b>Sentry</b> (Functional Software Inc., EE. UU.): informes de errores, alojados en la UE (Alemania).",
             "resend": "<b>Resend</b> (Plus Five Five Inc., EE. UU.): envía el resumen semanal y sus correos de confirmación, solo si lo activas, y me envía el aviso de cada denuncia. Del resumen recibe tu dirección, tu nombre de usuario, los títulos y fechas de esa semana y los enlaces del correo; el enlace de baja lleva un identificador interno de tu cuenta. De cada denuncia recibe su contenido y, si lo dejaste, tu correo de contacto. Guarda cada correo enviado y su registro 30 días.",
@@ -2131,7 +2133,7 @@
             "github": "<b>GitHub</b> (GitHub Inc., EE. UU.): guarda las copias de seguridad, que se cifran antes de salir, así que GitHub no puede leerlas."
           },
           "p2": "Varios son empresas de EE. UU. o pueden acceder desde allí para dar soporte. Esas <b>transferencias internacionales</b> se amparan en el Marco de Privacidad de Datos UE-EE. UU. cuando la empresa está adherida y, en todo caso, en las cláusulas contractuales tipo de la Comisión Europea incluidas en sus condiciones de tratamiento (arts. 45 y 46 RGPD).",
-          "p3": "La información de los títulos sale de catálogos públicos: TMDB (con datos de JustWatch para «Dónde ver»), RAWG, Steam, AniList, MangaDex, Open Library, Google Books y Comic Vine. Para saber que un mismo título está en varios catálogos (por ejemplo, un anime de AniList y su ficha en TMDB) se consulta Wikidata. Las consultas las hace el servidor de KULTURA con el texto de la búsqueda o el identificador público del título, sin tu IP ni tu cuenta. Las portadas se muestran de dos formas: muchas se cargan directamente desde los servidores de imágenes de esos catálogos, que reciben tu IP como al visitar cualquier web; otras pasan por el servicio de imágenes de Vercel, que las descarga, las adapta al tamaño de tu pantalla y guarda una copia temporal en caché, que caduca sola, para servirlas más rápido. En ese caso el catálogo no recibe tu IP. Las imágenes para compartir enlaces pueden incluir la portada del título.",
+          "p3": "La información de los títulos sale de catálogos públicos: TMDB (con datos de JustWatch para «Dónde ver»), RAWG, Steam, AniList, MangaDex, Open Library, Google Books y Comic Vine. Para saber que un mismo título está en varios catálogos (por ejemplo, un anime de AniList y su ficha en TMDB) se consulta Wikidata. Las consultas las hace el servidor de KULTURA con el texto de la búsqueda o el identificador público del título, sin tu IP ni tu cuenta. Las portadas se muestran de dos formas: muchas se cargan directamente desde los servidores de imágenes de esos catálogos, que reciben tu IP como al visitar cualquier web; otras pasan por el servicio de imágenes de Vercel, que las descarga, las adapta al tamaño de tu pantalla y guarda una copia temporal en caché, que caduca sola, para servirlas más rápido. En ese caso el catálogo no recibe tu IP. Las imágenes para compartir enlaces pueden incluir la portada del título. Para la portada de la web, KULTURA guarda además copias recortadas de algunas portadas e imágenes, que pueden salir de TMDB, Steam, MangaDex o RAWG, y un mapa de profundidad hecho a partir de cada una para el efecto de relieve. Se guardan en Supabase, en la UE (Fráncfort); cuando se renuevan, las anteriores se borran solas a las pocas semanas. No contienen datos tuyos.",
           "p4": "Los tráileres de algunas fichas son de YouTube (Google): el tráiler se carga desde youtube-nocookie.com solo cuando pulsas reproducir; a partir de ese momento se aplica la política de Google.",
           "p5": "Ningún proveedor recibe datos para publicidad, y no vendo ni cedo datos a nadie salvo obligación legal."
         },
@@ -2191,8 +2193,8 @@
     "terms": {
       "title": "Términos de uso",
       "metaDescription": "Las normas de KULTURA: qué ofrece, qué se puede y qué no se puede hacer, cómo se moderan las denuncias y cómo darte de baja.",
-      "updated": "Última actualización: 23 de octubre de 2026",
-      "version": "Versión 2026-10",
+      "updated": "Última actualización: 7 de diciembre de 2026",
+      "version": "Versión 2026-12",
       "summary": {
         "s1": "KULTURA es gratuita y sin anuncios, y la mantiene una persona: Víctor Franco.",
         "s2": "Necesitas tener al menos 14 años y respetar a los demás: nada de acoso, odio, spam ni contenido ilegal.",
@@ -2200,7 +2202,7 @@
         "s4": "Cualquiera puede denunciar contenido, incluso sin cuenta, en el <report>formulario de denuncia</report>. Cada denuncia la revisa una persona y las decisiones se explican.",
         "s5": "Puedes irte cuando quieras: exporta tus datos y borra tu cuenta desde Ajustes."
       },
-      "intro": "Estos términos regulan el uso de KULTURA ({site}). Al crear una cuenta los aceptas. Cómo trato tus datos lo explica la <privacy>política de privacidad</privacy>. Si no estás de acuerdo, no uses el servicio.",
+      "intro": "Estos términos regulan el uso de KULTURA ({site}). Los aceptas al crear tu cuenta, marcando la casilla del registro o, si entras con Google, la que te aparece la primera vez que entras. Cómo trato tus datos lo explica la <privacy>política de privacidad</privacy>. Si no estás de acuerdo, no uses el servicio.",
       "sections": {
         "provider": {
           "title": "Quién presta el servicio",
@@ -2264,7 +2266,7 @@
         },
         "changes": {
           "title": "Cambios",
-          "p1": "Si cambio algo importante, lo avisaré dentro de la app al menos 15 días antes de que se aplique. Si después sigues usando KULTURA, aceptas la nueva versión; si no, puedes borrar tu cuenta."
+          "p1": "Si cambio algo importante, lo avisaré dentro de la app al menos 15 días antes de que se aplique. Si el cambio afecta a lo que puedes hacer en KULTURA o a lo que te comprometes, desde ese día te pediré que aceptes la versión nueva marcando la casilla otra vez, y sin aceptarla no podrás seguir usándola. Mientras tanto puedes exportar tus datos y borrar tu cuenta desde Ajustes; si ya no puedes entrar, escríbeme y lo hago yo. Los cambios que solo aclaran o corrigen el texto se aplican con el aviso, sin pedirte nada."
         }
       }
     },
