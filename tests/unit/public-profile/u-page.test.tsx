@@ -262,6 +262,16 @@ describe('/u con sesión', () => {
     expect(String(note?.className)).not.toContain('min-h-11')
     expect(all(tree, h.M.ReportButton)).toHaveLength(0)
   })
+
+  it('el dueño sin sus columnas privadas (lectura fallida): sin nota de visibilidad, nunca «pública» por defecto', async () => {
+    h.user = { id: 'owner-1' }
+    h.details.mockResolvedValue(null)
+    const tree = await render()
+    expect(all(tree, h.M.CollectionOwner)[0].owner).toMatchObject({ createdAt: null, libraryVisibility: null })
+    // El enlace en línea de la nota (el de «Editar perfil» no lleva clase).
+    expect(all(tree, h.M.Link).filter((l) => l.href === '/settings' && typeof l.className === 'string')).toHaveLength(0)
+    expect(all(tree, h.M.InviteLinkButton)).toHaveLength(1)
+  })
 })
 
 describe('/u con un bloqueo entre quien mira y el dueño', () => {

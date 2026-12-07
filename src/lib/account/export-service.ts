@@ -34,10 +34,14 @@ export async function buildAccountExport(supabase: SupabaseClient, user: User): 
     .select('username, bio, avatar_color, avatar_icon, avatar_initials')
     .eq('id', user.id)
     .single()
-  // Idioma y fecha de alta: solo los lee su dueño, en el servidor (own-private).
-  const own = profileError || !profile ? null : await readOwnPrivateColumns(user.id)
-  if (profileError || !profile || !own) {
+  if (profileError || !profile) {
     log.error('Failed to fetch profile for export', { err: profileError, userId: user.id })
+    return failure('internal', { message: 'Failed to export data' })
+  }
+  // Idioma y fecha de alta: solo los lee su dueño, en el servidor (own-private).
+  const own = await readOwnPrivateColumns(user.id)
+  if (!own) {
+    log.error('Failed to read own private columns for export', { userId: user.id })
     return failure('internal', { message: 'Failed to export data' })
   }
 

@@ -29,6 +29,7 @@ type Scenario = {
 const h = vi.hoisted(() => ({
   s: null as unknown as Scenario,
   ownerScale: 'ten' as string,
+  ownerDetails: undefined as null | undefined,
   calls: [] as string[],
 }))
 
@@ -101,7 +102,7 @@ const LISTS = [
 vi.mock('@/lib/social/public-collection', () => ({
   getPublicCollection: vi.fn(async () => ({ owner: { ...OWNER }, lists: h.s.lists ? LISTS : [] })),
   getLibraryShowcase: vi.fn(async () => SHOWCASE),
-  getOwnerDetails: vi.fn(async () => (h.calls.push('details'), { createdAt: '2026-10-01T10:00:00.000Z', libraryVisibility: h.s.visibility })),
+  getOwnerDetails: vi.fn(async () => (h.calls.push('details'), h.ownerDetails === null ? null : { createdAt: '2026-10-01T10:00:00.000Z', libraryVisibility: h.s.visibility })),
   viewerCanReadLibrary: vi.fn(async () => h.s.canRead),
 }))
 // «Sala» (P3): la sesión con su perfil, los avisos, la escala del dueño y las piezas.
@@ -184,6 +185,7 @@ const SCENARIOS: Record<string, Scenario> = {
 beforeEach(() => {
   h.calls = []
   h.ownerScale = 'ten'
+  h.ownerDetails = undefined
   delete process.env.SALA_PERFIL
 })
 afterEach(() => {
@@ -330,5 +332,15 @@ describe('/u con «Sala» (SALA_PERFIL=1)', () => {
     expect(fav.hint).toBe('collection.favoritesHint')
     expect((fav.items as Array<Record<string, unknown>>)[0].detail).toBe('collection.favoriteRating(ten,9)')
     expect(props(html, 'state')[0]).toMatchObject({ name: 'lists-empty', title: 'collection.emptyOwn' })
+  })
+
+  it('el dueño sin sus columnas privadas (lectura fallida): sin nota de visibilidad ni fecha, nunca «pública» por defecto', async () => {
+    h.s = SCENARIOS.propio
+    h.ownerDetails = null
+    const html = await renderPage()
+    expect(html).not.toContain('data-sala-profile-owner-note')
+    expect(html).not.toContain('settings.visibility.public')
+    expect(props(html, 'header')[0]).toMatchObject({ memberSince: null })
+    expect(props(html, 'InviteLinkButton')).toHaveLength(1)
   })
 })

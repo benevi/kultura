@@ -1,4 +1,8 @@
+import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createLogger } from '@/lib/logger'
+
+const log = createLogger('account/own-private')
 
 // ============================================================
 // KULTURA — Columnas de `users` que solo lee su dueño (fase 8.5)
@@ -23,6 +27,11 @@ export async function readOwnPrivateColumns(userId: string): Promise<OwnPrivateC
     .select('created_at, preferred_locale, library_visibility')
     .eq('id', userId)
     .maybeSingle()
-  if (error || !data) return null
+  if (error) {
+    // Solo el código: ni el id ni filas en los logs.
+    log.warn('own private columns read failed', { code: error.code })
+    return null
+  }
+  if (!data) return null
   return data as OwnPrivateColumns
 }

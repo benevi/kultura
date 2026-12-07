@@ -152,7 +152,9 @@ export async function SalaPublicCollection({
     </>
   ) : null
 
-  const visibility = owner.libraryVisibility ?? 'public'
+  // Solo la del dueño, leída en el servidor; si falló, `null` y sin nota
+  // (nunca adivinar «pública»).
+  const visibility = owner.libraryVisibility
   const hiddenTitle = tp('libraryHidden', { username })
 
   const content = (
@@ -178,7 +180,7 @@ export async function SalaPublicCollection({
       </SalaProfileHeaderLazy>
 
       {/* Quién ve qué, con el camino a Ajustes: solo lo ve su dueño. */}
-      {isOwner ? (
+      {isOwner && visibility ? (
         <p data-sala-profile-owner-note="" className="font-sala-text text-sala-ink-secondary sala-type-small max-w-prose">
           {t('ownerNote', { visibility: ts(`visibility.${visibility}`) })}{' '}
           {visibility === 'public' ? `${t('ownerNoteNoAccount')} ` : null}

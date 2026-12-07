@@ -52,6 +52,7 @@ import {
   type LibraryShowcase,
   type PublicList,
   type PublicOwner,
+  type LibraryVisibility,
 } from '@/lib/social/public-collection'
 import { parseAttributionRecord, withAttribution, type AttributionParams } from '@/lib/analytics/attribution'
 import { invitePath, isValidInviteSignature } from '@/lib/analytics/invite'
@@ -246,7 +247,8 @@ export default async function PublicCollectionPage({ params, searchParams }: Pro
           actions={<OwnerActions owner={owner} locale={locale} viewer={viewer} isOwner={isOwner} />}
         />
 
-        {isOwner ? <OwnerNote owner={owner} /> : null}
+        {/* Sin su visibilidad (lectura fallida) no se adivina: sin nota. */}
+        {isOwner && owner.libraryVisibility ? <OwnerNote visibility={owner.libraryVisibility} /> : null}
 
         {/* Biblioteca (D-04b) */}
         {canRead && showcase ? (
@@ -320,11 +322,9 @@ export default async function PublicCollectionPage({ params, searchParams }: Pro
 }
 
 /** Quién ve la biblioteca del dueño, con enlace a Ajustes (solo lo ve él). */
-async function OwnerNote({ owner }: { owner: PublicOwner }) {
+async function OwnerNote({ visibility }: { visibility: LibraryVisibility }) {
   const t = await getTranslations('collection')
   const ts = await getTranslations('settings')
-  // Sin la columna rige la política de W1: cualquiera con sesión.
-  const visibility = owner.libraryVisibility ?? 'public'
   return (
     <p className="-mt-4 text-meta text-text-secondary">
       {t('ownerNote', { visibility: ts(`visibility.${visibility}`) })}{' '}
