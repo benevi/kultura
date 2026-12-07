@@ -5,6 +5,7 @@ import { env } from "@/lib/env.server";
 import { checkRateLimitDistributed, LIMITS } from "@/lib/rate-limit";
 import { createLogger } from "@/lib/logger";
 import { routing } from "@/i18n/routing";
+import { isSameOriginRequest } from "@/lib/utils/same-origin";
 
 const log = createLogger("auth/demo");
 
@@ -24,10 +25,15 @@ function pickLocale(raw: FormDataEntryValue | null): string {
  * `app_metadata.demo` (ver `src/lib/demo.ts`).
  *
  * Es POST (un formulario en la landing), no un enlace: cambia la sesión, y un
- * GET lo dispararía cualquier precarga del navegador.
+ * GET lo dispararía cualquier precarga del navegador. Y solo desde la propia
+ * web (En0c): si no, otra página podría mandar el formulario, sacar a alguien
+ * de su sesión y meterle en la demo sin que lo note. Desde fuera, 403.
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const { origin } = new URL(request.url);
+  if (!isSameOriginRequest(request, origin)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   const form = await request.formData().catch(() => null);
   const locale = pickLocale(form?.get("locale") ?? null);
   const fail = () => NextResponse.redirect(`${origin}/${locale}/login?error=demo_unavailable`, 303);
