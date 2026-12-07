@@ -13,6 +13,8 @@
 // Devuelve una función que lo desmonta todo.
 // ============================================================
 
+import { sceneColors } from "@/lib/landing/scene-color";
+
 export interface HeroScene {
   image: string;
   depth: string;
@@ -349,10 +351,6 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   const cap = hero.querySelector<HTMLElement>(".kl-cap");
   const phImg = hero.querySelector<HTMLImageElement>("img.kl-ph");
   let heroIdx = 0, segStart = performance.now(), paused = RM;
-  const lum = (h: string) => {
-    const n = parseInt(h.slice(1), 16);
-    return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  };
   function setScene(i: number) {
     const s = scenes[i];
     if (cap) {
@@ -363,8 +361,11 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
       cap.appendChild(f);
     }
     segs.forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
+    // A5: el botón, con fondo y tinta por contraste (≥ 4,5:1), no por luminosidad.
+    const btn = sceneColors(s.accent);
     root.style.setProperty("--scene", s.accent);
-    root.style.setProperty("--scene-ink", lum(s.accent) > 0.55 ? "#0a0a0a" : "#f2f2f0");
+    root.style.setProperty("--scene-btn", btn.bg);
+    root.style.setProperty("--scene-ink", btn.ink);
     // Sin WebGL, la imagen plana sigue a la escena.
     if (!bg && phImg) { phImg.src = s.image; phImg.style.objectPosition = `${s.fx * 100}% ${s.fy * 100}%`; }
     heroIdx = i;
@@ -384,10 +385,17 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     };
     requestAnimationFrame(tick);
   }
-  segs.forEach((b) => on(b, "click", () => go(Number(b.dataset.i))));
+  // A19: el pie solo se anuncia cuando alguien elige la escena (región aparte,
+  // siempre «polite»), no cada vez que pasa sola.
+  const capLive = hero.querySelector<HTMLElement>("[data-cap-live]");
+  segs.forEach((b) => on(b, "click", () => {
+    const i = Number(b.dataset.i);
+    go(i);
+    if (capLive && scenes[i]) capLive.textContent = `${scenes[i].caption} ${scenes[i].meta}`.trim();
+  }));
   if (pauseBtn) {
+    // El nombre dice lo que hace (Pausar/Reanudar); sin `aria-pressed`, que lo contradiría.
     const sync = () => {
-      pauseBtn.setAttribute("aria-pressed", String(paused));
       pauseBtn.setAttribute("aria-label", paused ? pauseBtn.dataset.play! : pauseBtn.dataset.pause!);
       pauseBtn.querySelector("[data-icon=pause]")?.toggleAttribute("hidden", paused);
       pauseBtn.querySelector("[data-icon=play]")?.toggleAttribute("hidden", !paused);
@@ -490,6 +498,15 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   /* ---------- carril de funciones ---------- */
   const inSec = root.querySelector<HTMLElement>(".kl-inside");
   const rail = root.querySelector<HTMLElement>(".kl-rail");
+  // A31: el carril solo es parada de teclado donde se desliza (móvil); en
+  // escritorio se mueve con el scroll de la página.
+  const syncRailTab = () => {
+    if (!rail) return;
+    if (narrow()) rail.setAttribute("tabindex", "0");
+    else rail.removeAttribute("tabindex");
+  };
+  syncRailTab();
+  on(window, "resize", syncRailTab);
   function railScroll() {
     if (!inSec || !rail || narrow()) return;
     const r = inSec.getBoundingClientRect();
@@ -505,11 +522,25 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     const ring = fw.querySelector<SVGCircleElement>(".fc");
     const base = fw.dataset.img!, alt = fw.dataset.altimg!;
     let anim: Animation | null = null, shown = false;
+    // A21: lo que aparece («Lucía está con…») lo anuncia una región fuera del
+    // botón; oculta, vacía (y la tarjeta, sin descripción). El texto viene del
+    // servidor en `data-text`: arrancar dos veces no lo pierde.
+    const who = fw.parentElement?.querySelector<HTMLElement>("#kl-who-live") ?? null;
+    const whoText = who?.dataset.text ?? "";
+    let clear = 0;
+    if (who) who.textContent = "";
+    off.push(() => { clearTimeout(clear); if (who) who.textContent = ""; });
     const reveal = (v: boolean) => {
       shown = v;
       fw.classList.toggle("is-on", v);
       fw.setAttribute("aria-pressed", String(v));
       swapWin(fwW, v ? alt : base);
+      if (who) {
+        clearTimeout(clear);
+        if (v) who.textContent = whoText;
+        // Se vacía cuando ya se ha desvanecido (0,3 s en `landing.css`).
+        else clear = window.setTimeout(() => { if (!shown) who.textContent = ""; }, 350);
+      }
     };
     on(fw, "pointerdown", ((e: PointerEvent) => {
       if (e.button > 0) return;
@@ -525,6 +556,9 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     on(fw, "keydown", ((e: KeyboardEvent) => {
       if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); reveal(!shown); }
     }) as EventListener);
+    // Lectores de pantalla en táctil (doble toque): mandan un clic sin pulsación
+    // real (`detail === 0`), que no pasa por «mantener».
+    on(fw, "click", ((e: MouseEvent) => { if (e.detail === 0) reveal(!shown); }) as EventListener);
   }
 
   /* ---------- así funciona ---------- */
@@ -566,11 +600,14 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   }
 
   /* ---------- bucle ---------- */
-  const t0 = performance.now();
+  // Reloj del vaivén (deriva de la portada y de las ventanas en táctil): con
+  // «Pausar» se para donde está, no solo el paso de escenas (A19, WCAG 2.2.2).
+  let last = performance.now(), t = 0;
   let raf = 0;
   function frame() {
     const now = performance.now();
-    const t = (now - t0) / 1000;
+    if (!paused) t += (now - last) / 1000;
+    last = now;
     pointer.x = lerp(pointer.x, pointer.tx, 0.06);
     pointer.y = lerp(pointer.y, pointer.ty, 0.06);
     renderHero(t);

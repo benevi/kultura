@@ -1760,7 +1760,7 @@
       "ai": "AI recommendations",
       "aiDesc": "Suggests what to watch, read or play based on what you've rated.",
       "hold": "Press and hold",
-      "holdLabel": "Press and hold to see what Lucía is into",
+      "holdLabel": "Press and hold: what Lucía is into",
       "friendNow": "Lucía is into {title}"
     },
     "how": {

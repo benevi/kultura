@@ -6,6 +6,7 @@
 
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { cutThreshold, startLanding, type HeroScene } from "@/components/landing/engine";
+import { contrast } from "@/lib/landing/scene-color";
 
 const scene = (n: number): HeroScene => ({
   image: `/landing/fallback/hero-${n}.jpg`, depth: `/landing/fallback/hero-${n}_d.jpg`, w: 1920, h: 1080,
@@ -23,11 +24,12 @@ function mount() {
     <div class="kl"><canvas class="kl-gl"></canvas>
       <section class="kl-stage"><img class="kl-ph" src="/landing/fallback/hero-0.jpg">
         <canvas class="kl-bg"></canvas><h1 class="kl-word">KULTURA</h1><canvas class="kl-fg"></canvas>
-        <p class="kl-cap"></p>
+        <p class="kl-cap"></p><span class="kl-sr" data-cap-live aria-live="polite"></span>
         <div class="kl-segs"><button data-i="0"><i></i></button><button data-i="1"><i></i></button>
           <button class="kl-pause" data-pause="Pausar" data-play="Reanudar"><span data-icon="pause"></span><span data-icon="play" hidden></span></button></div>
       </section>
-      <div class="kl-win kl-holdable" data-img="/a.jpg" data-depth="/a_d.jpg" data-w="2" data-h="3" data-altimg="/b.jpg" data-altdepth="/b_d.jpg" data-altw="2" data-alth="3"></div>
+      <div class="kl-hold-wrap"><div class="kl-win kl-holdable" data-img="/a.jpg" data-depth="/a_d.jpg" data-w="2" data-h="3" data-altimg="/b.jpg" data-altdepth="/b_d.jpg" data-altw="2" data-alth="3"><span class="kl-who" aria-hidden="true">Lucía está con Dune</span></div>
+        <span class="kl-sr" id="kl-who-live" aria-live="polite" data-text="Lucía está con Dune"></span></div>
     </div>`;
   return document.querySelector<HTMLElement>(".kl")!;
 }
@@ -42,11 +44,28 @@ describe("motor de la landing sin WebGL", () => {
     stop();
   });
 
+  it("el botón toma fondo y tinta por contraste (A5)", () => {
+    const root = mount();
+    const stop = startLanding(root, [scene(0)]);
+    // #0b93a9 con tinta clara daba 3,25:1: el motor ajusta el fondo.
+    expect(root.style.getPropertyValue("--scene")).toBe("#0b93a9");
+    expect(root.style.getPropertyValue("--scene-btn")).not.toBe("");
+    const ink = root.style.getPropertyValue("--scene-ink");
+    expect(ink).not.toBe("");
+    expect(contrast(root.style.getPropertyValue("--scene-btn"), ink)).toBeGreaterThanOrEqual(4.5);
+    stop();
+  });
+
   it("los segmentos cambian de escena y la imagen plana la sigue", () => {
     const root = mount();
     const stop = startLanding(root, [scene(0), scene(1)]);
+    const live = root.querySelector("[data-cap-live]")!;
+    // A19: el pie visible no se anuncia; la región, vacía hasta que alguien elige.
+    expect(root.querySelector(".kl-cap")!.hasAttribute("aria-live")).toBe(false);
+    expect(live.textContent).toBe("");
     root.querySelector<HTMLButtonElement>('[data-i="1"]')!.click();
     expect(root.querySelector(".kl-cap")!.textContent).toContain("Escena 1");
+    expect(live.textContent).toContain("Escena 1");
     expect(root.querySelector<HTMLImageElement>(".kl-stage img")!.getAttribute("src")).toBe("/landing/fallback/hero-1.jpg");
     expect(root.querySelector('[data-i="1"]')!.getAttribute("aria-current")).toBe("true");
     stop();
@@ -56,7 +75,8 @@ describe("motor de la landing sin WebGL", () => {
     const root = mount();
     const stop = startLanding(root, [scene(0), scene(1)]);
     const pause = root.querySelector<HTMLButtonElement>(".kl-pause")!;
-    expect(pause.getAttribute("aria-pressed")).toBe("true");
+    // El nombre dice la acción; sin `aria-pressed`, que lo contradiría.
+    expect(pause.hasAttribute("aria-pressed")).toBe(false);
     expect(pause.getAttribute("aria-label")).toBe("Reanudar");
     pause.click();
     expect(pause.getAttribute("aria-label")).toBe("Pausar");
@@ -67,9 +87,33 @@ describe("motor de la landing sin WebGL", () => {
     const root = mount();
     const stop = startLanding(root, [scene(0)]);
     const card = root.querySelector<HTMLElement>(".kl-holdable")!;
+    const who = root.querySelector("#kl-who-live")!;
+    // A21: oculta, la región (fuera del botón) está vacía; al mostrarse, lo anuncia.
+    expect(who.textContent).toBe("");
+    expect(card.querySelector(".kl-who")!.textContent).toBe("Lucía está con Dune");
     card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(card.classList.contains("is-on")).toBe(true);
     expect(card.getAttribute("aria-pressed")).toBe("true");
+    expect(who.textContent).toBe("Lucía está con Dune");
+    stop();
+  });
+
+  it("el clic de un lector de pantalla (sin pulsación real) también la alterna", () => {
+    const root = mount();
+    const stop = startLanding(root, [scene(0)]);
+    const card = root.querySelector<HTMLElement>(".kl-holdable")!;
+    card.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+    expect(card.getAttribute("aria-pressed")).toBe("true");
+    stop();
+  });
+
+  it("arrancar dos veces (StrictMode) no pierde el texto de la tarjeta", () => {
+    const root = mount();
+    startLanding(root, [scene(0)])();
+    const stop = startLanding(root, [scene(0)]);
+    const card = root.querySelector<HTMLElement>(".kl-holdable")!;
+    card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(root.querySelector("#kl-who-live")!.textContent).toBe("Lucía está con Dune");
     stop();
   });
 });
