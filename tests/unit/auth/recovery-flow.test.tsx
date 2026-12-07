@@ -129,6 +129,18 @@ describe("pantalla de contraseña nueva", () => {
     expect(h.fake.auth.updateUser).not.toHaveBeenCalled();
   });
 
+  it("si no se pueden cerrar las otras sesiones, no se promete (A38)", async () => {
+    h.fake.openSessionFor("user@example.com");
+    render(<ResetPasswordForm locale="es" />);
+    await screen.findByLabelText("newPassword");
+    h.fake.auth.signOut.mockResolvedValueOnce({ error: { message: "network" } } as never);
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    expect(await screen.findByText("passwordUpdatedOthersOpen")).toBeInTheDocument();
+    expect(screen.queryByText("passwordUpdated")).not.toBeInTheDocument();
+  });
+
   it("la misma contraseña de antes se explica", async () => {
     h.fake.openSessionFor("user@example.com");
     render(<ResetPasswordForm locale="es" />);

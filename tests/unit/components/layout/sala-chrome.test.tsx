@@ -98,7 +98,7 @@ describe('cabecera pública', () => {
     render(withIntl(await Header({ locale: 'es' })))
     expect(document.querySelector('[data-sala-header]')).not.toBeNull()
     expect(screen.getByRole('link', { name: es.auth.signIn })).toHaveAttribute('href', '/es/login?mode=login')
-    expect(screen.getByRole('link', { name: es.auth.signUp })).toHaveAttribute('href', '/es/login?mode=register')
+    expect(screen.getByRole('link', { name: es.auth.createAccount })).toHaveAttribute('href', '/es/login?mode=register')
     expect(screen.getAllByRole('img', { name: 'Kultura' }).length).toBeGreaterThan(0)
   })
 

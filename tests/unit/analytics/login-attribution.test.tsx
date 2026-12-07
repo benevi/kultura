@@ -107,7 +107,7 @@ describe('LoginPage — atribución del alta (D-12)', () => {
     expect(toLogin).toContain(`inv=${SIG}`)
   })
 
-  it('sin parámetros: canal direct y el callback sin extras', async () => {
+  it('sin parámetros: canal direct y el callback solo con `link=signup` (A15)', async () => {
     h.params = new URLSearchParams('mode=register')
     h.fake.requireEmailConfirmation(true)
     render(<LoginPage locale="en" />)
@@ -115,6 +115,6 @@ describe('LoginPage — atribución del alta (D-12)', () => {
     await waitFor(() => expect(h.fake.auth.signUp).toHaveBeenCalled())
     const args = h.fake.auth.signUp.mock.calls[0][0] as { options: { data: Record<string, unknown>; emailRedirectTo: string } }
     expect(args.options.data.attribution).toEqual({ channel: 'direct' })
-    expect(args.options.emailRedirectTo).toBe(`${window.location.origin}/api/auth/callback?next=%2Fen%2Fhome`)
+    expect(args.options.emailRedirectTo).toBe(`${window.location.origin}/api/auth/callback?next=%2Fen%2Fhome&link=signup`)
   })
 })

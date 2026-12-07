@@ -96,7 +96,7 @@ describe('WelcomeFlow', () => {
     // 3. Notas: diez títulos, los del formato elegido primero.
     const groups = screen.getAllByRole('radiogroup')
     expect(groups).toHaveLength(STARTER_RATE_COUNT)
-    const next = screen.getByRole('button', { name: 'toRecommendations' })
+    const next = screen.getByRole('button', { name: 'continue' })
     expect(next).toBeDisabled()
     for (const group of groups.slice(0, 3)) {
       fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":4}' }))
@@ -225,7 +225,7 @@ describe('WelcomeFlow con rateFirst', () => {
     for (const group of groups.slice(0, 3)) {
       fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":5}' }))
     }
-    fireEvent.click(screen.getByRole('button', { name: 'toRecommendations' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
     // Segunda: el nombre (ya sin el saludo), con las tres obras guardadas.
     await screen.findByRole('heading', { name: 'nameTitle' })
@@ -402,7 +402,7 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     renderFlow({ needsTerms: false })
     await toRateStep()
     expect(screen.getByRole('status')).toHaveTextContent(`rateProgress:{"count":0,"min":${STARTER_MIN_RATINGS}}`)
-    const next = screen.getByRole('button', { name: 'toRecommendations' })
+    const next = screen.getByRole('button', { name: 'continue' })
     expect(next).toHaveAttribute('aria-describedby', 'rate-min-hint')
     expect(document.getElementById('rate-min-hint')).toHaveTextContent(`rateMinHint:{"min":${STARTER_MIN_RATINGS}}`)
 
@@ -416,7 +416,8 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
     await screen.findByRole('heading', { name: 'recsTitle' })
     expect(calls('/api/library')).toEqual([{ mediaId: pickStarterTitles([])[0].id, status: 'completed', score: 5 }])
-    expect(screen.getByText('recsBodyNoRatings')).toBeInTheDocument()
+    // A13: con 1–2 notas no se dice «todavía no hay notas».
+    expect(screen.getByText('recsBodyFew')).toBeInTheDocument()
   })
 
   it('con el mínimo de notas: estado «listo», sin «Saltar paso» y el cuerpo de recomendaciones con notas', async () => {
@@ -427,9 +428,9 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     }
     expect(screen.getByRole('status')).toHaveTextContent(`rateReady:{"count":${STARTER_MIN_RATINGS}}`)
     expect(screen.queryByRole('button', { name: 'skipStep' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'toRecommendations' })).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByRole('button', { name: 'continue' })).not.toHaveAttribute('aria-describedby')
     expect(document.getElementById('rate-min-hint')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'toRecommendations' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     await screen.findByRole('heading', { name: 'recsTitle' })
     expect(screen.getByText('recsBody')).toBeInTheDocument()
     // «Atrás» desde recomendaciones vuelve a puntuar con las notas puestas.

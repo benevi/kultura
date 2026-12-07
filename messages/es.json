@@ -25,7 +25,6 @@
   },
   "auth": {
     "signIn": "Entrar",
-    "signUp": "Registrarse",
     "signOut": "Cerrar sesión",
     "email": "Correo electrónico",
     "password": "Contraseña",
@@ -41,21 +40,21 @@
     "checkEmail": "Revisa tu correo",
     "chooseCharacter": "Elige tu personaje",
     "chooseCharacterNone": "Sin personaje (iniciales)",
-    "welcomeBack": "Ey, ¡qué bien verte!",
-    "signUpAction": "Regístrate",
+    "welcomeBack": "Entra en KULTURA",
+    "signUpAction": "Crea una",
     "demoUnavailable": "La demo no está disponible ahora mismo. Prueba en un rato o crea tu cuenta.",
     "metaTitle": "Entra o crea tu cuenta",
     "metaDescription": "Entra en KULTURA para apuntar lo que quieres ver, leer y jugar, y puntuar lo que ya viste.",
     "resetMetaTitle": "Contraseña nueva",
     "backHome": "Volver a la portada de KULTURA",
-    "valueLine": "Tu watchlist de cine, series, anime, manga, juegos, libros y cómics. Gratis y sin anuncios.",
+    "valueLine": "Tu lista de cine, series, anime, manga, videojuegos, libros y cómics. Gratis y sin anuncios.",
     "showPassword": "Mostrar",
     "hidePassword": "Ocultar",
     "showPasswordLabel": "Mostrar contraseña",
     "hidePasswordLabel": "Ocultar contraseña",
     "passwordHint": "Mínimo 8 caracteres",
     "resetIntro": "Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.",
-    "backToSignIn": "Volver a entrar",
+    "rememberedIt": "¿Te has acordado?",
     "checkEmailBody": "Te hemos enviado un enlace de confirmación a <strong>{email}</strong>. Ábrelo para activar tu cuenta.",
     "resetSentBody": "Si hay una cuenta con <strong>{email}</strong>, te llegará un enlace para elegir una contraseña nueva.",
     "checkSpam": "¿No te llega? Mira en spam y en promociones: puede tardar un par de minutos.",
@@ -74,12 +73,13 @@
     "repeatPassword": "Repite la contraseña",
     "savePassword": "Guardar contraseña",
     "passwordUpdated": "Contraseña cambiada. Hemos cerrado la sesión en tus otros dispositivos.",
+    "passwordUpdatedOthersOpen": "Contraseña cambiada, pero no hemos podido cerrar la sesión en tus otros dispositivos: ciérrala en cada uno.",
     "continue": "Continuar",
     "checkingLink": "Comprobando el enlace…",
-    "resetLinkInvalid": "Este enlace ya no sirve: ha caducado o ya se usó. Pide otro y ábrelo en este mismo navegador.",
+    "resetLinkInvalid": "Para elegir una contraseña nueva hace falta el enlace que te enviamos por correo. Pide uno y ábrelo en este mismo navegador.",
     "requestNewLink": "Pedir otro enlace",
     "demoNoPassword": "La cuenta demo no tiene contraseña que cambiar. Crea tu cuenta para tener la tuya.",
-    "termsLabel": "Tengo 14 años o más y acepto los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>.",
+    "termsLabel": "Tengo 14 años o más, acepto los <terms>Términos</terms> y he leído la <privacy>Política de privacidad</privacy>.",
     "termsRequired": "Marca la casilla para continuar.",
     "deletionScheduled": "Tu cuenta se borrará el {date}. Si cambias de idea, entra antes y cancélalo en Ajustes.",
     "accountDeleted": "Tu cuenta y tus datos se han borrado. Gracias por pasar por KULTURA.",
@@ -147,10 +147,10 @@
     "rateLabel": "Tu nota para {title}",
     "stars": "{count, plural, one {# estrella} other {# estrellas}}",
     "skipStep": "Ahora no",
-    "toRecommendations": "Ver mis recomendaciones",
-    "rateMinHint": "Puntúa al menos {min, plural, one {# título} other {# títulos}} para ver tus recomendaciones, o pulsa «Ahora no».",
+    "rateMinHint": "Puntúa al menos {min, plural, one {# título} other {# títulos}} o pulsa «Ahora no».",
     "recsTitle": "Tus primeras recomendaciones",
-    "recsBody": "Pulsa el botón y te sugerimos qué ver, leer o jugar según tus notas. Cuanto más puntúes, mejor te conocerá.",
+    "recsBody": "Pulsa el botón y te sugerimos qué ver, leer o jugar según tus notas. Cuantas más notas pongas, mejores serán.",
+    "recsBodyFew": "Con tan pocas notas aún no te conocemos bien, así que también tiramos de lo más popular. Puntúa desde cualquier ficha y tus recomendaciones mejorarán.",
     "recsBodyNoRatings": "Todavía no hay notas, así que empezamos por lo más popular. Puntúa desde cualquier ficha y tus recomendaciones mejorarán.",
     "finish": "Ir a mi inicio"
   },
@@ -179,11 +179,11 @@
   "errors": {
     "somethingWentWrong": "Se nos ha escapado un error",
     "tryAgain": "Reintentar",
-    "invalidEmail": "Correo electrónico inválido",
+    "invalidEmail": "Escribe un correo válido, por ejemplo nombre@ejemplo.com.",
     "passwordMismatch": "Las contraseñas no coinciden",
     "passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
     "invalidCredentials": "Correo o contraseña incorrectos",
-    "emailNotConfirmed": "Confirma tu correo antes de iniciar sesión",
+    "emailNotConfirmed": "Confirma tu correo para entrar. ¿No te llega? Pide otro aquí abajo.",
     "userAlreadyExists": "Ya existe una cuenta con este correo",
     "tooManyRequests": "Demasiados intentos. Espera un momento y reintenta",
     "notFoundTitle": "Página no encontrada",
@@ -198,6 +198,9 @@
     "authCallbackError": "No hemos podido completar el acceso. Reintenta.",
     "authLinkOtherBrowser": "Has abierto el enlace en un navegador distinto del que lo pidió. Si estabas confirmando tu correo, ya está confirmado: entra con tu contraseña. Si querías cambiar la contraseña, pide otro enlace y ábrelo en este mismo navegador.",
     "authLinkExpired": "El enlace ha caducado o ya se usó. Pide uno nuevo.",
+    "authLinkExpiredConfirm": "El enlace de confirmación ha caducado o ya se usó. Si ya confirmaste, entra con tu contraseña; si no, escribe tu correo y pide otro.",
+    "authLinkExpiredReset": "El enlace para cambiar la contraseña ha caducado o ya se usó. Escribe tu correo y te mandamos otro.",
+    "authGeneric": "Algo ha fallado al conectar. Reintenta en un momento.",
     "unexpectedDescription": "La página no ha cargado bien. Reintenta; si sigue pasando, cuéntanoslo en Sugerencias."
   },
   "meta": {
@@ -1038,7 +1041,7 @@
   "invite": {
     "bannerTitle": "{username} te invita a KULTURA",
     "bannerFriends": "Crea tu cuenta gratis y seréis amigos al momento, para ver lo que guarda cada uno.",
-    "bannerText": "Tu watchlist de cine, series, anime, manga, juegos, libros y cómics. Gratis y sin anuncios.",
+    "bannerText": "Tu lista de cine, series, anime, manga, videojuegos, libros y cómics. Gratis y sin anuncios.",
     "bannerCta": "Aceptar la invitación",
     "share": "Invitar amigos",
     "shareTitle": "Únete a KULTURA conmigo",
@@ -1728,11 +1731,11 @@
       "description": "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios."
     },
     "hero": {
-      "title": "Tu watchlist de <movie>cine</movie>, <tv>series</tv>, <anime>anime</anime>, <manga>manga</manga>, <game>juegos</game>, <book>libros</book> y <comic>cómics</comic>",
+      "title": "Tu lista de <movie>cine</movie>, <tv>series</tv>, <anime>anime</anime>, <manga>manga</manga>, <game>juegos</game>, <book>libros</book> y <comic>cómics</comic>",
       "sub": "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios.",
       "cta": "Crear cuenta",
       "demo": "Ver la demo",
-      "lead": "Tu watchlist de cine, series, anime, manga, videojuegos, libros y cómics.",
+      "lead": "Tu lista de cine, series, anime, manga, videojuegos, libros y cómics.",
       "scenes": "Escenas",
       "pause": "Pausar",
       "play": "Reanudar"
@@ -1783,7 +1786,7 @@
       "appHeader": "App",
       "yes": "Sí",
       "no": "No",
-      "note": "Letterboxd, Trakt, MyAnimeList, Goodreads y Backloggd son marcas de sus dueños. KULTURA no está afiliada a ellas."
+      "note": "Formato principal de cada app según su web (diciembre de 2026). Letterboxd, Trakt, MyAnimeList, Goodreads y Backloggd son marcas de sus dueños; KULTURA no está afiliada a ellas."
     },
     "faq": {
       "title": "Preguntas",
@@ -1797,11 +1800,11 @@
       },
       "privacy": {
         "q": "¿Quién ve lo que apunto?",
-        "a": "Tu biblioteca no es pública: nadie sin cuenta puede verla. Las listas nacen privadas y solo aparecen en tu perfil si decides hacerlas públicas."
+        "a": "Por defecto, tu biblioteca solo la ven tus amigos. En Ajustes eliges entre «Cualquiera con cuenta», «Solo mis amigos» y «Solo yo». Las listas nacen privadas; si haces pública una, la puede ver cualquiera, también sin cuenta, y sale en tu perfil."
       },
       "data": {
         "q": "¿Puedo llevarme mis datos?",
-        "a": "Sí. Desde Ajustes descargas tu biblioteca, tus listas y tus amistades en un archivo JSON, y puedes volver a importarlo cuando quieras."
+        "a": "Sí. Desde Ajustes descargas un archivo JSON con tu biblioteca, tus listas, tus amistades, tus mensajes y más. Tus películas también salen en CSV para importarlas en Letterboxd."
       },
       "ai": {
         "q": "¿Cómo funcionan las recomendaciones?",
@@ -2176,7 +2179,7 @@
         "s4": "Cualquiera puede denunciar contenido, incluso sin cuenta, en el <report>formulario de denuncia</report>. Cada denuncia la revisa una persona y las decisiones se explican.",
         "s5": "Puedes irte cuando quieras: exporta tus datos y borra tu cuenta desde Ajustes."
       },
-      "intro": "Estos términos regulan el uso de KULTURA ({site}). Al crear una cuenta los aceptas, junto con la <privacy>política de privacidad</privacy>. Si no estás de acuerdo, no uses el servicio.",
+      "intro": "Estos términos regulan el uso de KULTURA ({site}). Al crear una cuenta los aceptas. Cómo trato tus datos lo explica la <privacy>política de privacidad</privacy>. Si no estás de acuerdo, no uses el servicio.",
       "sections": {
         "provider": {
           "title": "Quién presta el servicio",

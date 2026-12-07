@@ -148,7 +148,7 @@ describe("LoginPage — modo register", () => {
         email: "user@example.com",
         password: "password123",
         options: {
-          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=%2Fen%2Fhome`,
+          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=%2Fen%2Fhome&link=signup`,
           // SEG-7: el disparador convierte esto en terms_accepted_at.
           // D-12: canal del alta (sin utm ni ref → direct).
           data: { locale: "en", terms_accepted: true, terms_version: TERMS_VERSION, attribution: { channel: "direct" } },

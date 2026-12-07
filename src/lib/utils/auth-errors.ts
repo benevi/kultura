@@ -194,3 +194,24 @@ export function callbackErrorKey(raw: string | null | undefined): string | null 
   if (!raw) return null;
   return (CALLBACK_ERROR_KEYS as Record<string, string>)[raw] ?? null;
 }
+
+/** Qué enlace del correo ha fallado: recuperar la contraseña, confirmar el alta u otro. */
+export type AuthLinkKind = "recovery" | "signup" | null;
+
+/**
+ * Deduce el tipo de enlace (A15). Con la plantilla por defecto (PKCE) no llega
+ * `type`: la recuperación se reconoce por su destino (`/reset-password`) y el
+ * alta por `link=signup`, que el login añade al `emailRedirectTo`.
+ */
+export function authLinkKind(type: string | null, next: string, link: string | null): AuthLinkKind {
+  if (type === "recovery" || /^\/[a-z]{2}\/reset-password(?:[/?#]|$)/.test(next)) return "recovery";
+  if (type === "signup" || type === "email" || link === "signup") return "signup";
+  return null;
+}
+
+/** Parámetros del login según el enlace que ha fallado (A15). */
+export function failSuffix(code: CallbackErrorCode, kind: AuthLinkKind): string {
+  if (kind === "recovery") return "&mode=reset";
+  if (code === "auth_link_expired" && kind === "signup") return "&resend=1";
+  return "";
+}

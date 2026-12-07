@@ -27,7 +27,7 @@ export function RecsStep({ headingRef, ratings, finishing, onBack, onFinish }: R
           {t('recsTitle')}
         </h1>
         <p className={BODY_CLASS}>
-          {ratedCount >= STARTER_MIN_RATINGS ? t('recsBody') : t('recsBodyNoRatings')}
+          {ratedCount >= STARTER_MIN_RATINGS ? t('recsBody') : ratedCount > 0 ? t('recsBodyFew') : t('recsBodyNoRatings')}
         </p>
       </div>
 

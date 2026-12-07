@@ -196,6 +196,8 @@ body:has(.kl)::before { display: none; }
 .kl-faq summary i::after { transform: rotate(90deg); }
 .kl-faq details[open] summary i::after { transform: rotate(0); }
 .kl-faq details p { padding: 0 0 26px; max-width: 52ch; color: var(--muted); }
+.kl-closing { justify-content: center; padding: clamp(72px, 10vh, 120px) var(--m) 0; }
+.kl-closing .kl-btn { color: var(--bg); } /* gana a `.kl a { color: inherit }` */
 
 /* Pie */
 .kl-foot { padding: clamp(80px, 10vh, 140px) var(--m) 20px; background: var(--bg); }

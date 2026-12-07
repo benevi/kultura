@@ -25,7 +25,6 @@
   },
   "auth": {
     "signIn": "Sign in",
-    "signUp": "Sign up",
     "signOut": "Sign out",
     "email": "Email address",
     "password": "Password",
@@ -41,8 +40,8 @@
     "checkEmail": "Check your email",
     "chooseCharacter": "Choose your character",
     "chooseCharacterNone": "No character (initials)",
-    "welcomeBack": "Hey, good to see you!",
-    "signUpAction": "Sign up",
+    "welcomeBack": "Sign in to KULTURA",
+    "signUpAction": "Create one",
     "demoUnavailable": "The demo isn't available right now. Try again in a bit or create your account.",
     "metaTitle": "Sign in or create your account",
     "metaDescription": "Sign in to KULTURA to save what you want to watch, read and play, and rate what you've finished.",
@@ -55,7 +54,7 @@
     "hidePasswordLabel": "Hide password",
     "passwordHint": "At least 8 characters",
     "resetIntro": "Enter your email and we'll send you a link to choose a new password.",
-    "backToSignIn": "Back to sign in",
+    "rememberedIt": "Remembered it?",
     "checkEmailBody": "We've sent a confirmation link to <strong>{email}</strong>. Open it to activate your account.",
     "resetSentBody": "If there's an account for <strong>{email}</strong>, you'll get a link to choose a new password.",
     "checkSpam": "Not there? Check your spam and promotions folders: it can take a couple of minutes.",
@@ -74,12 +73,13 @@
     "repeatPassword": "Repeat the password",
     "savePassword": "Save password",
     "passwordUpdated": "Password changed. We've signed you out on your other devices.",
+    "passwordUpdatedOthersOpen": "Password changed, but we couldn't sign you out on your other devices: sign out on each one.",
     "continue": "Continue",
     "checkingLink": "Checking your link…",
-    "resetLinkInvalid": "This link no longer works: it has expired or was already used. Request a new one and open it in this same browser.",
+    "resetLinkInvalid": "To choose a new password you need the link we email you. Request one and open it in this same browser.",
     "requestNewLink": "Request a new link",
     "demoNoPassword": "The demo account has no password to change. Create your own account to get one.",
-    "termsLabel": "I'm 14 or older and I accept the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>.",
+    "termsLabel": "I'm 14 or older, I accept the <terms>Terms</terms> and I've read the <privacy>Privacy Policy</privacy>.",
     "termsRequired": "Tick the box to continue.",
     "deletionScheduled": "Your account will be deleted on {date}. If you change your mind, sign in before then and cancel it in Settings.",
     "accountDeleted": "Your account and your data have been deleted. Thanks for trying KULTURA.",
@@ -140,17 +140,17 @@
       "game": "Video games"
     },
     "rateTitle": "Rate what you already know",
-    "rateBody": "With {min, plural, one {# rating} other {# ratings}} we already get your taste. Skip anything you haven't watched, read or played.",
+    "rateBody": "{min, plural, one {# rating is} other {# ratings are}} enough to get a sense of your taste. Skip anything you haven't watched, read or played.",
     "rateProgress": "{count} of {min, plural, one {# rating} other {# ratings}}",
     "rateReady": "{count, plural, one {# rating} other {# ratings}}: ready for your recommendations!",
     "rateError": "We couldn't save “{title}”. Please rate it again.",
     "rateLabel": "Your rating for {title}",
     "stars": "{count, plural, one {# star} other {# stars}}",
     "skipStep": "Not now",
-    "toRecommendations": "See my recommendations",
-    "rateMinHint": "Rate at least {min, plural, one {# title} other {# titles}} to see your recommendations, or press “Not now”.",
+    "rateMinHint": "Rate at least {min, plural, one {# title} other {# titles}} or press “Not now”.",
     "recsTitle": "Your first recommendations",
-    "recsBody": "Press the button and we'll suggest what to watch, read or play based on your ratings. The more you rate, the better it gets.",
+    "recsBody": "Press the button and we'll suggest what to watch, read or play based on your ratings. The more you rate, the better they get.",
+    "recsBodyFew": "With so few ratings we don't know you well yet, so we also lean on what's popular. Rate from any title page and your recommendations will improve.",
     "recsBodyNoRatings": "No ratings yet, so we'll start with what's popular. Rate from any title page and your recommendations will improve.",
     "finish": "Go to my home"
   },
@@ -179,11 +179,11 @@
   "errors": {
     "somethingWentWrong": "Something broke on our side",
     "tryAgain": "Try again",
-    "invalidEmail": "Invalid email address",
+    "invalidEmail": "Enter a valid email, for example name@example.com.",
     "passwordMismatch": "Passwords do not match",
     "passwordTooShort": "Password must be at least 8 characters",
     "invalidCredentials": "Invalid email or password",
-    "emailNotConfirmed": "Please confirm your email before signing in",
+    "emailNotConfirmed": "Confirm your email to sign in. Didn't get it? Request another below.",
     "userAlreadyExists": "An account with this email already exists",
     "tooManyRequests": "Too many attempts. Please wait a moment and try again",
     "notFoundTitle": "Page not found",
@@ -198,6 +198,9 @@
     "authCallbackError": "We couldn't finish signing you in. Try again.",
     "authLinkOtherBrowser": "You opened the link in a different browser from the one that requested it. If you were confirming your email, it's already confirmed: sign in with your password. If you wanted to change your password, request a new link and open it in this same browser.",
     "authLinkExpired": "The link has expired or was already used. Request a new one.",
+    "authLinkExpiredConfirm": "The confirmation link has expired or was already used. If you've already confirmed, sign in with your password; if not, enter your email and request another.",
+    "authLinkExpiredReset": "The link to change your password has expired or was already used. Enter your email and we'll send you another one.",
+    "authGeneric": "Something went wrong connecting. Try again in a moment.",
     "unexpectedDescription": "The page didn't load properly. Try again; if it keeps happening, tell us in Feedback."
   },
   "meta": {
@@ -1783,7 +1786,7 @@
       "appHeader": "App",
       "yes": "Yes",
       "no": "No",
-      "note": "Letterboxd, Trakt, MyAnimeList, Goodreads and Backloggd are trademarks of their owners. KULTURA is not affiliated with them."
+      "note": "Each app's main format, according to its website (December 2026). Letterboxd, Trakt, MyAnimeList, Goodreads and Backloggd are trademarks of their owners; KULTURA is not affiliated with them."
     },
     "faq": {
       "title": "Questions",
@@ -1797,11 +1800,11 @@
       },
       "privacy": {
         "q": "Who can see what I track?",
-        "a": "Your library isn't public: nobody without an account can see it. Lists start out private and only show on your profile if you choose to make them public."
+        "a": "By default, only your friends can see your library. In Settings you choose between “Anyone with an account”, “Only my friends” and “Only me”. Lists start out private; if you make one public, anyone can see it, even without an account, and it shows on your profile."
       },
       "data": {
         "q": "Can I take my data with me?",
-        "a": "Yes. From Settings you can download your library, lists and friendships as a JSON file, and import it back whenever you like."
+        "a": "Yes. From Settings you can download a JSON file with your library, lists, friendships, messages and more. You can also export your films as a CSV to import into Letterboxd."
       },
       "ai": {
         "q": "How do recommendations work?",
@@ -2176,7 +2179,7 @@
         "s4": "Anyone can report content, even without an account, in the <report>report form</report>. Every report is reviewed by a person and decisions are explained.",
         "s5": "You can leave whenever you want: export your data and delete your account from Settings."
       },
-      "intro": "These terms govern the use of KULTURA ({site}). By creating an account you accept them, together with the <privacy>privacy policy</privacy>. If you don't agree, don't use the service.",
+      "intro": "These terms govern the use of KULTURA ({site}). By creating an account you accept them. How I handle your data is explained in the <privacy>privacy policy</privacy>. If you don't agree, don't use the service.",
       "sections": {
         "provider": {
           "title": "Who provides the service",

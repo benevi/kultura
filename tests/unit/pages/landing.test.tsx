@@ -71,14 +71,17 @@ beforeEach(() => {
 });
 
 describe("Landing v2 · portada", () => {
-  it("un solo h1 (el nombre), la frase y un único «Crear cuenta»", async () => {
+  it("un solo h1 (el nombre), la frase y «Crear cuenta» arriba y tras las preguntas (A33)", async () => {
     const { container } = await renderPage();
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("KULTURA");
     expect(screen.getByText(es.landing.hero.lead)).toBeTruthy();
     const ctas = screen.getAllByRole("link", { name: "Crear cuenta" });
-    expect(ctas).toHaveLength(1);
-    expect(ctas[0].getAttribute("href")).toBe("/es/login?mode=register");
+    expect(ctas).toHaveLength(2);
+    for (const cta of ctas) expect(cta.getAttribute("href")).toBe("/es/login?mode=register");
+    // El segundo va después de la FAQ.
+    const faq = container.querySelector("#preguntas")!;
+    expect(faq.compareDocumentPosition(ctas[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe("/es/login?mode=login");
   });
 
@@ -105,7 +108,9 @@ describe("Landing v2 · portada", () => {
   it("en inglés, en inglés y con enlace a la versión en español", async () => {
     const { container } = await renderPage("en");
     expect(screen.getByText(en.landing.hero.lead)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe("/en/login?mode=register");
+    for (const cta of screen.getAllByRole("link", { name: "Create account" })) {
+      expect(cta.getAttribute("href")).toBe("/en/login?mode=register");
+    }
     expect(container.querySelector('a[hreflang="es"]')?.getAttribute("href")).toBe("/es");
   });
 });

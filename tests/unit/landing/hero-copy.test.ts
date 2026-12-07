@@ -24,7 +24,7 @@ import { FORMAT_HEX } from "@/lib/og/brand";
 describe("copia confirmada de D-11", () => {
   it("h1, subtítulo y botones en español, literales", () => {
     expect(plainTitle(es.landing.hero.title)).toBe(
-      "Tu watchlist de cine, series, anime, manga, juegos, libros y cómics"
+      "Tu lista de cine, series, anime, manga, juegos, libros y cómics"
     );
     expect(es.landing.hero.sub).toBe(
       "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios."
@@ -41,8 +41,10 @@ describe("copia confirmada de D-11", () => {
   });
 
   it("la misma promesa en <title> y en la descripción", () => {
+    // Q13: en castellano, «watchlist» solo para buscadores; en la página, «Tu lista».
+    expect(es.landing.seo.title).toBe(`KULTURA — ${plainTitle(es.landing.hero.title).replace(/^Tu lista de/, "Tu watchlist de")}`);
+    expect(en.landing.seo.title).toBe(`KULTURA — ${plainTitle(en.landing.hero.title)}`);
     for (const m of [es, en]) {
-      expect(m.landing.seo.title).toBe(`KULTURA — ${plainTitle(m.landing.hero.title)}`);
       expect(m.landing.seo.description).toBe(m.landing.hero.sub);
     }
   });
