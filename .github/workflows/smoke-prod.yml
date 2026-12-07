@@ -57,7 +57,8 @@ jobs:
 
           # Sin `read`: la salida de -w no acaba en salto de línea y, con bash -e,
           # read devolvería 1 y cortaría el paso sin decir nada.
-          out=$(curl -s -o /dev/null -c "$jar" -X POST -F locale=es \
+          # `Origin`: la ruta solo acepta la propia web (En0c); sin él, 403.
+          out=$(curl -s -o /dev/null -c "$jar" -X POST -F locale=es -H "Origin: $BASE" \
             -w '%{http_code} %{redirect_url}' "$BASE/api/auth/demo")
           code=${out%% *}; to=${out#* }
           echo "demo: $code -> ${to#$BASE}"

@@ -15,7 +15,7 @@ import {
   deleteCreatedUsers,
   makeFriends,
   type TestUser,
-} from "../rls/helpers";
+} from "./helpers";
 
 const MEDIA = "movie_en0c_lib";
 
@@ -51,6 +51,7 @@ describe.skipIf(!configured)("En0c: la demo y las bibliotecas «Cualquiera con c
 
   afterAll(async () => {
     await deleteCreatedUsers();
+    await adminClient().from("media").delete().eq("id", MEDIA);
   });
 
   it("una cuenta normal lee la biblioteca 'public' ajena", async () => {
@@ -69,10 +70,17 @@ describe.skipIf(!configured)("En0c: la demo y las bibliotecas «Cualquiera con c
     expect(can).toBe(false);
   });
 
-  it("la demo sigue leyendo su propia biblioteca y la de un amigo aceptado ('friends')", async () => {
+  it("la demo sigue leyendo su propia biblioteca y la de un amigo aceptado ('friends' y 'public')", async () => {
     const { data: own } = await demo.client.from("user_media").select("media_id").eq("user_id", demo.id);
     expect(own).toHaveLength(1);
     const { data: byFriend } = await demo.client.from("user_media").select("media_id").eq("user_id", friendOwner.id);
     expect(byFriend).toHaveLength(1);
+    const { error } = await adminClient().from("users").update({ library_visibility: "public" }).eq("id", friendOwner.id);
+    expect(error).toBeNull();
+    const { data: byPublicFriend } = await demo.client
+      .from("user_media")
+      .select("media_id")
+      .eq("user_id", friendOwner.id);
+    expect(byPublicFriend).toHaveLength(1);
   });
 });

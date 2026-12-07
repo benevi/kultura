@@ -20,10 +20,11 @@
 -- ni `library_visibility` (comprobado en kultura-test).
 --
 -- Qué NO cambia: la demo sigue leyendo su propia biblioteca y la de sus amigos
--- aceptados ('friends'); 'private' sigue siendo solo del dueño; las cuentas
--- normales leen igual que antes. Las listas públicas (que ve cualquiera, también
--- sin cuenta) y los grupos públicos no dependen de `library_visibility` y no se
--- tocan aquí.
+-- aceptados (con 'friends' o 'public': para un amigo, abrir más la biblioteca
+-- no puede hacer que la vea menos); 'private' sigue siendo solo del dueño; las
+-- cuentas normales leen igual que antes (con 'public', el `in` no añade nada).
+-- Las listas públicas (que ve cualquiera, también sin cuenta) y los grupos
+-- públicos no dependen de `library_visibility` y no se tocan aquí.
 --
 -- Solo endurece (CLAUDE.md: un solo PR): misma firma, mismo dueño, mismos
 -- permisos (`authenticated` y `service_role`, nunca `anon`); sigue en
@@ -34,7 +35,7 @@
 -- (`backup.yml`) y del «sí» explícito de Víctor.
 --
 -- Deshacer: volver a crear la función como en
--- `20261101120001_identity_privacy.sql` (sin `and not public.is_demo_session()`).
+-- `20261101120001_identity_privacy.sql`.
 --
 -- Comprobación, sobre una biblioteca 'public' ajena:
 --   select public.can_read_library('<id del dueño>');
@@ -51,7 +52,7 @@ as $$
          where u.id = p_owner
            and (
              (u.library_visibility = 'public' and not public.is_demo_session())
-             or (u.library_visibility = 'friends' and exists (
+             or (u.library_visibility in ('public', 'friends') and exists (
                select 1 from public.friendships f
                 where f.status = 'accepted'
                   and ((f.requester_id = auth.uid() and f.receiver_id = p_owner)

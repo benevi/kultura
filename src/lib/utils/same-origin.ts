@@ -6,7 +6,8 @@
  * - Si no viene, la cabecera `Origin` (la llevan los POST de formularios y de
  *   `fetch`) tiene que ser este mismo origen.
  * - Solo con `allowReferer` (navegaciones GET, que no llevan `Origin`), vale un
- *   `Referer` de este mismo origen.
+ *   `Referer` de este mismo origen. Si llega `Origin`, manda él, aunque sea
+ *   `null`: entonces no se mira el `Referer`.
  *
  * Sin ninguna de las tres: no. Sirve para que otra web no pueda disparar una
  * acción que cambia la sesión (CSRF de inicio de sesión).
