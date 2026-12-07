@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { readOwnPrivateColumns } from '@/lib/account/own-private'
 import { redirect } from 'next/navigation'
 import { isDemoUser } from '@/lib/demo'
 import { getTranslations } from 'next-intl/server'
@@ -21,7 +22,7 @@ import type { Metadata } from 'next'
  * Columnas de `users` que pinta Ajustes (fase 8.5 A0). Antes `select('*')`:
  * traía lo que la página no usa; minimización, como el perfil (P1).
  */
-const SETTINGS_COLUMNS = 'username, bio, avatar_color, avatar_icon, preferred_locale, library_visibility'
+const SETTINGS_COLUMNS = 'username, bio, avatar_color, avatar_icon'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('settings')
@@ -43,8 +44,10 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   // F-28: el correo semanal solo se ofrece con todo configurado (bandera,
   // claves y, si existe, WEEKLY_EMAIL_ONLY) y nunca a la demo.
   const offerWeeklyEmail = !isDemoUser(user) && weeklyEmailAllowedFor(weeklyEmailConfig(), user)
-  const [{ data: profile }, account, platforms, weeklyEmail] = await Promise.all([
+  const [{ data: profile }, own, account, platforms, weeklyEmail] = await Promise.all([
     supabase.from('users').select(SETTINGS_COLUMNS).eq('id', user.id).single(),
+    // Idioma y visibilidad: solo los lee su dueño, en el servidor (own-private).
+    readOwnPrivateColumns(user.id),
     readAccountState(supabase, user.id),
     // F-25: tabla privada (RLS: solo el dueño); `null` sin la migración.
     readPlatforms(supabase, user.id, locale),
@@ -53,7 +56,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   ])
 
   // D-04b: el selector solo si la columna trae un valor válido.
-  const visibility = (profile as { library_visibility?: unknown } | null)?.library_visibility
+  const visibility = own?.library_visibility
   const initialLibraryVisibility =
     isLibraryVisibility(visibility) ? visibility : null
 
@@ -71,7 +74,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
     initialBio: profile?.bio ?? null,
     initialAvatarColor: profile?.avatar_color ?? 'blue',
     initialAvatarIcon: profile?.avatar_icon ?? null,
-    initialLocale: profile?.preferred_locale ?? null,
+    initialLocale: own?.preferred_locale ?? null,
     userEmail: user.email ?? '',
     isDemo: isDemoUser(user),
     // Vuelta del enlace de cambio de email (`/api/auth/callback`).

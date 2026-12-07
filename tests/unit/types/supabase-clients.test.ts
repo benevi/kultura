@@ -33,7 +33,9 @@ describe("clientes de Supabase tipados", () => {
 
   it("el perfil no se inventa la fecha de alta si la columna viene nula", () => {
     const page = read("src/app/[locale]/(app)/profile/[username]/page.tsx");
-    expect(page).toContain("createdAt={profileUser.created_at}");
+    // Solo la propia (fase 8.5: la fecha de alta ajena no se lee).
+    expect(page).toContain("createdAt={ownCreatedAt}");
+    expect(page).toMatch(/ownCreatedAt = isOwnProfile \? \(currentUser\?\.created_at \?\? null\) : null/);
     expect(page).not.toMatch(/created_at \?\? new Date\(/);
   });
 

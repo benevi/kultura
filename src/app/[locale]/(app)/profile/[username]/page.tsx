@@ -42,8 +42,11 @@ import { SalaHomeActivitySkeletonLazy } from '@/components/home/sala/SalaHomeLaz
 /**
  * Columnas de `users` que pinta el perfil. Antes `select('*')`: traía de otra
  * persona lo que la página no usa (`preferred_locale`); minimización (P1).
+ * Fecha de alta, idioma y visibilidad no se leen de otras personas (fase 8.5):
+ * «Miembro desde» solo en el propio perfil (de la sesión) y la biblioteca la
+ * decide `can_read_library`.
  */
-const PROFILE_COLUMNS = 'id, username, avatar_color, avatar_initials, avatar_icon, bio, created_at, library_visibility'
+const PROFILE_COLUMNS = 'id, username, avatar_color, avatar_initials, avatar_icon, bio'
 
 /** Clave plural de `media` para cada formato ("movies", "tvs"…), para los números de «Sala». */
 const PLURAL_KEY: Record<string, string> = {
@@ -128,7 +131,11 @@ export default async function ProfilePage({ params }: Props) {
   const libraryVisible = isOwnProfile || (await canReadLibrary(supabase, profileUser.id))
   // Fase 8.5 P1: el perfil en «Sala» (bandera SALA_PERFIL: 0, prueba o 1).
   const sala = await salaPerfilEnabled()
-  const visibility = (profileUser as { library_visibility?: string }).library_visibility
+  // Oculta a un amigo aceptado: solo puede ser «Solo yo». A cualquier otra
+  // persona no se le dice cuál de las dos opciones ha elegido.
+  const hiddenText = friendshipStatus === 'accepted' ? t('libraryHiddenPrivate') : t('libraryHiddenFriends')
+  // «Miembro desde»: solo en el propio perfil, de la sesión.
+  const ownCreatedAt = isOwnProfile ? (currentUser?.created_at ?? null) : null
 
   const EMPTY_STATS = { totalItems: 0, totalCompleted: 0, totalInProgress: 0, byType: [], topGenres: [] }
   const [stats, recentCompleted, recentInProgress, recentPending, canShareCollection] = await Promise.all([
@@ -167,7 +174,7 @@ export default async function ProfilePage({ params }: Props) {
 
   if (sala) {
     const tm = await getTranslations('media')
-    const joinedAt = profileUser.created_at ? new Date(profileUser.created_at) : null
+    const joinedAt = ownCreatedAt ? new Date(ownCreatedAt) : null
     const memberSince =
       joinedAt && Number.isFinite(joinedAt.getTime())
         ? `${t('memberSince')} ${new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(joinedAt)}`
@@ -236,7 +243,7 @@ export default async function ProfilePage({ params }: Props) {
           <SalaProfileStateLazy
             name="hidden"
             title={t('libraryHidden', { username: profileUser.username })}
-            description={visibility === 'friends' ? t('libraryHiddenFriends') : t('libraryHiddenPrivate')}
+            description={hiddenText}
           />
         ) : null}
 
@@ -270,7 +277,7 @@ export default async function ProfilePage({ params }: Props) {
             avatarColor={profileUser.avatar_color}
             avatarInitials={profileUser.avatar_initials}
             avatarIcon={profileUser.avatar_icon ?? null}
-            createdAt={profileUser.created_at}
+            createdAt={ownCreatedAt}
             bio={profileUser.bio}
             isOwner={isOwnProfile}
             totalItems={stats.totalItems}
@@ -337,7 +344,7 @@ export default async function ProfilePage({ params }: Props) {
             {t('libraryHidden', { username: profileUser.username })}
           </p>
           <p className="max-w-sm text-sm text-text-tertiary">
-            {visibility === 'friends' ? t('libraryHiddenFriends') : t('libraryHiddenPrivate')}
+            {hiddenText}
           </p>
         </div>
       )}

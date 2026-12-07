@@ -19,6 +19,9 @@ export interface ViewerProfile {
   avatar_icon?: string | null
 }
 
+/** Lo que pinta la cabecera: nada de las columnas privadas (fecha de alta, idioma, visibilidad). */
+const VIEWER_COLUMNS = 'username, avatar_color, avatar_initials, avatar_icon'
+
 export interface Viewer {
   user: User | null
   /** `null` con sesión = cuenta sin fila en `users` (alta a medias). */
@@ -43,6 +46,6 @@ export const getViewer = dedupe(async (): Promise<Viewer> => {
   } = await supabase.auth.getUser()
   if (!user) return { user: null, profile: null }
 
-  const { data: profile } = await supabase.from('users').select('*').eq('id', user.id).maybeSingle()
+  const { data: profile } = await supabase.from('users').select(VIEWER_COLUMNS).eq('id', user.id).maybeSingle()
   return { user, profile: (profile as ViewerProfile | null) ?? null }
 })

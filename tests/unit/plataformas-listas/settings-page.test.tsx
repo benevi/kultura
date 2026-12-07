@@ -9,6 +9,7 @@ import { fakeSupabase, type FakeClient } from './fake-supabase'
 
 let client: FakeClient
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => client }))
+vi.mock('@/lib/account/own-private', () => ({ readOwnPrivateColumns: async () => null }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn(() => { throw new Error('redirect') }) }))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (k: string) => k }))
 vi.mock('@/app/[locale]/(app)/settings/SettingsForm', () => ({ SettingsForm: () => null }))

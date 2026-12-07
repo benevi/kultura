@@ -29,6 +29,7 @@ type Scenario = {
 const h = vi.hoisted(() => ({
   s: null as unknown as Scenario,
   ownerScale: 'ten' as string,
+  ownerDetails: undefined as null | undefined,
   calls: [] as string[],
 }))
 
@@ -101,7 +102,7 @@ const LISTS = [
 vi.mock('@/lib/social/public-collection', () => ({
   getPublicCollection: vi.fn(async () => ({ owner: { ...OWNER }, lists: h.s.lists ? LISTS : [] })),
   getLibraryShowcase: vi.fn(async () => SHOWCASE),
-  getOwnerDetails: vi.fn(async () => ({ createdAt: '2026-10-01T10:00:00.000Z', libraryVisibility: h.s.visibility })),
+  getOwnerDetails: vi.fn(async () => (h.calls.push('details'), h.ownerDetails === null ? null : { createdAt: '2026-10-01T10:00:00.000Z', libraryVisibility: h.s.visibility })),
   viewerCanReadLibrary: vi.fn(async () => h.s.canRead),
 }))
 // «Sala» (P3): la sesión con su perfil, los avisos, la escala del dueño y las piezas.
@@ -184,6 +185,7 @@ const SCENARIOS: Record<string, Scenario> = {
 beforeEach(() => {
   h.calls = []
   h.ownerScale = 'ten'
+  h.ownerDetails = undefined
   delete process.env.SALA_PERFIL
 })
 afterEach(() => {
@@ -257,7 +259,7 @@ describe('/u con «Sala» (SALA_PERFIL=1)', () => {
     expect(html.match(/mode=register/g)).toHaveLength(1)
   })
 
-  it('con sesión: la barra de la app (con los textos del shell), fecha de alta, números en minúscula y favoritos en la escala del dueño', async () => {
+  it('con sesión: la barra de la app (con los textos del shell), sin fecha de alta ajena, números en minúscula y favoritos en la escala del dueño', async () => {
     h.s = SCENARIOS['con-sesion']
     const html = await renderPage()
     const order = names(html)
@@ -267,7 +269,9 @@ describe('/u con «Sala» (SALA_PERFIL=1)', () => {
     expect(order).not.toContain('cta')
     expect(props(html, 'ClientMessages').map((p) => (p.namespaces as string[]).includes('nav'))).toEqual([true, false])
     expect(props(html, 'AppChrome')[0]).toMatchObject({ userId: 'viewer-1', unreadCount: 3, demo: false, profile: { username: 'yo' } })
-    expect(String(props(html, 'header')[0].memberSince)).toContain('collection.memberSince(')
+    // La fecha de alta es de su dueño: otras sesiones no la leen (ni la piden al servidor).
+    expect(props(html, 'header')[0]).toMatchObject({ memberSince: null })
+    expect(h.calls).not.toContain('details')
     expect(props(html, 'numbers')[0].items).toEqual([
       { value: 3, label: 'profile.totalItems(3)' },
       { value: 1, label: 'profile.completed(1)' },
@@ -298,7 +302,8 @@ describe('/u con «Sala» (SALA_PERFIL=1)', () => {
     expect(props(await renderPage(), 'link-button')).toEqual([{ href: '/profile/benevi' }])
     h.s = SCENARIOS.privada
     const html = await renderPage()
-    expect(props(html, 'state')[0]).toMatchObject({ name: 'hidden', description: 'profile.libraryHiddenPrivate' })
+    // Quien visita no sabe si es «privada» o «solo amigos»: el mismo texto para las dos.
+    expect(props(html, 'state')[0]).toMatchObject({ name: 'hidden', description: 'profile.libraryHiddenFriends' })
     expect(props(html, 'state')[1]).toMatchObject({ name: 'lists-empty', title: 'collection.empty(benevi)' })
   })
 
@@ -322,9 +327,20 @@ describe('/u con «Sala» (SALA_PERFIL=1)', () => {
     expect(html).toContain('data-sala-profile-owner-note=""')
     expect(props(html, 'SalaLink').map((l) => l.href)).toEqual(['/settings'])
     expect(h.calls).not.toContain('ownerShareScale')
+    expect(String(props(html, 'header')[0].memberSince)).toContain('collection.memberSince(')
     const [fav] = props(html, 'favorites')
     expect(fav.hint).toBe('collection.favoritesHint')
     expect((fav.items as Array<Record<string, unknown>>)[0].detail).toBe('collection.favoriteRating(ten,9)')
     expect(props(html, 'state')[0]).toMatchObject({ name: 'lists-empty', title: 'collection.emptyOwn' })
+  })
+
+  it('el dueño sin sus columnas privadas (lectura fallida): sin nota de visibilidad ni fecha, nunca «pública» por defecto', async () => {
+    h.s = SCENARIOS.propio
+    h.ownerDetails = null
+    const html = await renderPage()
+    expect(html).not.toContain('data-sala-profile-owner-note')
+    expect(html).not.toContain('settings.visibility.public')
+    expect(props(html, 'header')[0]).toMatchObject({ memberSince: null })
+    expect(props(html, 'InviteLinkButton')).toHaveLength(1)
   })
 })

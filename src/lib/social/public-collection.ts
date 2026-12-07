@@ -21,6 +21,7 @@
 
 import * as React from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { readOwnPrivateColumns } from '@/lib/account/own-private'
 import { createClient } from '@/lib/supabase/server'
 import type { DbMedia, DbUser } from '@/types/supabase'
 import type { MediaType } from '@/types/media'
@@ -304,17 +305,15 @@ export async function hasPublicLists(userId: string): Promise<boolean> {
 // ── Biblioteca en el perfil público (DIS-6, CRE-12) ─────────────────────
 
 /**
- * Fecha de alta y visibilidad de la biblioteca del dueño, leídas CON SESIÓN
- * (anon no tiene permiso sobre esas columnas). Si falla: nada (la página
- * sigue sin esos dos datos).
+ * Fecha de alta y visibilidad de la biblioteca, SOLO para su dueño (fase 8.5:
+ * nadie más las lee). `ownerId` tiene que ser el de la sesión ya comprobada.
+ * Si falla: nada (la página sigue sin esos dos datos).
  */
 export async function getOwnerDetails(
-  supabase: SupabaseClient,
   ownerId: string,
 ): Promise<Pick<PublicOwner, 'createdAt' | 'libraryVisibility'>> {
-  const { data, error } = await supabase.from('users').select('created_at, library_visibility').eq('id', ownerId).maybeSingle()
-  if (error || !data) return { createdAt: null, libraryVisibility: null }
-  const row = data as { created_at?: string | null; library_visibility?: string | null }
+  const row = await readOwnPrivateColumns(ownerId)
+  if (!row) return { createdAt: null, libraryVisibility: null }
   return { createdAt: row.created_at ?? null, libraryVisibility: toVisibility(row.library_visibility) }
 }
 
