@@ -11,7 +11,7 @@
 
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { isDemoUser } from '@/lib/demo'
-import { TERMS_VERSION } from '@/lib/account/identity'
+import { TERMS_REQUIRED_VERSION, TERMS_VERSION } from '@/lib/account/identity'
 
 /** Solo para la UI vieja (`(app)/profile/[username]/page.tsx`); se va con ella. */
 export { isNotMigrated } from '@/lib/supabase/not-migrated'
@@ -62,10 +62,29 @@ export async function needsOnboarding(supabase: SupabaseClient, user: MaybeUser)
  * `handle_new_user`; en `/welcome`, `recordTermsAcceptance`. Los metadatos del
  * usuario no valen: `user_metadata` lo puede escribir él mismo con
  * `auth.updateUser` y no lleva fecha ni versión (En0a, fase 8.5).
+ *
+ * Además, la versión aceptada tiene que ser al menos `TERMS_REQUIRED_VERSION`
+ * (En0h): así un cambio de los términos que lo exija vuelve a pedir la casilla.
+ * Una aceptación sin versión es de la primera (2026-10).
  */
-export function hasAcceptedTerms(state: Pick<AccountState, 'terms_accepted_at'> | null): boolean {
-  return Boolean(state?.terms_accepted_at)
+export function hasAcceptedTerms(
+  state: Pick<AccountState, 'terms_accepted_at' | 'terms_version'> | null,
+): boolean {
+  if (!state?.terms_accepted_at) return false
+  return acceptedVersion(state.terms_version) >= TERMS_REQUIRED_VERSION
 }
+
+/**
+ * La versión aceptada sale de los metadatos del alta, que escribe el cliente:
+ * solo vale una «AAAA-MM» que no pase de la vigente; cualquier otra cuenta
+ * como la primera, para que nadie se salte una re-aceptación futura.
+ */
+function acceptedVersion(v: string | null | undefined): string {
+  return v && /^\d{4}-\d{2}$/.test(v) && v <= TERMS_VERSION ? v : FIRST_TERMS_VERSION
+}
+
+/** Primera versión de los términos con casilla (las versiones son «AAAA-MM»). */
+const FIRST_TERMS_VERSION = '2026-10'
 
 /**
  * Puerta de términos de la zona con sesión (En0a): `missing` si la lectura ha
@@ -80,11 +99,13 @@ export async function readTermsGate(supabase: SupabaseClient, user: MaybeUser): 
   try {
     const { data, error } = await supabase
       .from('account_state')
-      .select('terms_accepted_at')
+      .select('terms_accepted_at, terms_version')
       .eq('user_id', user.id)
       .maybeSingle()
     if (error) return 'unknown'
-    return hasAcceptedTerms(data as Pick<AccountState, 'terms_accepted_at'> | null) ? 'accepted' : 'missing'
+    return hasAcceptedTerms(data as Pick<AccountState, 'terms_accepted_at' | 'terms_version'> | null)
+      ? 'accepted'
+      : 'missing'
   } catch {
     return 'unknown'
   }

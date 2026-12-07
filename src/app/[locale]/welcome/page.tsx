@@ -21,6 +21,7 @@ import { isDemoUser } from '@/lib/demo'
 import { resolveAuthNext } from '@/lib/utils/safe-redirect'
 import { GENERATED_USERNAME_REGEX } from '@/lib/account/identity'
 import { hasAcceptedTerms, readAccountState } from '@/lib/account/account-state'
+import { AUTH_PAGE, renderAuthFooter } from '@/components/legal/AuthFooter'
 import { WelcomeFlow } from './WelcomeFlow'
 
 interface WelcomeProps {
@@ -69,26 +70,31 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
   )
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      <WelcomeFlow
-        locale={locale === 'en' ? 'en' : 'es'}
-        next={finish}
-        currentUsername={currentUsername}
-        currentAvatarIcon={currentAvatarIcon}
-        // Un nombre generado (`u_xxxxxx`) se ofrece cambiar con el campo vacío;
-        // uno ya elegido se deja escrito.
-        suggestChange={GENERATED_USERNAME_REGEX.test(currentUsername)}
-        needsTerms={!termsAccepted}
-        // En0a: cuenta que ya hizo el onboarding pero no tiene la aceptación
-        // guardada (anterior a la casilla, o alta con Google que se la saltó):
-        // solo se le pide la casilla.
-        termsOnly={onboarded && !termsAccepted}
-        rateFirst={process.env.WELCOME_RATE_FIRST === '1'}
-        // F-26: textos del paso opcional "Importar", solo en esta página (el
-        // paso los envuelve en su propio <ImportMessages>).
-        userId={user.id}
-        importMessages={((all as Record<string, unknown>).import as AbstractIntlMessages | undefined) ?? null}
-      />
-    </NextIntlClientProvider>
+    <div className={AUTH_PAGE}>
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <WelcomeFlow
+          locale={locale === 'en' ? 'en' : 'es'}
+          next={finish}
+          currentUsername={currentUsername}
+          currentAvatarIcon={currentAvatarIcon}
+          // Un nombre generado (`u_xxxxxx`) se ofrece cambiar con el campo vacío;
+          // uno ya elegido se deja escrito.
+          suggestChange={GENERATED_USERNAME_REGEX.test(currentUsername)}
+          needsTerms={!termsAccepted}
+          // En0a: cuenta que ya hizo el onboarding pero no tiene la aceptación
+          // guardada (anterior a la casilla, o alta con Google que se la saltó):
+          // solo se le pide la casilla.
+          termsOnly={onboarded && !termsAccepted}
+          rateFirst={process.env.WELCOME_RATE_FIRST === '1'}
+          // F-26: textos del paso opcional "Importar", solo en esta página (el
+          // paso los envuelve en su propio <ImportMessages>).
+          userId={user.id}
+          importMessages={((all as Record<string, unknown>).import as AbstractIntlMessages | undefined) ?? null}
+        />
+      </NextIntlClientProvider>
+      {/* A24: pie legal y atribución de los catálogos (la bienvenida enseña
+          portadas y datos de TMDB, RAWG…). */}
+      {await renderAuthFooter({ locale, attribution: true })}
+    </div>
   )
 }

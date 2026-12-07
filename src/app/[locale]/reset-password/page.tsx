@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AUTH_PAGE, renderAuthFooter } from "@/components/legal/AuthFooter";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
 interface ResetPasswordRouteProps {
@@ -28,8 +29,12 @@ export async function generateMetadata({ params }: ResetPasswordRouteProps): Pro
 export default async function ResetPasswordRoute({ params }: ResetPasswordRouteProps) {
   const { locale } = await params;
   return (
-    <Suspense>
-      <ResetPasswordForm locale={locale} />
-    </Suspense>
+    <div className={AUTH_PAGE}>
+      <Suspense>
+        <ResetPasswordForm locale={locale} />
+      </Suspense>
+      {/* A24: pie legal (LSSI art. 10). */}
+      {await renderAuthFooter({ locale })}
+    </div>
   );
 }

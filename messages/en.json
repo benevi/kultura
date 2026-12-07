@@ -86,6 +86,7 @@
     "demoNoPassword": "The demo account has no password to change. Create your own account to get one.",
     "termsLabel": "I'm 14 or older, I accept the <terms>Terms</terms> and I've read the <privacy>Privacy Policy</privacy>.",
     "termsRequired": "Tick the box to continue.",
+    "privacyFirstLayer": "Controller: Víctor Franco. I use your data to provide your account and the service, under the contract you accept, and on the basis of legitimate interest for security and statistics. The providers that run KULTURA receive it, some of them in the US, with safeguards; there are no ads and I don't sell data. You can access, correct, export or delete your data, object, and complain to the Spanish data protection authority (AEPD). <privacy>More in the Privacy Policy</privacy>.",
     "deletionScheduled": "Your account will be deleted on {date}. If you change your mind, sign in before then and cancel it in Settings.",
     "accountDeleted": "Your account and your data have been deleted. Thanks for trying KULTURA.",
     "characters": {
@@ -1354,7 +1355,7 @@
     "errorUsernameReserved": "That name is reserved. Try another one.",
     "privacy": "Privacy",
     "libraryVisibility": "Who can see your library",
-    "libraryVisibilityHint": "Your titles, ratings and stats. Nobody without an account can see it.",
+    "libraryVisibilityHint": "Your titles, ratings and stats. With “Anyone with an account”, also whoever opens the demo without signing up.",
     "visibility": {
       "public": "Anyone with an account",
       "publicHint": "Anyone registered on KULTURA.",
@@ -1807,7 +1808,7 @@
       "appHeader": "App",
       "yes": "Yes",
       "no": "No",
-      "note": "Each app's main format, according to its website (December 2026). Letterboxd, Trakt, MyAnimeList, Goodreads and Backloggd are trademarks of their owners; KULTURA is not affiliated with them."
+      "note": "Each app's main format, according to its website (December 2026): a “No” means that format isn't the app's own, even if you can sometimes log something there. Letterboxd, Trakt, MyAnimeList, Goodreads and Backloggd are trademarks of their owners; KULTURA is not affiliated with them."
     },
     "faq": {
       "title": "Questions",
@@ -2056,12 +2057,12 @@
     "privacy": {
       "title": "Privacy Policy",
       "metaDescription": "What data KULTURA processes, why, with which providers, for how long and how to exercise your rights, in plain words.",
-      "updated": "Last updated: 4 December 2026",
-      "version": "Version 2026-12",
+      "updated": "Last updated: 7 December 2026",
+      "version": "Version 2026-12-07",
       "summary": {
         "s1": "KULTURA is made by me, Víctor Franco, as a free personal project with no ads. For anything about your data, write to <mail>{email}</mail>.",
         "s2": "I only process what the app needs to work (your email, your username and what you save and share) and what you turn on, like the weekly email. I don't sell data or run ads.",
-        "s3": "By default only your friends can see your library, and you can change that in <settings>Settings</settings>. Without an account, nobody can see it.",
+        "s3": "By default only your friends can see your library, and you can change that in <settings>Settings</settings>. If you choose “Anyone with an account”, whoever opens the demo account can also see it, without signing up.",
         "s4": "Anthropic's AI only receives a short list of titles and ratings when you press “Recommend me”, never your name or email.",
         "s5": "You can download your data and delete your account from Settings. If you're not happy with my answer, you can complain to the Spanish data protection authority (<aepd>AEPD</aepd>)."
       },
@@ -2078,7 +2079,7 @@
           "list": {
             "account": "<b>Account</b>: email and password (stored encrypted by Supabase; I can't see it) or, if you sign in with Google, your email and the basic profile data Google shares (name and photo, which KULTURA doesn't display). Also your username, avatar, optional bio, language, and the date and version of the terms you accepted.",
             "library": "<b>Library</b>: saved titles, status, ratings, progress and dates.",
-            "social": "<b>Social activity</b>: friendships and requests, blocks, private messages, lists, groups and their posts, recommendations between friends and notifications.",
+            "social": "<b>Social activity</b>: friendships and requests, blocks, private messages, lists, groups and their posts, recommendations between friends and notifications. If you sign up with someone's invite link, you become friends and, with the default visibility, each of you can see the other's library. You can remove the friendship whenever you like.",
             "weekly": "<b>Weekly email</b>, if you turn it on: whether it's on, when you accepted it or unsubscribed and which version of the text you saw, a fingerprint (hash) of the address you confirmed so I can tell if it changes, which weeks I sent it, and when I sent you confirmation links, so I don't send too many.",
             "sent": "<b>What you send me</b>: suggestions and reports. In the <report>report form for people without an account</report>, also the contact email if you choose to leave one.",
             "technical": "<b>Technical data</b>: IP address and browser data to serve the site, stop abuse and rate-limit requests; error reports; and aggregated usage data (see “Analytics and cookies”). If you turn on push notifications on a device, also the notification address its browser creates, its encryption keys and the language of the notifications."
@@ -2089,7 +2090,7 @@
         "purposes": {
           "title": "Why, and on what legal basis",
           "list": {
-            "service": "<b>Providing the service</b> (account, library, lists, friends, chat and groups): performance of the contract you accept when you sign up (Art. 6(1)(b) GDPR).",
+            "service": "<b>Providing the service</b> (account, library, lists, friends, chat and groups): performance of the contract you accept when you sign up or sign in for the first time (Art. 6(1)(b) GDPR).",
             "ai": "<b>AI recommendations</b>, only when you press the button: it's a feature you ask for, under the same contract. If you don't press it, nothing is sent.",
             "security": "<b>Security</b> (rate limiting, abuse prevention, error diagnostics and backups): legitimate interest in keeping the service working and safe (Art. 6(1)(f) GDPR).",
             "moderation": "<b>Reports and moderation</b>: complying with the Digital Services Act (Art. 6(1)(c) GDPR) and legitimate interest in protecting the people who use KULTURA.",
@@ -2108,11 +2109,12 @@
         "visibility": {
           "title": "Who sees what you share",
           "list": {
-            "library": "<b>Your library</b> (titles, ratings and stats): by default, only your friends. In <settings>Settings</settings> you choose between “Anyone with an account”, “Only my friends” and “Only me”. Without signing in, nobody can see it.",
-            "profile": "<b>Your public profile</b> ({site}/u/your-username): username, avatar, bio and the lists you make public. Anyone can see it, even without an account.",
+            "library": "<b>Your library</b> (titles, ratings and stats): by default, only your friends. In <settings>Settings</settings> you choose between “Anyone with an account”, “Only my friends” and “Only me”. Nobody without their own account can see it, except whoever opens the demo account if it's set to “Anyone with an account”. The exception is a title's rating that you share yourself with its link: whoever has that link can see your rating of that title, including any you give it later, even without an account. The link doesn't expire; it stops working if you set your library to “Only me” or remove the title.",
+            "profile": "<b>Your public profile</b> ({site}/u/your-username): username, avatar, bio and the lists you make public. Anyone can see it, even without an account. People with an account can also see when you signed up, your language and the visibility you chose for your library.",
             "lists": "<b>Lists</b>: private unless you choose to make them public. Shared lists are also visible to their members.",
             "messages": "<b>Private messages</b>: only the people in that conversation. You can only message your friends, and anyone you've blocked can't message you.",
-            "groups": "<b>Groups</b>: posts are only visible to members; the name and description of a public group, to anyone with an account."
+            "groups": "<b>Groups</b>: posts are only visible to members. The name, description and member list of a public group are visible to anyone with an account.",
+            "demo": "<b>Demo account</b>: anyone can open it from the home page without signing up, and it sees the same as anyone with an account: your profile, your library if it's set to “Anyone with an account”, and public groups with their members. It can't write or post. If you send it a friend request, whoever opens it will see your username."
           },
           "p1": "Your username is not taken from your email, and your email is never shown to anyone."
         },
@@ -2121,7 +2123,7 @@
           "p1": "To run KULTURA I use these providers, which process data on my behalf under a data processing agreement:",
           "list": {
             "vercel": "<b>Vercel</b> (Vercel Inc., USA): website hosting, with the server in Frankfurt (EU), visit counting, and image optimization and temporary image caching, including link-sharing images.",
-            "supabase": "<b>Supabase</b> (Supabase Inc., USA): database and sign-in, hosted in the EU (Frankfurt).",
+            "supabase": "<b>Supabase</b> (Supabase Inc., USA): database and sign-in, hosted in the EU (Frankfurt). It also sends the sign-in emails: confirming your account and email changes, resetting your password and security codes.",
             "anthropic": "<b>Anthropic</b> (Anthropic PBC, USA): AI recommendations, only when you press the button.",
             "sentry": "<b>Sentry</b> (Functional Software Inc., USA): error reports, hosted in the EU (Germany).",
             "resend": "<b>Resend</b> (Plus Five Five Inc., USA): sends the weekly email and its confirmation emails, only if you turn it on, and emails me a notice of each report. For the weekly email it gets your address, your username, that week's titles and dates, and the links in the email; the unsubscribe link carries an internal identifier of your account. For each report it gets its content and, if you left one, your contact email. It keeps each email sent and its log for 30 days.",
@@ -2131,7 +2133,7 @@
             "github": "<b>GitHub</b> (GitHub Inc., USA): stores the backups, which are encrypted before they leave, so GitHub can't read them."
           },
           "p2": "Several are US companies or may access data from there to provide support. These <b>international transfers</b> rely on the EU-US Data Privacy Framework where the company is certified and, in any case, on the European Commission's standard contractual clauses included in their processing terms (Arts. 45 and 46 GDPR).",
-          "p3": "Title information comes from public catalogs: TMDB (with JustWatch data for “Where to watch”), RAWG, Steam, AniList, MangaDex, Open Library, Google Books and Comic Vine. To find the same title in several catalogs (for example, an AniList anime and its TMDB page), KULTURA queries Wikidata. KULTURA's server makes these requests with the search text or the title's public identifier, without your IP or your account. Covers are shown in two ways: many load directly from those catalogs' image servers, which receive your IP as with any website you visit; others go through Vercel's image service, which downloads them, resizes them for your screen and keeps a temporary cached copy, which expires on its own, to serve them faster. In that case the catalog does not receive your IP. Link-sharing images may include the title's cover.",
+          "p3": "Title information comes from public catalogs: TMDB (with JustWatch data for “Where to watch”), RAWG, Steam, AniList, MangaDex, Open Library, Google Books and Comic Vine. To find the same title in several catalogs (for example, an AniList anime and its TMDB page), KULTURA queries Wikidata. KULTURA's server makes these requests with the search text or the title's public identifier, without your IP or your account. Covers are shown in two ways: many load directly from those catalogs' image servers, which receive your IP as with any website you visit; others go through Vercel's image service, which downloads them, resizes them for your screen and keeps a temporary cached copy, which expires on its own, to serve them faster. In that case the catalog does not receive your IP. Link-sharing images may include the title's cover. For the website's front page, KULTURA also keeps cropped copies of some covers and images, which may come from TMDB, Steam, MangaDex or RAWG, and a depth map made from each one for the 3D effect. They are stored in Supabase in the EU (Frankfurt); when they are renewed, the previous ones are deleted automatically after a few weeks. They contain no data about you.",
           "p4": "Trailers on some title pages come from YouTube (Google): the trailer loads from youtube-nocookie.com only when you press play; from that moment, Google's policy applies.",
           "p5": "No provider receives data for advertising, and I don't sell or share data with anyone unless the law requires it."
         },
@@ -2191,8 +2193,8 @@
     "terms": {
       "title": "Terms of Use",
       "metaDescription": "KULTURA's rules: what it offers, what you can and can't do, how reports are moderated and how to leave.",
-      "updated": "Last updated: 23 October 2026",
-      "version": "Version 2026-10",
+      "updated": "Last updated: 7 December 2026",
+      "version": "Version 2026-12",
       "summary": {
         "s1": "KULTURA is free with no ads, and it's run by one person: Víctor Franco.",
         "s2": "You must be at least 14 and respect others: no harassment, hate, spam or illegal content.",
@@ -2200,7 +2202,7 @@
         "s4": "Anyone can report content, even without an account, in the <report>report form</report>. Every report is reviewed by a person and decisions are explained.",
         "s5": "You can leave whenever you want: export your data and delete your account from Settings."
       },
-      "intro": "These terms govern the use of KULTURA ({site}). By creating an account you accept them. How I handle your data is explained in the <privacy>privacy policy</privacy>. If you don't agree, don't use the service.",
+      "intro": "These terms govern the use of KULTURA ({site}). You accept them when you create your account, by ticking the box when you sign up or, if you sign in with Google, the one you see the first time you sign in. How I handle your data is explained in the <privacy>privacy policy</privacy>. If you don't agree, don't use the service.",
       "sections": {
         "provider": {
           "title": "Who provides the service",
@@ -2264,7 +2266,7 @@
         },
         "changes": {
           "title": "Changes",
-          "p1": "If I change anything important, I'll announce it in the app at least 15 days before it applies. If you keep using KULTURA afterwards, you accept the new version; if not, you can delete your account."
+          "p1": "If I change anything important, I'll announce it in the app at least 15 days before it applies. If the change affects what you can do on KULTURA or what you commit to, from that day I'll ask you to accept the new version by ticking the box again, and you won't be able to keep using it without accepting. In the meantime you can export your data and delete your account in Settings; if you can no longer sign in, write to me and I'll do it. Changes that only clarify or correct the text apply with the notice, without asking you anything."
         }
       }
     },

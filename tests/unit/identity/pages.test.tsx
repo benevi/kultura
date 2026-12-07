@@ -32,7 +32,8 @@ vi.mock('next-intl', () => ({
 }))
 vi.mock('next-intl/server', () => ({
   getMessages: async () => ({ onboarding: {}, auth: {}, aiRecommendations: {}, landing: {} }),
-  getTranslations: async () => (k: string) => k,
+  // `rich`: el pie de /welcome lleva la atribución de los catálogos (En0h).
+  getTranslations: async () => Object.assign((k: string) => k, { rich: (k: string) => k }),
 }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () => ({

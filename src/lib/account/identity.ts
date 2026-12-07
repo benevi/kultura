@@ -7,8 +7,17 @@
 // lista de reservados es la misma en los dos sitios.
 // ============================================================
 
-/** Versión de los términos que se aceptan al registrarse (`legal.terms.version`). */
-export const TERMS_VERSION = '2026-10'
+/** Versión vigente de los términos: la que se guarda al aceptarlos (`legal.terms.version`). */
+export const TERMS_VERSION = '2026-12'
+
+/**
+ * Última versión que hay que aceptar con la casilla (/terms, «Cambios»): quien
+ * solo aceptó una anterior vuelve a ver la casilla («Antes de seguir»). Súbela
+ * solo cuando un cambio afecte a lo que se puede hacer o a lo que se
+ * compromete la persona; las aclaraciones suben `TERMS_VERSION` y no esta.
+ * 2026-12 solo aclara cómo se aceptan y cómo cambian (En0h).
+ */
+export const TERMS_REQUIRED_VERSION = '2026-10'
 
 /** Formato de nombre de usuario: el de la API y el CHECK `users_username_format`. */
 export const USERNAME_REGEX = /^[A-Za-z0-9_]{3,20}$/

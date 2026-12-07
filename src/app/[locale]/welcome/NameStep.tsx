@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils/index'
 import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
 import { AUTH_CARD } from '../login/AuthShell'
 import { TermsCheckbox } from '../login/TermsCheckbox'
+import { PrivacyFirstLayer } from '../login/PrivacyFirstLayer'
 import type { NameForm } from './useNameForm'
 import { BODY_CLASS, HEADING_CLASS } from './welcome-styles'
 
@@ -120,6 +121,9 @@ export function NameStep({ form, headingRef, isFirstStep, isLast = false, finish
               error={termsError}
             />
           )}
+          {/* A23: la primera capa del art. 13 también aquí, donde acepta quien
+              se da de alta con Google (también desde «Entrar»). */}
+          {termsPending && <PrivacyFirstLayer />}
 
           {nameFailed && <AuthError>{nameFailed}</AuthError>}
 

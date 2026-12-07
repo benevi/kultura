@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AUTH_PAGE, renderAuthFooter } from "@/components/legal/AuthFooter";
 import { LoginPage } from "./LoginPage";
 
 interface LoginRouteProps {
@@ -43,8 +44,12 @@ export default async function LoginRoute({ params }: LoginRouteProps) {
   const { locale } = await params;
 
   return (
-    <Suspense>
-      <LoginPage locale={locale} />
-    </Suspense>
+    <div className={AUTH_PAGE}>
+      <Suspense>
+        <LoginPage locale={locale} />
+      </Suspense>
+      {/* A24: pie legal (LSSI art. 10). */}
+      {await renderAuthFooter({ locale })}
+    </div>
   );
 }
