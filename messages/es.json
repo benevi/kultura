@@ -1355,7 +1355,7 @@
     "errorUsernameReserved": "Ese nombre está reservado. Prueba con otro.",
     "privacy": "Privacidad",
     "libraryVisibility": "Quién ve tu biblioteca",
-    "libraryVisibilityHint": "Tus títulos, notas y estadísticas. Con «Cualquiera con cuenta», también quien abra la demo sin registrarse.",
+    "libraryVisibilityHint": "Tus títulos, notas y estadísticas. Sin cuenta propia no la ve nadie, tampoco la demo, salvo las notas que compartas con su enlace.",
     "visibility": {
       "public": "Cualquiera con cuenta",
       "publicHint": "Cualquier persona registrada en KULTURA.",
@@ -2058,11 +2058,11 @@
       "title": "Política de privacidad",
       "metaDescription": "Qué datos trata KULTURA, para qué, con qué proveedores, cuánto tiempo y cómo ejercer tus derechos, explicado sin rodeos.",
       "updated": "Última actualización: 7 de diciembre de 2026",
-      "version": "Versión 2026-12-07",
+      "version": "Versión 2026-12-07.2",
       "summary": {
         "s1": "KULTURA la hago yo, Víctor Franco, como proyecto personal gratuito y sin anuncios. Para cualquier cosa sobre tus datos, escríbeme a <mail>{email}</mail>.",
         "s2": "Solo trato lo necesario para que la app funcione (tu correo, tu nombre de usuario y lo que guardas y compartes) y lo que tú activas, como el resumen semanal por correo. No vendo datos ni hago publicidad.",
-        "s3": "Tu biblioteca la ven por defecto solo tus amigos y lo puedes cambiar en <settings>Ajustes</settings>. Si eliges «Cualquiera con cuenta», también la ve quien abra la cuenta de demostración, sin registrarse.",
+        "s3": "Tu biblioteca la ven por defecto solo tus amigos y lo puedes cambiar en <settings>Ajustes</settings>. Sin cuenta propia, nadie la ve, salvo las notas que compartas tú con su enlace.",
         "s4": "La IA de Anthropic solo recibe una lista corta de títulos y notas cuando pulsas «Recomiéndame», nunca tu nombre ni tu correo.",
         "s5": "Puedes descargar tus datos y borrar tu cuenta desde Ajustes. Si mi respuesta no te convence, puedes reclamar ante la <aepd>AEPD</aepd>."
       },
@@ -2109,12 +2109,12 @@
         "visibility": {
           "title": "Quién ve lo que compartes",
           "list": {
-            "library": "<b>Tu biblioteca</b> (títulos, notas y estadísticas): por defecto, solo tus amigos. En <settings>Ajustes</settings> eliges entre «Cualquiera con cuenta», «Solo mis amigos» y «Solo yo». Sin cuenta propia no la ve nadie, salvo quien abra la cuenta de demostración si la tienes en «Cualquiera con cuenta». La excepción es la nota de un título que compartas tú con su enlace: quien tenga ese enlace ve tu nota de ese título, también la que pongas después y también sin cuenta. El enlace no caduca; deja de funcionar si pones tu biblioteca en «Solo yo» o quitas el título.",
+            "library": "<b>Tu biblioteca</b> (títulos, notas y estadísticas): por defecto, solo tus amigos. En <settings>Ajustes</settings> eliges entre «Cualquiera con cuenta», «Solo mis amigos» y «Solo yo». Sin cuenta propia no la ve nadie, tampoco quien abra la cuenta de demostración. La excepción es la nota de un título que compartas tú con su enlace: quien tenga ese enlace ve tu nota de ese título, también la que pongas después y también sin cuenta. El enlace no caduca; deja de funcionar si pones tu biblioteca en «Solo yo» o quitas el título.",
             "profile": "<b>Tu perfil público</b> ({site}/u/tu-usuario): nombre de usuario, avatar, biografía y las listas que marques como públicas. Lo puede ver cualquiera, también sin cuenta. Quien tiene cuenta puede ver además cuándo te registraste, tu idioma y la visibilidad que has elegido para tu biblioteca.",
             "lists": "<b>Listas</b>: privadas salvo que elijas hacerlas públicas. Las compartidas las ven también sus miembros.",
             "messages": "<b>Mensajes privados</b>: solo las personas de esa conversación. Solo puedes escribir a tus amigos, y quien hayas bloqueado no puede escribirte.",
             "groups": "<b>Grupos</b>: las publicaciones solo las ven sus miembros. El nombre, la descripción y la lista de miembros de un grupo público los ve cualquiera con cuenta.",
-            "demo": "<b>Cuenta de demostración</b>: la abre cualquiera desde la portada, sin registrarse, y ve lo mismo que cualquier persona con cuenta: tu perfil, tu biblioteca si la tienes en «Cualquiera con cuenta» y los grupos públicos con sus miembros. No puede escribir ni publicar. Si le mandas una solicitud de amistad, tu nombre de usuario lo verá quien la abra."
+            "demo": "<b>Cuenta de demostración</b>: la abre cualquiera desde la portada, sin registrarse, y ve tu perfil y los grupos públicos con sus miembros, pero no tu biblioteca, aunque la tengas en «Cualquiera con cuenta». No puede escribir ni publicar. Si le mandas una solicitud de amistad, tu nombre de usuario lo verá quien la abra."
           },
           "p1": "Tu nombre de usuario no se saca de tu correo y tu correo no se muestra a nadie."
         },
