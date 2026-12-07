@@ -359,12 +359,13 @@ test.describe("/u con «Sala» (P3)", () => {
       await salaCookie(context, baseURL!);
     });
 
-    test("otra persona: la barra de la app, su fecha de alta, números y favoritos con su nota; «Ver su perfil» y denunciar; axe limpio", async ({ page }) => {
+    test("otra persona: la barra de la app, sin su fecha de alta, números y favoritos con su nota; «Ver su perfil» y denunciar; axe limpio", async ({ page }) => {
       await openPublic(page, "/es/u/lucia_lee");
       // La barra de la app, no el logo con «Inicio».
       await expect(page.getByRole("navigation", { name: es.nav.primaryNav }).first().getByRole("link", { name: es.nav.libraryTab })).toBeAttached();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("@lucia_lee");
-      await expect(page.getByText(/En KULTURA desde/)).toBeVisible();
+      // La fecha de alta solo la ve su dueño (fase 8.5).
+      await expect(page.getByText(/En KULTURA desde/)).toHaveCount(0);
       await expect(page.getByRole("region", { name: es.collection.statsLabel })).toBeVisible();
       const favorites = page.getByRole("region", { name: es.collection.favorites });
       await expect(favorites.getByRole("heading", { level: 3, name: "Matrix" })).toBeVisible();
@@ -375,10 +376,11 @@ test.describe("/u con «Sala» (P3)", () => {
       await expectNoBlockingViolations(page, "/u con sesión y «Sala»");
     });
 
-    test("propio: «Invitar amigos» y «Editar perfil» de 44 px o más, nota de visibilidad con enlace a Ajustes; axe limpio a 375", async ({ page }) => {
+    test("propio: su fecha de alta, «Invitar amigos» y «Editar perfil» de 44 px o más, nota de visibilidad con enlace a Ajustes; axe limpio a 375", async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 800 });
       await openPublic(page, "/es/u/a11y_tester");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("@a11y_tester");
+      await expect(page.getByText(/En KULTURA desde/)).toBeVisible();
       for (const control of [page.getByRole("button", { name: es.invite.share }), page.getByRole("link", { name: es.profile.editProfile })]) {
         await expect(control).toBeVisible();
         expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
