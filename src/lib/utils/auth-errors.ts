@@ -204,7 +204,7 @@ export type AuthLinkKind = "recovery" | "signup" | null;
  * alta por `link=signup`, que el login añade al `emailRedirectTo`.
  */
 export function authLinkKind(type: string | null, next: string, link: string | null): AuthLinkKind {
-  if (type === "recovery" || /^\/[a-z]{2}\/reset-password(?:[/?#]|$)/.test(next)) return "recovery";
+  if (type === "recovery" || link === "recovery" || /^\/[a-z]{2}\/reset-password(?:[/?#]|$)/.test(next)) return "recovery";
   if (type === "signup" || type === "email" || link === "signup") return "signup";
   return null;
 }

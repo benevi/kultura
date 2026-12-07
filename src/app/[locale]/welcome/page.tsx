@@ -1,9 +1,10 @@
 // ============================================================
 // KULTURA — /[locale]/welcome (onboarding, CRE-6)
 //
-// Tras el alta (correo o Google): 1) nombre público y, si entró con Google,
-// la casilla de edad y términos; 2) formatos; 3) puntuar títulos conocidos;
-// 4) primeras recomendaciones con el botón de "Para ti". En el paso 3, opcional,
+// Tras el alta (correo o Google): 1) nombre público, personaje (Q12) y, si
+// entró con Google, la casilla de edad y términos; 2) formatos; 3) puntuar
+// títulos conocidos; 4) primeras recomendaciones con el botón de "Para ti".
+// Con WELCOME_RATE_FIRST: puntuar → recomendaciones → nombre (En0f). En el paso 3, opcional,
 // importar el historial de otra app (F-26). Objetivo: primer
 // valor en menos de un minuto. Todo se puede saltar.
 //
@@ -53,7 +54,7 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
   if (isDemoUser(user)) redirect(`/${locale}/home`)
 
   const [{ data: profile }, account] = await Promise.all([
-    supabase.from('users').select('username').eq('id', user.id).maybeSingle(),
+    supabase.from('users').select('username, avatar_icon').eq('id', user.id).maybeSingle(),
     readAccountState(supabase, user.id),
   ])
   const onboarded = Boolean(account.state?.onboarded_at || user.app_metadata?.onboarded_at)
@@ -61,6 +62,7 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
   if (onboarded && termsAccepted) redirect(finish)
 
   const currentUsername = (profile as { username?: string } | null)?.username ?? ''
+  const currentAvatarIcon = (profile as { avatar_icon?: string | null } | null)?.avatar_icon ?? null
   const all = await getMessages()
   const messages = Object.fromEntries(
     CLIENT_NAMESPACES.filter((ns) => ns in all).map((ns) => [ns, all[ns]])
@@ -72,6 +74,7 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
         locale={locale === 'en' ? 'en' : 'es'}
         next={finish}
         currentUsername={currentUsername}
+        currentAvatarIcon={currentAvatarIcon}
         // Un nombre generado (`u_xxxxxx`) se ofrece cambiar con el campo vacío;
         // uno ya elegido se deja escrito.
         suggestChange={GENERATED_USERNAME_REGEX.test(currentUsername)}

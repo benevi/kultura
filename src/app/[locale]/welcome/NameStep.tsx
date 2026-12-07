@@ -1,10 +1,11 @@
 'use client'
 
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { KButton } from '@/components/ui/KButton'
 import { AuthError } from '../login/AuthError'
 import { KInput } from '@/components/ui/KInput'
+import { AvatarIconPicker } from '@/components/ui/AvatarIconPicker'
 import { cn } from '@/lib/utils/index'
 import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
 import { AUTH_CARD } from '../login/AuthShell'
@@ -16,6 +17,12 @@ interface NameStepProps {
   form: NameForm
   headingRef: RefObject<HTMLHeadingElement | null>
   isFirstStep: boolean
+  /** Último paso (puntuar primero): su botón termina el onboarding. */
+  isLast?: boolean
+  /** Terminando (guardando el final). */
+  finishing?: boolean
+  /** Aviso de fallo al terminar: junto al botón que lo provoca. */
+  finishNotice?: ReactNode
   /** El nombre actual es el generado: la pista enseña cuál es. */
   suggestChange: boolean
   onBack: () => void
@@ -28,13 +35,15 @@ interface NameStepProps {
 }
 
 /** Paso "nombre" (+ términos si entró con Google). */
-export function NameStep({ form, headingRef, isFirstStep, suggestChange, onBack, termsOnly = false, onSignOut, signingOut = false, signOutFailed = '' }: NameStepProps) {
+export function NameStep({ form, headingRef, isFirstStep, isLast = false, finishing = false, finishNotice = null, suggestChange, onBack, termsOnly = false, onSignOut, signingOut = false, signOutFailed = '' }: NameStepProps) {
   const tAuth = useTranslations('auth')
   const t = useTranslations('onboarding')
   const {
     username,
     changeUsername,
     savedUsername,
+    avatarIcon,
+    changeAvatarIcon,
     usernameError,
     termsPending,
     termsChecked,
@@ -80,6 +89,28 @@ export function NameStep({ form, headingRef, isFirstStep, suggestChange, onBack,
             />
           )}
 
+          {/* Q12: el personaje, opcional, aquí y no en el alta. */}
+          {!termsOnly && (
+            <div className="flex flex-col gap-2">
+              <span id="welcome-character-label" className="font-body text-meta font-bold text-text-secondary">
+                {tAuth('chooseCharacter')}
+              </span>
+              <p id="welcome-character-hint" className="font-body text-meta text-text-secondary">
+                {t('characterHint')}
+              </p>
+              <AvatarIconPicker
+                value={avatarIcon}
+                onChange={changeAvatarIcon}
+                label={tAuth('chooseCharacter')}
+                noneLabel={tAuth('chooseCharacterNone')}
+                iconLabel={(key) => tAuth(`characters.${key}`)}
+                labelledBy="welcome-character-label"
+                describedBy="welcome-character-hint"
+                disabled={saving || finishing}
+              />
+            </div>
+          )}
+
           {termsPending && (
             <TermsCheckbox
               ref={termsRef}
@@ -94,8 +125,10 @@ export function NameStep({ form, headingRef, isFirstStep, suggestChange, onBack,
 
           {signOutFailed && <AuthError>{signOutFailed}</AuthError>}
 
-          <KButton type="submit" size="lg" loading={saving} disabled={signingOut} keepFocus className="mt-2 w-full">
-            {t('continue')}
+          {finishNotice}
+
+          <KButton type="submit" size="lg" loading={saving || finishing} disabled={signingOut} keepFocus className="mt-2 w-full">
+            {isLast ? t('finish') : t('continue')}
           </KButton>
           {!isFirstStep && (
             <KButton type="button" variant="secondary" size="lg" onClick={onBack} className="w-full">

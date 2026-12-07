@@ -10,9 +10,11 @@ export type Step = (typeof STEPS)[number]
 /**
  * Fase 8.2 («Llegar», bandera WELCOME_RATE_FIRST): la primera pantalla ya es
  * puntuar, así la primera obra entra antes de pedir nada. Los formatos pasan
- * a ser un filtro opcional dentro de ese paso y el nombre va después.
+ * a ser un filtro opcional dentro de ese paso. En0f (A13): tras puntuar van
+ * las recomendaciones («Ver mis recomendaciones» lleva a ellas) y el nombre,
+ * con el personaje (Q12), cierra el recorrido.
  */
-const RATE_FIRST_STEPS: readonly Step[] = ['rate', 'name', 'recs']
+const RATE_FIRST_STEPS: readonly Step[] = ['rate', 'recs', 'name']
 /** En0a: solo el paso de la casilla (sin nombre ni lo demás). */
 const TERMS_ONLY_STEPS: readonly Step[] = ['name']
 

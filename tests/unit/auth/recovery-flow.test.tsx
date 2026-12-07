@@ -10,10 +10,12 @@ import { createFakeAuth } from "./fake-auth";
 const h = vi.hoisted(() => ({
   fake: null as unknown as ReturnType<typeof import("./fake-auth").createFakeAuth>,
   replace: vi.fn(),
+  hard: vi.fn(),
   params: new URLSearchParams(),
 }));
 
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => h.fake.client }));
+vi.mock("@/lib/utils/hard-navigate", () => ({ hardNavigate: h.hard }));
 // El servidor canjea el token del correo: en el simulado, abre la sesión.
 vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
@@ -90,7 +92,8 @@ describe("recuperar la contraseña de principio a fin", () => {
 
     typeIn("password", "new-password-1");
     fireEvent.click(document.querySelector('button[type="submit"]')!);
-    await waitFor(() => expect(h.replace).toHaveBeenCalledWith("/es/home"));
+    // A11: entra y pasa por el callback, que decide si antes toca la bienvenida.
+    await waitFor(() => expect(h.hard).toHaveBeenCalledWith(expect.stringContaining("/api/auth/callback?next=%2Fes%2Fhome&flow=login")));
   });
 });
 

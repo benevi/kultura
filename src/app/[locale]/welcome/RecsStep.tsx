@@ -1,6 +1,6 @@
 'use client'
 
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { KButton } from '@/components/ui/KButton'
 import { AiRecommendations } from '@/components/home/AiRecommendations'
@@ -11,13 +11,18 @@ import { BODY_CLASS, HEADING_CLASS } from './welcome-styles'
 interface RecsStepProps {
   headingRef: RefObject<HTMLHeadingElement | null>
   ratings: StarterRatings
+  /** Último paso: su botón termina. Si no (puntuar primero), sigue al nombre. */
+  isLast: boolean
   finishing: boolean
+  /** Aviso de fallo al terminar: junto al botón que lo provoca. */
+  finishNotice?: ReactNode
   onBack: () => void
+  onNext: () => void
   onFinish: () => void
 }
 
-/** Paso "recomendaciones": el botón de "Para ti" y terminar. */
-export function RecsStep({ headingRef, ratings, finishing, onBack, onFinish }: RecsStepProps) {
+/** Paso "recomendaciones": el botón de "Para ti" y terminar (o seguir). */
+export function RecsStep({ headingRef, ratings, isLast, finishing, finishNotice = null, onBack, onNext, onFinish }: RecsStepProps) {
   const t = useTranslations('onboarding')
   const { ratedCount } = ratings
   return (
@@ -33,13 +38,21 @@ export function RecsStep({ headingRef, ratings, finishing, onBack, onFinish }: R
 
       <AiRecommendations />
 
+      {finishNotice}
+
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <KButton type="button" variant="secondary" size="lg" onClick={onBack}>
           {t('back')}
         </KButton>
-        <KButton type="button" size="lg" loading={finishing} onClick={onFinish}>
-          {t('finish')}
-        </KButton>
+        {isLast ? (
+          <KButton type="button" size="lg" loading={finishing} keepFocus onClick={onFinish}>
+            {t('finish')}
+          </KButton>
+        ) : (
+          <KButton type="button" size="lg" onClick={onNext}>
+            {t('continue')}
+          </KButton>
+        )}
       </div>
     </section>
   )

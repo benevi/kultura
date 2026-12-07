@@ -128,6 +128,7 @@
     "nameInvalid": "Letters, numbers and underscores only (3-20 characters).",
     "nameReserved": "That name is reserved. Try another one.",
     "nameTaken": "Someone already has that name. Try another one.",
+    "characterHint": "Optional. You can change it any time in Settings.",
     "saveError": "We couldn't save it. Try again.",
     "continue": "Continue",
     "continueAll": "I like it all",
@@ -151,12 +152,15 @@
     "rateLabel": "Your rating for {title}",
     "stars": "{count, plural, one {# star} other {# stars}}",
     "skipStep": "Not now",
+    "toRecommendations": "See my recommendations",
     "rateMinHint": "Rate at least {min, plural, one {# title} other {# titles}} or press “Not now”.",
     "recsTitle": "Your first recommendations",
     "recsBody": "Press the button and we'll suggest what to watch, read or play based on your ratings. The more you rate, the better they get.",
     "recsBodyFew": "With so few ratings we don't know you well yet, so we also lean on what's popular. Rate from any title page and your recommendations will improve.",
     "recsBodyNoRatings": "No ratings yet, so we'll start with what's popular. Rate from any title page and your recommendations will improve.",
-    "finish": "Go to my home"
+    "finish": "Go to my home",
+    "finishError": "We couldn't save your changes. Try again or continue anyway: you'll see this welcome again next time you sign in.",
+    "finishAnyway": "Continue anyway"
   },
   "media": {
     "movie": "Movie",
@@ -186,6 +190,7 @@
     "invalidEmail": "Enter a valid email, for example name@example.com.",
     "passwordMismatch": "Passwords do not match",
     "passwordTooShort": "Password must be at least 8 characters",
+    "passwordRequired": "Enter your password.",
     "invalidCredentials": "Invalid email or password",
     "emailNotConfirmed": "Confirm your email to sign in. Didn't get it? Request another below.",
     "userAlreadyExists": "An account with this email already exists",

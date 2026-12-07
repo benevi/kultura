@@ -68,9 +68,10 @@ describe('resolveSignupAttribution', () => {
 describe('recordSignup', () => {
   const supabase = { auth: { updateUser: h.updateUser } } as never
 
-  it('Google con utm: guarda la atribución en los metadatos y registra el alta (una vez)', async () => {
+  // Q11: el origen del alta vive solo en el evento, no en la cuenta.
+  it('Google con utm: registra el alta (una vez) sin guardar la atribución en los metadatos', async () => {
     const res = await recordSignup(supabase, h.user as never, { channel: 'utm', utm_source: 'reddit' })
-    expect(h.updateUser).toHaveBeenCalledWith({ data: { attribution: { channel: 'utm', utm_source: 'reddit' } } })
+    expect(h.updateUser).not.toHaveBeenCalled()
     expect(h.track).toHaveBeenCalledWith(
       h.user,
       'signup_completed',
@@ -81,11 +82,18 @@ describe('recordSignup', () => {
     expect(res?.attribution.channel).toBe('utm')
   })
 
-  it('alta por correo: no pisa la atribución que ya trae el signUp', async () => {
+  it('alta por correo: usa la atribución que trae el signUp y, con el evento guardado, la borra de los metadatos', async () => {
+    h.user = { ...h.user!, app_metadata: { provider: 'email' }, user_metadata: { attribution: { channel: 'ref', ref: 'ana' } } }
+    await recordSignup(supabase, h.user as never, { channel: 'direct' })
+    expect(h.track).toHaveBeenCalledWith(expect.anything(), 'signup_completed', { channel: 'ref', ref: 'ana', provider: 'email' }, expect.anything())
+    expect(h.updateUser).toHaveBeenCalledWith({ data: { attribution: null } })
+  })
+
+  it('si el evento no se guarda, la atribución se queda en los metadatos para el siguiente intento', async () => {
+    h.track.mockResolvedValue(false)
     h.user = { ...h.user!, app_metadata: { provider: 'email' }, user_metadata: { attribution: { channel: 'ref', ref: 'ana' } } }
     await recordSignup(supabase, h.user as never, { channel: 'direct' })
     expect(h.updateUser).not.toHaveBeenCalled()
-    expect(h.track).toHaveBeenCalledWith(expect.anything(), 'signup_completed', { channel: 'ref', ref: 'ana', provider: 'email' }, expect.anything())
   })
 
   it('invitación: solo con ref + firma en la URL', async () => {
@@ -167,6 +175,13 @@ describe('callback (D-12)', () => {
     // Sin Sec-Fetch-Site, un Referer propio sí vale.
     const ok = await call('?flow=signup&next=%2Fes%2Fhome', { referer: 'https://k.test/es/login?mode=register' })
     expect(ok.headers.get('location')).toBe('https://k.test/es/welcome?next=%2Fes%2Fhome')
+  })
+
+  it('flow=login (entrar con contraseña, A11): va a /welcome si falta, pero no registra alta ni invitación', async () => {
+    const res = await call(`?flow=login&next=%2Fes%2Fhome&ref=ana&inv=${SIG}`)
+    expect(res.headers.get('location')).toBe('https://k.test/es/welcome?next=%2Fes%2Fhome')
+    expect(h.track).not.toHaveBeenCalled()
+    expect(h.acceptInvite).not.toHaveBeenCalled()
   })
 
   it('flow=signup sin sesión: al destino, sin medir', async () => {

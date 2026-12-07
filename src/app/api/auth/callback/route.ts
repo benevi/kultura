@@ -29,13 +29,12 @@ function isOtpType(value: string | null): value is EmailOtpType {
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
- * Personaje elegido en el alta (E-AVATAR-ICONS). Con confirmación por correo
- * no hay sesión al registrarse, y si el enlace se abre en otro navegador la
- * elección aparcada en `localStorage` no está: por eso viaja también en los
- * metadatos del `signUp` y se aplica aquí, al primer canje. Solo si el perfil
- * aún no tiene personaje, y se borra de los metadatos para no reaplicarlo
- * después (p. ej. si el usuario lo quita en Ajustes). Un fallo nunca impide
- * entrar: el personaje se puede cambiar en Ajustes.
+ * Personaje elegido en el alta (E-AVATAR-ICONS). Desde Q12 se elige en la
+ * bienvenida, pero las altas hechas antes aún pueden traerlo en los metadatos
+ * del `signUp` (enlace de confirmación sin abrir): se aplica aquí, al primer
+ * canje. Solo si el perfil aún no tiene personaje, y se borra de los metadatos
+ * para no reaplicarlo después (p. ej. si el usuario lo quita en Ajustes). Un
+ * fallo nunca impide entrar: el personaje se puede cambiar en Ajustes.
  */
 type SessionUser = NonNullable<Awaited<ReturnType<ServerClient["auth"]["getUser"]>>["data"]["user"]>;
 
@@ -166,15 +165,24 @@ export async function GET(request: NextRequest) {
   // sitio no puede "aceptar" una invitación en nombre de una cuenta recién
   // creada (CSRF).
   const signupFlow = searchParams.get("flow") === "signup" && isSameOriginRequest(request, origin, { allowReferer: true });
+  // A11: vuelta del login con contraseña. Solo decide si toca la bienvenida
+  // (no registra altas ni invitaciones), y solo desde la propia web, como
+  // `flow=signup`: otro sitio no puede hacer que se toque la sesión.
+  const loginFlow = searchParams.get("flow") === "login" && isSameOriginRequest(request, origin, { allowReferer: true });
 
   // A15: el login necesita saber qué enlace era para ofrecer la salida buena:
   // pedir otro (recuperar) o reenviar la confirmación (alta).
   const linkKind = authLinkKind(type, resolveAuthNext(rawNext, locale), searchParams.get("link"));
+  // A36: con la plantilla por defecto (PKCE) la recuperación no trae `type`:
+  // el login marca sus enlaces con `link=recovery`, y tampoco pasan por la
+  // bienvenida. Solo el enlace del correo: un `next` a /reset-password en una
+  // vuelta de Google no se salta el alta.
+  const recovery = type === "recovery" || (searchParams.get("link") === "recovery" && !loginFlow && !signupFlow);
   const fail = (code: CallbackErrorCode) =>
     NextResponse.redirect(`${origin}/${locale}/login?error=${code}${failSuffix(code, linkKind)}`);
   const done = async (supabase?: ServerClient) => {
     let welcome = false;
-    if (supabase && type !== "recovery" && type !== "email_change") {
+    if (supabase && !recovery && type !== "email_change") {
       const user = await sessionUser(supabase);
       await applySignupAvatar(supabase, user);
       welcome = await shouldWelcome(supabase, user);
@@ -182,12 +190,11 @@ export async function GET(request: NextRequest) {
       // después de `signUp`: es una cuenta nueva aunque falle la lectura del
       // estado de onboarding, y sigue yendo a /welcome como antes.
       if (signupFlow && user && !isDemoUser(user) && isFreshAccount(user)) welcome = true;
-      if (welcome && user && isFreshAccount(user, type === "signup")) {
+      if (!loginFlow && welcome && user && isFreshAccount(user, type === "signup")) {
         await recordNewAccount(supabase, user, attribution);
       }
     }
-    const next =
-      type === "recovery" ? `/${locale}/reset-password` : resolveAuthNext(rawNext, locale);
+    const next = recovery ? `/${locale}/reset-password` : resolveAuthNext(rawNext, locale);
     // CRE-6: las cuentas nuevas (correo confirmado o primera vez con Google)
     // pasan por el onboarding, que termina en el destino original.
     const target =
@@ -213,6 +220,10 @@ export async function GET(request: NextRequest) {
   // sesión en el navegador; aquí solo se registra el alta y se va a /welcome.
   // Sin sesión, al destino como cualquier otra vuelta (que pedirá entrar).
   if (!code && !tokenHash && signupFlow) return done(await createClient());
+
+  // Entrar con contraseña (A11): la sesión ya está abierta en el navegador;
+  // aquí solo se decide si va antes a la bienvenida.
+  if (!code && !tokenHash && loginFlow) return done(await createClient());
 
   if (tokenHash) {
     if (!isOtpType(type)) return fail("auth_callback_error");

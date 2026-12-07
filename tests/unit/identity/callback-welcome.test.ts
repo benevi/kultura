@@ -33,7 +33,9 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { GET } from "@/app/api/auth/callback/route";
 
-const call = (query: string) => GET(new NextRequest(`https://k.test/api/auth/callback${query}`));
+const call = (query: string, headers: Record<string, string> = {}) =>
+  GET(new NextRequest(`https://k.test/api/auth/callback${query}`, { headers }));
+const SAME = { "sec-fetch-site": "same-origin" };
 const recent = () => new Date(Date.now() - 60_000).toISOString();
 
 describe("callback → onboarding (F-12)", () => {
@@ -63,6 +65,41 @@ describe("callback → onboarding (F-12)", () => {
   it("la recuperación de contraseña nunca pasa por /welcome", async () => {
     const res = await call("?token_hash=t&type=recovery");
     expect(res.headers.get("location")).toBe("https://k.test/es/reset-password");
+  });
+
+  it("A36: recuperación por PKCE (sin `type`, con link=recovery) tampoco pasa por /welcome", async () => {
+    const res = await call("?code=abc&next=%2Fes%2Freset-password&link=recovery");
+    expect(res.headers.get("location")).toBe("https://k.test/es/reset-password");
+  });
+
+  it("A36: un `next` a /reset-password en una vuelta de Google no se salta la bienvenida", async () => {
+    const res = await call("?code=abc&next=%2Fes%2Freset-password");
+    expect(res.headers.get("location")).toBe("https://k.test/es/welcome?next=%2Fes%2Freset-password");
+  });
+
+  // A11: entrar con contraseña pasa por aquí (flow=login) con la sesión ya abierta.
+  it("A11: entrar con contraseña sin la bienvenida hecha → /welcome con el destino", async () => {
+    h.user = { ...h.user!, created_at: "2026-01-01T00:00:00Z" };
+    const res = await call("?flow=login&next=%2Fes%2Flibrary", SAME);
+    expect(res.headers.get("location")).toBe("https://k.test/es/welcome?next=%2Fes%2Flibrary");
+    expect(h.exchange).not.toHaveBeenCalled();
+  });
+
+  it("A11: entrar con contraseña con la bienvenida hecha → directo al destino", async () => {
+    h.account = { data: { onboarded_at: "2026-10-01T00:00:00Z" }, error: null };
+    const res = await call("?flow=login&next=%2Fes%2Flibrary", SAME);
+    expect(res.headers.get("location")).toBe("https://k.test/es/library");
+  });
+
+  it("A11: entrar con contraseña sin sesión (o fallando la lectura) → al destino, nunca a un error", async () => {
+    h.user = null;
+    const res = await call("?flow=login&next=%2Fes%2Flibrary", SAME);
+    expect(res.headers.get("location")).toBe("https://k.test/es/library");
+  });
+
+  it("A11: flow=login desde otro sitio no toca la sesión (CSRF)", async () => {
+    const res = await call("?flow=login&next=%2Fes%2Flibrary", { "sec-fetch-site": "cross-site" });
+    expect(res.headers.get("location")).toBe("https://k.test/es/login?error=auth_callback_error");
   });
 
   it("la demo nunca pasa por /welcome", async () => {
