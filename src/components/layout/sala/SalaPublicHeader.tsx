@@ -14,7 +14,7 @@ import { SalaChromeAssets } from "./SalaChromeAssets";
  * - Sin línea de abajo: la separa del contenido su tono (`panel`, como el pie; biblia §1).
  */
 export function SalaPublicHeader({ lang, signIn, signUp }: { lang: string; signIn: string; signUp: string }) {
-  const compact = "px-2 min-[360px]:px-3 sm:px-6";
+  const compact = "px-3 sm:px-6";
   const label = (text: string) => (
     <span className={CONTENIDO}>
       <span className={TEXTO}>{text}</span>
