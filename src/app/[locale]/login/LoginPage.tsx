@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
 import { KInput } from "@/components/ui/KInput";
-import { AvatarIconPicker } from "@/components/ui/AvatarIconPicker";
 import { Logo } from "@/components/layout/Logo";
 import { useAuthFlow } from "@/hooks/useAuthFlow";
 import { AuthShell } from "./AuthShell";
@@ -76,8 +75,6 @@ export function LoginPage({ locale }: LoginPageProps) {
     sentHeadingRef,
     termsAccepted,
     changeTerms,
-    avatarIcon,
-    handleAvatarIconChange,
     handleSubmit,
     handleGoogleLogin,
     handleResend,
@@ -307,23 +304,8 @@ export function LoginPage({ locale }: LoginPageProps) {
           />
         )}
 
-        {/* Personaje del avatar (E-AVATAR-ICONS) — opcional: quien no elija
-            se queda con sus iniciales, igual que las cuentas de siempre. */}
-        {mode === "register" && (
-          <div className="flex flex-col gap-2">
-            <span className="font-body text-meta font-bold text-text-tertiary">
-              {tAuth("chooseCharacter")}
-            </span>
-            <AvatarIconPicker
-              value={avatarIcon}
-              onChange={handleAvatarIconChange}
-              label={tAuth("chooseCharacter")}
-              noneLabel={tAuth("chooseCharacterNone")}
-              iconLabel={(key) => tAuth(`characters.${key}`)}
-            />
-          </div>
-        )}
-
+        {/* Q12: el personaje se elige en la bienvenida (paso del nombre) y en
+            Ajustes: así el alta cabe en una pantalla de móvil. */}
         {mode === "register" && (
           <TermsCheckbox
             ref={termsRef}

@@ -19,14 +19,15 @@ import {
 } from "@/lib/analytics/attribution";
 import { unsubscribeCurrentDevice } from "@/lib/push/client";
 import { clearAllProgress } from "@/lib/import/import-storage";
-import { updateSettings } from "@/lib/settings/client";
+import { isDemoUser } from "@/lib/demo";
+import { hardNavigate } from "@/lib/utils/hard-navigate";
 
 // KULTURA — Lógica de Entrar / Crear cuenta / Recuperar (rescate F0, §7.3).
 //
 // Sacada tal cual de `app/[locale]/login/LoginPage.tsx` para que la UI v2 la
 // reutilice: modo y destino desde la URL, atribución (D-12), validación, envío
-// a Supabase, reenvío con cuenta atrás y personaje pendiente. El componente
-// solo pinta.
+// a Supabase y reenvío con cuenta atrás. El componente solo pinta. El
+// personaje ya no se elige aquí: va en el paso del nombre de /welcome (Q12).
 
 // ---------------------------------------------------------------------------
 // Types
@@ -36,14 +37,6 @@ export type Mode = "login" | "register" | "reset";
 
 /** Qué correo se acaba de enviar (pantalla "Revisa tu correo"). */
 export type SentKind = "signup" | "reset";
-
-/**
- * Dónde se aparca el personaje elegido al registrarse hasta que hay sesión
- * (E-AVATAR-ICONS). La fila de `users` la crea un trigger de base de datos, y
- * el alta puede quedar pendiente de confirmar el correo, así que la elección
- * tiene que sobrevivir a ese hueco.
- */
-const PENDING_AVATAR_ICON_KEY = "kultura:pending-avatar-icon";
 
 /** Espera entre reenvíos: Supabase rechaza un segundo correo antes de 60 s. */
 export const RESEND_COOLDOWN_SECONDS = 60;
@@ -70,8 +63,14 @@ const EMPTY_FORM: FormState = {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function isValidEmail(email: string): boolean {
-  return email.includes("@") && email.includes(".");
+/**
+ * A37: algo@dominio.tld, sin espacios y sin puntos vacíos en el dominio
+ * (`a@.` y `a@b.` no pasan). Lo demás lo decide Supabase.
+ */
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+
+export function isValidEmail(email: string): boolean {
+  return EMAIL_RE.test(email);
 }
 
 
@@ -101,13 +100,14 @@ function authOrigin(): string {
 function callbackUrl(
   next: string,
   attribution?: AttributionParams,
-  flow?: "signup",
-  link?: "signup"
+  flow?: "signup" | "login",
+  link?: "signup" | "recovery"
 ): string {
   const params = new URLSearchParams({ next });
   if (attribution) for (const [key, value] of attributionEntries(attribution)) params.set(key, value);
   if (flow) params.set("flow", flow);
-  // A15: enlace del correo de alta. Si caduca, el login ofrece reenviarlo.
+  // A15: enlace del correo de alta (si caduca, el login ofrece reenviarlo) o
+  // de recuperar (A36: no pasa por la bienvenida aunque no traiga `type`).
   if (link) params.set("link", link);
   return `${authOrigin()}/api/auth/callback?${params.toString()}`;
 }
@@ -244,21 +244,15 @@ export function useAuthFlow(locale: string) {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const sentHeadingRef = useRef<HTMLHeadingElement>(null);
 
-  // E-AVATAR-ICONS: el personaje elegido al registrarse. Se guarda también en el
-  // navegador porque el alta puede quedar pendiente de confirmar el correo y la
-  // elección tendría que sobrevivir hasta el primer inicio de sesión.
-  const [avatarIcon, setAvatarIcon] = useState<string | null>(null);
-
-  function handleAvatarIconChange(icon: string | null) {
-    setAvatarIcon(icon);
-    try {
-      if (icon) window.localStorage.setItem(PENDING_AVATAR_ICON_KEY, icon);
-      else window.localStorage.removeItem(PENDING_AVATAR_ICON_KEY);
-    } catch {
-      // Modo privado o almacenamiento bloqueado: se pierde solo si además hay
-      // confirmación por correo de por medio, y siempre queda Ajustes.
-    }
-  }
+  // Tras entrar se navega fuera (A11) con el botón cargando; si el navegador
+  // devuelve esta página desde su caché al ir atrás, el botón vuelve a valer.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setForm((prev) => ({ ...prev, loading: false }));
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   useEffect(() => {
     setHydrated(true);
@@ -339,8 +333,13 @@ export function useAuthFlow(locale: string) {
   // Field helpers
   // -------------------------------------------------------------------------
 
+  /** A37: escribir en un campo quita su error (el resto se queda). */
   function setField(key: "email" | "password", value: string) {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+      fieldErrors: prev.fieldErrors[key] ? { ...prev.fieldErrors, [key]: undefined } : prev.fieldErrors,
+    }));
   }
 
   function fail(error: AuthErrorLike | null) {
@@ -368,8 +367,12 @@ export function useAuthFlow(locale: string) {
       fieldErrors.email = tErrors("invalidEmail");
     }
 
-    if (mode !== "reset" && form.password.length < 8) {
+    // A37: el mínimo de 8 solo al crear la contraseña; al entrar basta con
+    // que no esté vacía (una cuenta antigua puede tener una más corta).
+    if (mode === "register" && form.password.length < 8) {
       fieldErrors.password = tErrors("passwordTooShort");
+    } else if (mode === "login" && form.password === "") {
+      fieldErrors.password = tErrors("passwordRequired");
     }
 
     if (mode === "register" && !termsAccepted) {
@@ -409,17 +412,21 @@ export function useAuthFlow(locale: string) {
 
     if (error) return fail(error);
 
-    await applyPendingAvatarIcon();
-    router.replace(dest);
+    // A11: quien entra con contraseña y no ha hecho la bienvenida pasa por
+    // ella, igual que con Google o el enlace del correo. Lo decide el
+    // callback en el servidor (misma comprobación); navegación completa
+    // porque es una ruta de la API que responde con una redirección.
+    hardNavigate(callbackUrl(dest, undefined, "login"));
   }
 
   async function handleRegister() {
     const supabase = await getSupabase();
-    // Sale de la demo (o de otra cuenta) antes de crear la nueva; F-33: sin
+    // A35: la demo se cierra antes (no puede quedar abierta bajo la cuenta
+    // nueva); otra cuenta real, no: si el alta falla, sigue dentro. F-33: sin
     // llevarse los avisos push de la cuenta anterior.
-    await unsubscribeCurrentDevice();
-    clearAllProgress();
-    await supabase.auth.signOut();
+    const { data: before } = await supabase.auth.getSession();
+    const previous = before.session?.user ?? null;
+    if (previous && isDemoUser(previous)) await leaveAccount(supabase);
     const { error, data } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
@@ -428,8 +435,6 @@ export function useAuthFlow(locale: string) {
         // canjear el código. El idioma viaja a los metadatos para que las
         // plantillas del correo salgan en el idioma del alta.
         emailRedirectTo: callbackUrl(dest, attribution, undefined, "signup"),
-        // El personaje también viaja aquí: si se confirma desde otro
-        // navegador, el callback lo aplica (el `localStorage` no está allí).
         // SEG-7: la aceptación la convierte en `terms_accepted_at` el
         // disparador `handle_new_user` (con la hora del servidor).
         data: {
@@ -437,8 +442,9 @@ export function useAuthFlow(locale: string) {
           terms_accepted: true,
           terms_version: TERMS_VERSION,
           // D-12: canal del alta (utm, ref o direct), sin la firma `inv`.
+          // Solo de paso hasta el primer canje: el callback lo pasa al
+          // evento `signup_completed` y lo borra de aquí (Q11).
           attribution: toStoredAttribution(attribution),
-          ...(avatarIcon ? { avatar_icon: avatarIcon } : {}),
         },
       },
     });
@@ -446,9 +452,14 @@ export function useAuthFlow(locale: string) {
     if (error) return fail(error);
 
     if (data.session) {
+      // La cuenta nueva ha sustituido a otra real (A35): se limpia lo del
+      // dispositivo que era de la anterior.
+      if (previous && !isDemoUser(previous)) {
+        await unsubscribeCurrentDevice();
+        clearAllProgress();
+      }
       // Confirmación desactivada (D-08): alta inmediata, y al onboarding
       // (CRE-6), que termina en el destino original.
-      await applyPendingAvatarIcon();
       await recordImmediateSignup(dest, attribution);
       router.replace(welcomeHref(locale, dest));
     } else {
@@ -456,33 +467,11 @@ export function useAuthFlow(locale: string) {
     }
   }
 
-  /**
-   * Guarda el personaje elegido durante el registro (E-AVATAR-ICONS).
-   *
-   * La fila de `users` la crea un trigger de base de datos al dar de alta la
-   * cuenta, así que el personaje no puede viajar en el propio `signUp`: se
-   * escribe justo después, ya con sesión. Y como el alta puede exigir confirmar
-   * el correo (sin sesión todavía), la elección queda aparcada en el navegador
-   * y se aplica al primer inicio de sesión — si no, se perdería sin avisar.
-   */
-  async function applyPendingAvatarIcon() {
-    let pending: string | null = null;
-    try {
-      pending = avatarIcon ?? window.localStorage.getItem(PENDING_AVATAR_ICON_KEY);
-    } catch {
-      pending = avatarIcon;
-    }
-    if (!pending) return;
-
-    await updateSettings({ avatar_icon: pending }).catch(() => {
-      // Un fallo aquí no puede impedir entrar: el personaje se cambia en Ajustes.
-    });
-
-    try {
-      window.localStorage.removeItem(PENDING_AVATAR_ICON_KEY);
-    } catch {
-      // Modo privado o almacenamiento bloqueado: nada que limpiar.
-    }
+  /** Sale de la cuenta abierta (la demo) sin dejar sus avisos push ni su avance. */
+  async function leaveAccount(supabase: Awaited<ReturnType<typeof getSupabase>>) {
+    await unsubscribeCurrentDevice();
+    clearAllProgress();
+    await supabase.auth.signOut();
   }
 
   async function handleGoogleLogin() {
@@ -502,7 +491,7 @@ export function useAuthFlow(locale: string) {
     // R1: el enlace lleva a la pantalla de contraseña nueva, no de vuelta a
     // este formulario (que solo volvía a pedir el correo).
     const { error } = await supabase.auth.resetPasswordForEmail(form.email, {
-      redirectTo: callbackUrl(`/${locale}/reset-password`),
+      redirectTo: callbackUrl(`/${locale}/reset-password`, undefined, undefined, "recovery"),
     });
 
     if (error) return fail(error);
@@ -533,7 +522,7 @@ export function useAuthFlow(locale: string) {
             options: { emailRedirectTo: callbackUrl(dest, attribution, undefined, "signup") },
           })
         : await supabase.auth.resetPasswordForEmail(form.email, {
-            redirectTo: callbackUrl(`/${locale}/reset-password`),
+            redirectTo: callbackUrl(`/${locale}/reset-password`, undefined, undefined, "recovery"),
           });
     setResending(false);
 
@@ -610,8 +599,6 @@ export function useAuthFlow(locale: string) {
     sentHeadingRef,
     termsAccepted,
     changeTerms,
-    avatarIcon,
-    handleAvatarIconChange,
     handleSubmit,
     handleGoogleLogin,
     handleResend,

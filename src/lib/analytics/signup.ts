@@ -2,9 +2,14 @@
 // KULTURA — Alta completada (D-12, CRE-1 + CRE-7). SOLO SERVIDOR.
 //
 // Lo llama el callback de auth la primera vez que entra una cuenta nueva
-// (Google, enlace de confirmación o alta inmediata por correo): guarda de
-// dónde viene en `user_metadata.attribution`, registra `signup_completed` y,
-// si llegó con una invitación firmada, crea la amistad con quien invitó.
+// (Google, enlace de confirmación o alta inmediata por correo): registra
+// `signup_completed` con de dónde viene y, si llegó con una invitación
+// firmada, crea la amistad con quien invitó.
+//
+// Q11: el origen del alta vive SOLO en el evento (que caduca a los 13 meses),
+// no ligado a la cuenta. El alta por correo lo deja de paso en
+// `user_metadata.attribution` (puede confirmarse en otro navegador); en cuanto
+// el evento queda guardado, se borra de ahí.
 // ============================================================
 
 import type { SupabaseClient, User } from '@supabase/supabase-js'
@@ -42,13 +47,6 @@ export async function recordSignup(
   if (isDemoUser(user)) return null
   const attribution = resolveSignupAttribution(fromUrl, user.user_metadata?.attribution)
 
-  // Google no pasa por `signUp`: la atribución llega solo por la URL. Se
-  // guarda una vez (no se pisa la del alta por correo ni la de un cambio
-  // posterior).
-  if (!user.user_metadata?.attribution) {
-    await supabase.auth.updateUser({ data: { attribution } }).catch(() => undefined)
-  }
-
   const provider = typeof user.app_metadata?.provider === 'string' ? user.app_metadata.provider : 'email'
   const ref = attribution.ref
   const inv = fromUrl.ref && fromUrl.ref === ref ? fromUrl.inv : undefined
@@ -62,5 +60,10 @@ export async function recordSignup(
     ),
     ref && inv ? acceptInvite(user, ref, inv) : Promise.resolve(null),
   ])
+  // Q11: con el evento guardado, fuera de los metadatos. Si el evento falla,
+  // se queda (el callback lo reintenta mientras la cuenta es nueva).
+  if (tracked && user.user_metadata?.attribution) {
+    await supabase.auth.updateUser({ data: { attribution: null } }).catch(() => undefined)
+  }
   return { attribution, invite, tracked }
 }

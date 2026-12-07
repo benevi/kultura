@@ -128,6 +128,7 @@
     "nameInvalid": "Solo letras, números y guion bajo (3-20 caracteres).",
     "nameReserved": "Ese nombre está reservado. Prueba con otro.",
     "nameTaken": "Ese nombre ya lo tiene otra persona. Prueba con otro.",
+    "characterHint": "Opcional. Puedes cambiarlo cuando quieras en Ajustes.",
     "saveError": "No hemos podido guardarlo. Reintenta.",
     "continue": "Continuar",
     "continueAll": "Me gusta todo",
@@ -151,12 +152,15 @@
     "rateLabel": "Tu nota para {title}",
     "stars": "{count, plural, one {# estrella} other {# estrellas}}",
     "skipStep": "Ahora no",
+    "toRecommendations": "Ver mis recomendaciones",
     "rateMinHint": "Puntúa al menos {min, plural, one {# título} other {# títulos}} o pulsa «Ahora no».",
     "recsTitle": "Tus primeras recomendaciones",
     "recsBody": "Pulsa el botón y te sugerimos qué ver, leer o jugar según tus notas. Cuantas más notas pongas, mejores serán.",
     "recsBodyFew": "Con tan pocas notas aún no te conocemos bien, así que también tiramos de lo más popular. Puntúa desde cualquier ficha y tus recomendaciones mejorarán.",
     "recsBodyNoRatings": "Todavía no hay notas, así que empezamos por lo más popular. Puntúa desde cualquier ficha y tus recomendaciones mejorarán.",
-    "finish": "Ir a mi inicio"
+    "finish": "Ir a mi inicio",
+    "finishError": "No hemos podido guardar tus cambios. Reintenta o sigue igualmente: verás esta bienvenida otra vez al entrar.",
+    "finishAnyway": "Seguir igualmente"
   },
   "media": {
     "movie": "Película",
@@ -186,6 +190,7 @@
     "invalidEmail": "Escribe un correo válido, por ejemplo nombre@ejemplo.com.",
     "passwordMismatch": "Las contraseñas no coinciden",
     "passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
+    "passwordRequired": "Escribe tu contraseña.",
     "invalidCredentials": "Correo o contraseña incorrectos",
     "emailNotConfirmed": "Confirma tu correo para entrar. ¿No te llega? Pide otro aquí abajo.",
     "userAlreadyExists": "Ya existe una cuenta con este correo",

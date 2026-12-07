@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations, type AbstractIntlMessages } from 'next-intl'
 import { Logo } from '@/components/layout/Logo'
+import { KButton } from '@/components/ui/KButton'
+import { AuthError } from '../login/AuthError'
 import { ApiError } from '@/lib/api/client'
 import { updateSettings } from '@/lib/settings/client'
 import { SETTINGS_ERRORS } from '@/lib/settings/errors'
@@ -26,6 +28,8 @@ interface WelcomeFlowProps {
   /** Destino al terminar (ya saneado en el servidor). */
   next: string
   currentUsername: string
+  /** Personaje que ya tiene la cuenta (Q12: se elige en el paso del nombre). */
+  currentAvatarIcon?: string | null
   /** El nombre actual es el generado (`u_xxxxxx`): se invita a cambiarlo. */
   suggestChange: boolean
   /** Alta con Google: falta la casilla de edad y términos (SEG-7). */
@@ -48,19 +52,24 @@ interface WelcomeFlowProps {
   userId?: string | null
 }
 
-export function WelcomeFlow({ locale, next, currentUsername, suggestChange, needsTerms, rateFirst = false, termsOnly = false, importMessages = null, userId = null }: WelcomeFlowProps) {
+export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon = null, suggestChange, needsTerms, rateFirst = false, termsOnly = false, importMessages = null, userId = null }: WelcomeFlowProps) {
   const t = useTranslations('onboarding')
   const router = useRouter()
 
   const { steps, step, setStep, stepIndex, isFirstStep, goNext, goBack, headingRef } = useWelcomeSteps(rateFirst, needsTerms, termsOnly)
+  const isLastStep = stepIndex === steps.length - 1
+  // Puntuar primero (En0f): el nombre cierra el recorrido y su botón termina.
+  const nameLast = !termsOnly && steps[steps.length - 1] === 'name'
 
-  // Paso "nombre" (+ términos si entró con Google)
+  // Paso "nombre" (+ personaje, y términos si entró con Google)
   const nameForm = useNameForm({
     currentUsername,
+    currentAvatarIcon,
     suggestChange,
     needsTerms,
     // En0a: con solo la casilla, al guardarla se vuelve a donde iba.
-    onDone: termsOnly ? () => router.replace(next) : goNext,
+    onDone: termsOnly ? () => router.replace(next) : nameLast ? () => void finish() : goNext,
+    deferSave: nameLast,
   })
 
   // Paso "formatos" (o filtro dentro de "puntuar")
@@ -71,6 +80,15 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
   const ratings = useStarterRatings(locale)
 
   const [finishing, setFinishing] = useState(false)
+  // A12: no se ha podido guardar el final; se dice y se puede seguir igual.
+  const [finishFailed, setFinishFailed] = useState(false)
+  const finishNoticeRef = useRef<HTMLDivElement>(null)
+  // Al cambiar de paso, el aviso ya no corresponde a lo que se ve.
+  useEffect(() => setFinishFailed(false), [step])
+  // Visible aunque se haya pulsado «Saltar», arriba (sin mover el foco).
+  useEffect(() => {
+    if (finishFailed) finishNoticeRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [finishFailed])
 
   // En0a: quien no quiere aceptar los términos puede salir.
   const [signingOut, setSigningOut] = useState(false)
@@ -99,7 +117,8 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
   // -------------------------------------------------------------------------
 
   async function finish() {
-    if (finishing) return
+    if (finishing || nameForm.saving) return
+    setFinishFailed(false)
     // SEG-7: todo se puede saltar MENOS la casilla de edad y términos (alta
     // con Google). Sin marcarla, "Saltar" se queda en el paso 1 y lo explica.
     if (nameForm.termsPending && !nameForm.termsChecked) {
@@ -107,26 +126,64 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
       nameForm.requireTerms({ focus: true })
       return
     }
+    // A12: el nombre escrito (y el personaje) van con el final, también al
+    // saltar. Si el nombre no vale, se vuelve a él en vez de perderlo.
+    const pending = nameForm.collect()
+    if (!pending) {
+      setStep('name')
+      nameForm.focusUsername()
+      return
+    }
     setFinishing(true)
     await ratings.flushRatings()
     // Casilla marcada pero aún sin guardar (salta desde el paso 1): va junta.
-    const termsMissing = await updateSettings(
-      nameForm.termsPending ? { accept_terms: true, onboarding_done: true } : { onboarding_done: true }
-    ).then(
-      () => false,
-      (err) => err instanceof ApiError && err.message === SETTINGS_ERRORS.termsRequired
-    )
-    if (termsMissing) {
+    const patch = { ...pending, ...(nameForm.termsPending ? { accept_terms: true as const } : {}), onboarding_done: true as const }
+    let failure: unknown = null
+    await updateSettings(patch).catch((err: unknown) => {
+      failure = err ?? new Error('failed')
+    })
+    if (!failure) {
+      router.replace(next)
+      return
+    }
+    setFinishing(false)
+    if (failure instanceof ApiError && failure.message === SETTINGS_ERRORS.termsRequired) {
       // El servidor no tiene la aceptación: de vuelta a la casilla.
-      setFinishing(false)
       setStep('name')
       // A39: el foco va a la casilla, que lee el error como descripción.
       nameForm.requireTerms({ focus: true })
       return
     }
-    // Cualquier otro fallo: la próxima vez vuelve a ofrecerse; no impide entrar.
-    router.replace(next)
+    if (nameForm.nameServerError(failure)) {
+      // Nombre cogido o reservado: al campo, con su error.
+      setStep('name')
+      nameForm.focusUsername()
+      return
+    }
+    // A12: cualquier otro fallo se dice; se puede reintentar o seguir igual
+    // (la bienvenida se volverá a ofrecer al entrar).
+    setFinishFailed(true)
   }
+
+  // A12: el aviso va junto al botón que termina (en el paso que lo tiene);
+  // si se saltó desde otro paso, también ahí, encima de sus botones.
+  const finishNotice = finishFailed ? (
+    <div ref={finishNoticeRef}>
+      <AuthError
+        action={
+          <KButton type="button" variant="secondary" size="md" onClick={() => router.replace(next)} className="mt-3">
+            {t('finishAnyway')}
+          </KButton>
+        }
+      >
+        {t('finishError')}
+      </AuthError>
+    </div>
+  ) : null
+
+  // En el último paso, si es el del nombre, su botón ya termina guardando:
+  // «Saltar» haría lo mismo y diría lo contrario.
+  const showSkip = !termsOnly && !(nameLast && step === 'name')
 
   return (
     <main className="min-h-dvh bg-surface-base py-6 md:py-10">
@@ -135,7 +192,7 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
           <Logo size={28} />
           {/* Saltar todo: nadie se queda atrapado en el onboarding. Con solo la
               casilla (En0a) no hay nada que saltar: la salida es cerrar sesión. */}
-          {!termsOnly && (
+          {showSkip && (
             <button
               type="button"
               onClick={finish}
@@ -151,8 +208,11 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
         {!termsOnly && <WelcomeProgress steps={steps} current={stepIndex} />}
 
         {step === 'name' && (
-          <NameStep form={nameForm} headingRef={headingRef} isFirstStep={isFirstStep} suggestChange={suggestChange} onBack={goBack} termsOnly={termsOnly} onSignOut={signOut} signingOut={signingOut} signOutFailed={signOutFailed} />
+          <NameStep form={nameForm} headingRef={headingRef} isFirstStep={isFirstStep} isLast={nameLast} finishing={finishing} finishNotice={finishNotice} suggestChange={suggestChange} onBack={goBack} termsOnly={termsOnly} onSignOut={signOut} signingOut={signingOut} signOutFailed={signOutFailed} />
         )}
+
+        {/* Desde formatos o puntuar (sin botón de terminar), el aviso va arriba del paso. */}
+        {(step === 'formats' || step === 'rate') && finishNotice}
 
         {step === 'formats' && (
           <FormatsStep headingRef={headingRef} formats={formats} onFormatsChange={setFormats} onBack={goBack} onNext={goNext} />
@@ -176,7 +236,7 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
         )}
 
         {step === 'recs' && (
-          <RecsStep headingRef={headingRef} ratings={ratings} finishing={finishing} onBack={goBack} onFinish={finish} />
+          <RecsStep headingRef={headingRef} ratings={ratings} isLast={isLastStep} finishing={finishing} finishNotice={finishNotice} onBack={goBack} onNext={goNext} onFinish={finish} />
         )}
       </div>
     </main>

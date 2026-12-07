@@ -134,7 +134,8 @@ export function RateStep({
               onNext()
             }}
           >
-            {t('continue')}
+            {/* A13: tras puntuar van siempre las recomendaciones. */}
+            {t('toRecommendations')}
           </KButton>
         </div>
       </div>

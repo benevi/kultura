@@ -105,7 +105,8 @@ describe("LoginPage — modo register", () => {
     await waitFor(() => expect(screen.getByText("termsRequired")).toBeInTheDocument());
     const box = screen.getByRole("checkbox");
     expect(box).toHaveAttribute("aria-invalid", "true");
-    expect(box).toHaveFocus();
+    // A39: el foco llega tras pintar el error (en el fotograma siguiente).
+    await waitFor(() => expect(box).toHaveFocus());
     expect(h.fake.auth.signUp).not.toHaveBeenCalled();
   });
 
@@ -163,42 +164,35 @@ describe("LoginPage — modo register", () => {
     );
   });
 
-  // El personaje viaja en los metadatos: si la confirmación se abre en otro
-  // navegador, el callback lo aplica (el localStorage no está allí).
-  it("el personaje elegido va en options.data del signUp", async () => {
+  // Q12: el personaje ya no se elige en el alta (va en la bienvenida).
+  it("el alta no pide personaje y el ejemplo de correo va traducido", () => {
     render(<LoginPage locale="es" />);
-    fireEvent.click(screen.getByRole("radio", { name: "characters.panda" }));
-    fillAndSubmit("user@example.com", "password123");
-    await waitFor(() =>
-      expect(h.fake.auth.signUp).toHaveBeenCalledWith(
-        expect.objectContaining({
-          options: expect.objectContaining({
-            data: {
-              locale: "es",
-              terms_accepted: true,
-              terms_version: TERMS_VERSION,
-              attribution: { channel: "direct" },
-              avatar_icon: "panda",
-            },
-          }),
-        })
-      )
-    );
-    // El registro sigue hasta la redirección a /welcome: se espera la de ESTE
-    // test (con su destino), no una cualquiera (12.4).
-    await waitFor(() => expect(h.replace).toHaveBeenCalledWith("/es/welcome?next=%2Fes%2Fhome"));
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.getByLabelText("email")).toHaveAttribute("placeholder", "emailPlaceholder");
   });
 
-  // Los personajes se nombran en el idioma de la página (auth.characters.*),
-  // no con la clave interna ("fox"); el ejemplo de correo también se traduce.
-  it("nombra los personajes y el ejemplo de correo con textos traducidos", () => {
+  // A35: una sesión real no se cierra antes del alta (si falla, sigue dentro);
+  // la demo sí.
+  it("con una cuenta real abierta, un alta que falla no la cierra", async () => {
+    h.fake.addAccount("ana@example.com", "password123");
+    h.fake.addAccount("user@example.com", "password123");
+    h.fake.openSessionFor("ana@example.com", "SIGNED_IN");
     render(<LoginPage locale="es" />);
-    const radios = screen.getAllByRole("radio");
-    for (const radio of radios.slice(1)) {
-      expect(radio.getAttribute("aria-label")).toMatch(/^characters\./);
-    }
-    expect(screen.getByRole("radio", { name: "characters.fox" })).toHaveAttribute("title", "characters.fox");
-    expect(screen.getByLabelText("email")).toHaveAttribute("placeholder", "emailPlaceholder");
+    fillAndSubmit("user@example.com", "password123");
+    await waitFor(() => expect(h.fake.auth.signUp).toHaveBeenCalled());
+    expect(h.fake.auth.signOut).not.toHaveBeenCalled();
+    expect(h.fake.session?.user.email).toBe("ana@example.com");
+  });
+
+  it("con la demo abierta, la cierra antes de crear la cuenta", async () => {
+    h.fake.addAccount("demo@example.com", "password123", { app_metadata: { demo: true } });
+    h.fake.openSessionFor("demo@example.com", "SIGNED_IN");
+    render(<LoginPage locale="es" />);
+    fillAndSubmit("user@example.com", "password123");
+    await waitFor(() => expect(h.fake.auth.signUp).toHaveBeenCalled());
+    expect(h.fake.auth.signOut).toHaveBeenCalled();
+    expect(h.fake.auth.signOut.mock.invocationCallOrder[0]).toBeLessThan(h.fake.auth.signUp.mock.invocationCallOrder[0]);
   });
 
   it("sin sesión tras el registro → 'Revisa tu correo' con el email y reenviar", async () => {

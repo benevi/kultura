@@ -5,8 +5,9 @@
 // `utm_*`, el `ref` (quién invita) y su firma `inv` viajan por la URL desde la
 // página que se comparte hasta el alta:
 //   /u/benevi?ref=benevi&inv=…  →  /login?mode=register&ref=…&inv=…
-//   → `signUp({ options: { data: { attribution } } })` (correo) o el `next`
-//     del callback (Google) → metadatos del usuario y evento `signup_completed`.
+//   → `signUp({ options: { data: { attribution } } })` (correo, solo de paso)
+//     o el `next` del callback (Google) → evento `signup_completed`, el único
+//     sitio donde se guarda (Q11: no en los metadatos del usuario).
 //
 // Puro y sin dependencias de servidor: lo usan el login (cliente), el
 // callback y las páginas públicas.

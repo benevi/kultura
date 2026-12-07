@@ -38,6 +38,7 @@ vi.mock('@/components/home/AiRecommendations', () => ({
 }))
 
 import { WelcomeFlow } from '@/app/[locale]/welcome/WelcomeFlow'
+import { initialSteps } from '@/app/[locale]/welcome/welcome-steps'
 import { STARTER_MIN_RATINGS, STARTER_RATE_COUNT, STARTER_TITLES, pickStarterTitles } from '@/lib/recommendations/starter-titles'
 import { MIN_LIBRARY_ITEMS } from '@/lib/claude/recommendations'
 
@@ -96,7 +97,7 @@ describe('WelcomeFlow', () => {
     // 3. Notas: diez títulos, los del formato elegido primero.
     const groups = screen.getAllByRole('radiogroup')
     expect(groups).toHaveLength(STARTER_RATE_COUNT)
-    const next = screen.getByRole('button', { name: 'continue' })
+    const next = screen.getByRole('button', { name: 'toRecommendations' })
     expect(next).toBeDisabled()
     for (const group of groups.slice(0, 3)) {
       fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":4}' }))
@@ -228,23 +229,95 @@ describe('WelcomeFlow con rateFirst', () => {
     for (const group of groups.slice(0, 3)) {
       fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":5}' }))
     }
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'toRecommendations' }))
 
-    // Segunda: el nombre (ya sin el saludo), con las tres obras guardadas.
-    await screen.findByRole('heading', { name: 'nameTitle' })
+    // Segunda (A13): «Ver mis recomendaciones» lleva a ellas, no al nombre.
+    await screen.findByRole('heading', { name: 'recsTitle' })
     expect(calls('/api/library')).toHaveLength(3)
     expect(calls('/api/library')[0]).toEqual({ mediaId: pickStarterTitles([])[0].id, status: 'completed', score: 5 })
     expect(screen.queryByText('welcomeBadge')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'back' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'finish' })).not.toBeInTheDocument()
 
-    // Tercera: recomendaciones, y a Inicio.
-    fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'cinefila_92' } })
+    // Tercera y última: el nombre con el personaje (Q12); su botón termina y
+    // guarda todo en una sola petición.
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    await screen.findByRole('heading', { name: 'recsTitle' })
-    expect(calls('/api/settings')[0]).toEqual({ username: 'cinefila_92' })
+    await screen.findByRole('heading', { name: 'nameTitle' })
+    expect(global.fetch).toHaveBeenCalledTimes(3)
+    fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'cinefila_92' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'characters.fox' }))
     fireEvent.click(screen.getByRole('button', { name: 'finish' }))
     await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
-    expect(calls('/api/settings').pop()).toEqual({ onboarding_done: true })
+    expect(calls('/api/settings')).toEqual([{ username: 'cinefila_92', avatar_icon: 'fox', onboarding_done: true }])
+  })
+
+  // A12: «Saltar» no pierde lo escrito en el paso del nombre.
+  it('saltar con un nombre escrito lo guarda junto con el final', async () => {
+    renderFlow({ needsTerms: false })
+    fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepa_lee' } })
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
+    expect(calls('/api/settings')).toEqual([{ username: 'pepa_lee', onboarding_done: true }])
+  })
+
+  it('saltar con un nombre que no vale vuelve al campo con su error, sin perderlo', async () => {
+    renderFlow({ needsTerms: false })
+    fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'a b' } })
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    expect(await screen.findByText('nameInvalid')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('nameLabel')).toHaveFocus())
+    expect(screen.getByLabelText('nameLabel')).toHaveValue('a b')
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('saltar con un nombre cogido vuelve al nombre con el error', async () => {
+    global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'conflict', message: 'username_taken' } }), { status: 409 }))
+    renderFlow({ needsTerms: false })
+    fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepa_lee' } })
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    expect(await screen.findByText('nameTaken')).toBeInTheDocument()
+    expect(h.replace).not.toHaveBeenCalled()
+  })
+
+  it('si no se puede guardar el final, lo dice y deja seguir igualmente', async () => {
+    global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 500 }))
+    renderFlow({ needsTerms: false, rateFirst: true, next: '/es/u/benevi' })
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('finishError')
+    expect(h.replace).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'finishAnyway' }))
+    expect(h.replace).toHaveBeenCalledWith('/es/u/benevi')
+  })
+
+  it('tras un fallo al terminar, reintentar vuelve a enviar el nombre escrito', async () => {
+    global.fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 500 })).mockImplementation(async () => ok())
+    renderFlow({ needsTerms: false })
+    fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepa_lee' } })
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('finishError')
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
+    expect(calls('/api/settings')).toEqual([
+      { username: 'pepa_lee', onboarding_done: true },
+      { username: 'pepa_lee', onboarding_done: true },
+    ])
+  })
+
+  it('con puntuar primero, en el último paso (nombre) no hay «Saltar»: su botón ya termina', async () => {
+    renderFlow({ needsTerms: false, rateFirst: true })
+    fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'continue' }))
+    await screen.findByRole('heading', { name: 'nameTitle' })
+    expect(screen.queryByRole('button', { name: 'skipAll' })).not.toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'chooseCharacter' })).toHaveAccessibleDescription('characterHint')
+  })
+
+  it('el personaje que ya tiene la cuenta sale elegido y, si no cambia, no se envía', async () => {
+    renderFlow({ needsTerms: false, currentAvatarIcon: 'owl' })
+    expect(screen.getByRole('radio', { name: 'characters.owl' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    await waitFor(() => expect(h.replace).toHaveBeenCalled())
+    expect(calls('/api/settings')).toEqual([{ onboarding_done: true }])
   })
 
   it('los formatos son un filtro dentro de puntuar: elegir uno pone sus títulos primero', () => {
@@ -256,6 +329,11 @@ describe('WelcomeFlow con rateFirst', () => {
     const first = pickStarterTitles(['game'])[0]
     expect(first.type).toBe('game')
     expect(screen.getAllByRole('radiogroup')[0]).toHaveAccessibleName(`rateLabel:{"title":"${first.title.es}"}`)
+  })
+
+  it('initialSteps: con la casilla pendiente, puntuar primero no se aplica', () => {
+    expect(initialSteps(true, true)).toEqual(['name', 'formats', 'rate', 'recs'])
+    expect(initialSteps(true, false)).toEqual(['rate', 'recs', 'name'])
   })
 
   it('si falta la casilla de edad y términos (alta con Google), el orden es el de siempre', () => {
@@ -405,7 +483,7 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     renderFlow({ needsTerms: false })
     await toRateStep()
     expect(screen.getByRole('status')).toHaveTextContent(`rateProgress:{"count":0,"min":${STARTER_MIN_RATINGS}}`)
-    const next = screen.getByRole('button', { name: 'continue' })
+    const next = screen.getByRole('button', { name: 'toRecommendations' })
     expect(next).toHaveAttribute('aria-describedby', 'rate-min-hint')
     expect(document.getElementById('rate-min-hint')).toHaveTextContent(`rateMinHint:{"min":${STARTER_MIN_RATINGS}}`)
 
@@ -431,9 +509,9 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     }
     expect(screen.getByRole('status')).toHaveTextContent(`rateReady:{"count":${STARTER_MIN_RATINGS}}`)
     expect(screen.queryByRole('button', { name: 'skipStep' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'continue' })).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByRole('button', { name: 'toRecommendations' })).not.toHaveAttribute('aria-describedby')
     expect(document.getElementById('rate-min-hint')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'toRecommendations' }))
     await screen.findByRole('heading', { name: 'recsTitle' })
     expect(screen.getByText('recsBody')).toBeInTheDocument()
     // «Atrás» desde recomendaciones vuelve a puntuar con las notas puestas.

@@ -10,10 +10,12 @@ import { createFakeAuth } from "./fake-auth";
 const h = vi.hoisted(() => ({
   fake: null as unknown as ReturnType<typeof import("./fake-auth").createFakeAuth>,
   replace: vi.fn(),
+  hard: vi.fn(),
   params: new URLSearchParams(),
 }));
 
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => h.fake.client }));
+vi.mock("@/lib/utils/hard-navigate", () => ({ hardNavigate: h.hard }));
 vi.mock("next-intl", async () => {
   const m = await import("./fake-auth");
   return { useTranslations: () => m.fakeT };
@@ -41,6 +43,7 @@ function submit() {
 beforeEach(() => {
   h.fake = createFakeAuth();
   h.replace.mockReset();
+  h.hard.mockReset();
   h.params = new URLSearchParams();
 });
 
@@ -54,7 +57,7 @@ describe("recuperación de contraseña (R1)", () => {
     submit();
     await waitFor(() =>
       expect(h.fake.auth.resetPasswordForEmail).toHaveBeenCalledWith("user@example.com", {
-        redirectTo: `${ORIGIN}/api/auth/callback?next=%2Fen%2Freset-password`,
+        redirectTo: `${ORIGIN}/api/auth/callback?next=%2Fen%2Freset-password&link=recovery`,
       })
     );
     expect(await screen.findByText("resetSentBody:user@example.com")).toBeInTheDocument();
@@ -154,14 +157,18 @@ describe("Revisa tu correo: reenviar (ROJO-2)", () => {
 });
 
 describe("destino `next` (CRE-5)", () => {
-  it("tras entrar vuelve a la página de origen", async () => {
+  // A11: tras entrar pasa por el callback (flow=login), que decide en el
+  // servidor si antes toca la bienvenida; si no, va al destino.
+  it("tras entrar vuelve a la página de origen, pasando por el callback", async () => {
     h.fake.addAccount("user@example.com", "password123");
     h.params = new URLSearchParams("next=%2Fes%2Flibrary");
     render(<LoginPage locale="es" />);
     type("email", "user@example.com");
     type("password", "password123");
     submit();
-    await waitFor(() => expect(h.replace).toHaveBeenCalledWith("/es/library"));
+    await waitFor(() =>
+      expect(h.hard).toHaveBeenCalledWith(`${ORIGIN}/api/auth/callback?next=%2Fes%2Flibrary&flow=login`)
+    );
   });
 
   it("un next externo se ignora", async () => {
@@ -171,7 +178,9 @@ describe("destino `next` (CRE-5)", () => {
     type("email", "user@example.com");
     type("password", "password123");
     submit();
-    await waitFor(() => expect(h.replace).toHaveBeenCalledWith("/es/home"));
+    await waitFor(() =>
+      expect(h.hard).toHaveBeenCalledWith(`${ORIGIN}/api/auth/callback?next=%2Fes%2Fhome&flow=login`)
+    );
   });
 
   it("Google y el cambio de modo conservan el next", async () => {

@@ -29,6 +29,10 @@ interface AvatarIconPickerProps {
    * Sin él se usa la clave interna ("fox"), que no está traducida.
    */
   iconLabel?: (key: string) => string
+  /** `id` de una etiqueta visible: se usa en vez de `label` (no se separan). */
+  labelledBy?: string
+  /** `id` de una pista visible que el lector lee al llegar al grupo. */
+  describedBy?: string
 }
 
 export function AvatarIconPicker({
@@ -38,6 +42,8 @@ export function AvatarIconPicker({
   noneLabel,
   disabled = false,
   iconLabel = (key) => key,
+  labelledBy,
+  describedBy,
 }: AvatarIconPickerProps) {
   // ACC-10: radiogroup con una sola parada de Tab y flechas.
   const { getItemProps } = useRadioGroupKeys(
@@ -47,7 +53,13 @@ export function AvatarIconPicker({
     { disabled }
   )
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2.5">
+    <div
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : label}
+      aria-describedby={describedBy}
+      className="flex flex-wrap gap-2.5"
+    >
       {/* "Sin personaje" es una opción explícita, no la ausencia de elección:
           quien ya tiene iniciales debe poder volver a ellas. */}
       <button
@@ -61,7 +73,7 @@ export function AvatarIconPicker({
           'w-11 h-11 rounded-full flex items-center justify-center text-xs font-bold text-text-secondary',
           'bg-surface-elevated transition-transform hover:scale-105 disabled:opacity-50',
           'focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring',
-          value === null ? 'ring-2 ring-accent-positive ring-offset-2 ring-offset-surface-default' : ''
+          value === null ? 'ring-2 ring-accent-positive ring-offset-2 ring-offset-surface-default forced-colors:[outline-style:solid] forced-colors:outline-2 forced-colors:outline-offset-2 forced-colors:outline-[CanvasText]' : ''
         )}
       >
         Aa
@@ -82,7 +94,7 @@ export function AvatarIconPicker({
             className={cn(
               'rounded-full transition-transform hover:scale-105 disabled:opacity-50',
               'focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring',
-              selected ? 'ring-2 ring-accent-positive ring-offset-2 ring-offset-surface-default' : ''
+              selected ? 'ring-2 ring-accent-positive ring-offset-2 ring-offset-surface-default forced-colors:[outline-style:solid] forced-colors:outline-2 forced-colors:outline-offset-2 forced-colors:outline-[CanvasText]' : ''
             )}
           >
             {/* El personaje trae su propio disco: pintarlo sobre un fondo de

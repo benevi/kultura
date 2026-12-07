@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => h.fake.client }));
+// jsdom no navega: entrar termina en una navegación completa al callback (A11).
+vi.mock("@/lib/utils/hard-navigate", () => ({ hardNavigate: vi.fn() }));
 
 // useTranslations(...) devuelve la clave → texto de la etiqueta = "email", etc.
 vi.mock("next-intl", async () => {
@@ -74,11 +76,35 @@ describe("LoginPage — modo login", () => {
     expect(h.fake.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
-  it("muestra error de validación cuando la contraseña es muy corta", async () => {
+  // A37: el mínimo de 8 es solo al crear la contraseña.
+  it("al entrar no exige 8 caracteres (cuentas antiguas), pero sí que no esté vacía", async () => {
     render(<LoginPage locale="es" />);
-    fillAndSubmit("user@example.com", "abc");
-    await waitFor(() => expect(screen.getByText("passwordTooShort")).toBeInTheDocument());
+    fillAndSubmit("user@example.com", "");
+    await waitFor(() => expect(screen.getByText("passwordRequired")).toBeInTheDocument());
+    expect(screen.queryByText("passwordTooShort")).not.toBeInTheDocument();
     expect(h.fake.auth.signInWithPassword).not.toHaveBeenCalled();
+    fillAndSubmit("user@example.com", "abc");
+    await waitFor(() =>
+      expect(h.fake.auth.signInWithPassword).toHaveBeenCalledWith({ email: "user@example.com", password: "abc" })
+    );
+  });
+
+  it("A37: un correo sin dominio válido no pasa («a@.», «a@b.»)", async () => {
+    render(<LoginPage locale="es" />);
+    for (const email of ["a@.", "a@b.", "a b@c.es", "a@b..es"]) {
+      fillAndSubmit(email, "password123");
+      await waitFor(() => expect(screen.getByText("invalidEmail")).toBeInTheDocument());
+    }
+    expect(h.fake.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("A37: escribir en un campo quita su error, no el de los demás", async () => {
+    render(<LoginPage locale="es" />);
+    fillAndSubmit("nada", "");
+    await waitFor(() => expect(screen.getByText("invalidEmail")).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("email"), { target: { value: "nada@" } });
+    expect(screen.queryByText("invalidEmail")).not.toBeInTheDocument();
+    expect(screen.getByText("passwordRequired")).toBeInTheDocument();
   });
 
   it("muestra error cuando signInWithPassword falla", async () => {

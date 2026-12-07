@@ -35,10 +35,15 @@
 --     usuarios una sola persona que añade muchas obras mueve la media.
 --   · ALTA: cuenta nueva en auth.users (por `created_at`). `altas_confirmadas`
 --     = con correo confirmado.
---   · ORIGEN DEL ALTA: `raw_user_meta_data -> 'attribution'` (lo guarda
---     src/lib/analytics/signup.ts desde la migración 20261115170001_analytics):
+--   · ORIGEN DEL ALTA: props del evento `signup_completed` en
+--     public.analytics_events (lo registra src/lib/analytics/signup.ts):
 --       canal = utm | ref | direct; fuente = utm_source.
---     Las cuentas anteriores a esa fecha salen como «sin dato». Además,
+--     Desde En0f (Q11) el origen vive SOLO en el evento, no en
+--     `raw_user_meta_data`. Los eventos caducan a los 13 meses
+--     (`purge_old_analytics_events`): las cuentas más antiguas, y las
+--     anteriores a la migración 20261115170001_analytics, salen como
+--     «sin dato», así que el «total» por origen no se repite más allá de 13
+--     meses. «sin dato» no es «directo». Además,
 --     proveedor de acceso (`raw_app_meta_data ->> 'provider'`: email, google…),
 --     que dice CÓMO se registró, no de dónde vino.
 --     Las visitas anónimas no están en la base: salen de Vercel Web Analytics.
@@ -73,19 +78,27 @@ ventanas as (
     from params p
    cross join (values ('7d', 7), ('30d', 30)) as v(periodo, dias)
 ),
+-- Origen del alta: un evento `signup_completed` por cuenta (clave única).
+alta_evento as (
+  select distinct on (e.user_id) e.user_id, e.props
+    from public.analytics_events e
+   where e.name = 'signup_completed'
+   order by e.user_id, e.created_at
+),
 -- Cuentas que cuentan: todas menos la demo, creadas hasta el corte.
 cuentas as (
   select a.id,
          a.created_at,
          a.email_confirmed_at is not null                                   as confirmada,
-         coalesce(a.raw_user_meta_data -> 'attribution' ->> 'channel', 'sin dato') as canal,
+         coalesce(e.props ->> 'channel', 'sin dato')                        as canal,
          case
-           when a.raw_user_meta_data -> 'attribution' is null then 'sin dato'
-           else coalesce(a.raw_user_meta_data -> 'attribution' ->> 'utm_source', 'sin utm_source')
+           when e.user_id is null then 'sin dato'
+           else coalesce(e.props ->> 'utm_source', 'sin utm_source')
          end                                                                as fuente,
          coalesce(a.raw_app_meta_data ->> 'provider', 'sin dato')           as proveedor
     from auth.users a
    cross join params p
+    left join alta_evento e on e.user_id = a.id
    where a.created_at <= p.corte
      and not coalesce((a.raw_app_meta_data ->> 'demo')::boolean, false)
 ),
