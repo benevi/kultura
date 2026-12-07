@@ -105,12 +105,14 @@ body:has(.kl)::before { display: none; }
 .kl-win[data-gl] { background: transparent; }
 .kl-win[data-gl] > img.kl-ph { opacity: 0; }
 
-/* Entrada: el negro se abre en un chaflán (solo CSS, no espera a JavaScript). */
+/* Entrada: el negro se abre en un chaflán (solo CSS, no espera a JavaScript).
+   A25 (En0i): 0,6 s en total (antes ~1,05 s), porque tapa la imagen LCP en
+   cada visita; sin guardar nada para saltarla en la segunda. */
 .kl-intro {
   position: fixed; inset: 0; z-index: 50; background: var(--bg); pointer-events: none;
-  animation: kl-open 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
+  animation: kl-open 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
 }
-.kl-intro span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: clamp(18px, 1.6vw, 24px); animation: kl-fade 0.4s linear 0.3s both; }
+.kl-intro span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: clamp(18px, 1.6vw, 24px); animation: kl-fade 0.25s linear 0.1s both; }
 @keyframes kl-open {
   from { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); }
   to { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, -1% -1%, 101% -1%, 101% 101%, -1% 101%, -1% 101%, -1% -1%); visibility: hidden; }

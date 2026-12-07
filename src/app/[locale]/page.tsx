@@ -38,7 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: {
       canonical: url,
-      languages: { es: `${base}/es`, en: `${base}/en`, "x-default": `${base}/es` },
+      // A40 (En0i): `/` elige el idioma (cabecera Accept-Language o cookie):
+      // es la URL para quien no encaja en ninguno. Solo la portada: el resto
+      // de páginas no tiene versión sin idioma y su x-default es la de /es.
+      languages: { es: `${base}/es`, en: `${base}/en`, "x-default": `${base}/` },
     },
     // Objeto completo: el de la página SUSTITUYE al del layout (no se mezcla),
     // así que `siteName` y `type` tienen que repetirse aquí. La imagen la pone
