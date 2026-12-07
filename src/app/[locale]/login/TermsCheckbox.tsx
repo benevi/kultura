@@ -26,6 +26,8 @@ const LINK =
 export const TermsCheckbox = forwardRef<HTMLInputElement, TermsCheckboxProps>(
   function TermsCheckbox({ id, checked, onChange, error }, ref) {
     const t = useTranslations("auth");
+    // A39: quien no ve la pantalla sabe que el enlace abre otra pestaña.
+    const newTab = <span className="sr-only"> {t("newTab")}</span>;
     const errorId = `${id}-error`;
     return (
       <div className="flex flex-col gap-1">
@@ -53,18 +55,22 @@ export const TermsCheckbox = forwardRef<HTMLInputElement, TermsCheckboxProps>(
               terms: (chunks) => (
                 <Link href="/terms" target="_blank" rel="noopener" className={LINK}>
                   {chunks}
+                  {newTab}
                 </Link>
               ),
               privacy: (chunks) => (
                 <Link href="/privacy" target="_blank" rel="noopener" className={LINK}>
                   {chunks}
+                  {newTab}
                 </Link>
               ),
             })}
           </span>
         </label>
         {error && (
-          <p id={errorId} role="alert" className="px-1 font-body text-meta text-accent-danger">
+          // A39: sin `role="alert"`: quien la valida lleva el foco a la casilla,
+          // que ya lo lee como descripción; con los dos se oía dos veces.
+          <p id={errorId} className="px-1 font-body text-meta text-accent-danger">
             {error}
           </p>
         )}

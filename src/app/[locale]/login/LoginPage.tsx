@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
@@ -10,6 +11,7 @@ import { useAuthFlow } from "@/hooks/useAuthFlow";
 import { AuthShell } from "./AuthShell";
 import { PasswordField } from "./PasswordField";
 import { TermsCheckbox } from "./TermsCheckbox";
+import { AuthError } from "./AuthError";
 
 // La lógica vive en `src/hooks/useAuthFlow.ts` (rescate F0); se reexporta lo
 // que ya importaban otros módulos y los tests.
@@ -83,6 +85,18 @@ export function LoginPage({ locale }: LoginPageProps) {
     modeHref,
     backToForm,
   } = useAuthFlow(locale);
+  const googleBlocked = form.loading || !hydrated || inApp !== null;
+  const inAppNoteRef = useRef<HTMLDivElement>(null);
+
+  // A39: «Ya puedes reenviar» se dice una vez, cuando la cuenta atrás llega a
+  // 0 (no al volver a 0 tras un reenvío fallido, que ya anuncia su error).
+  const [resendReady, setResendReady] = useState(false);
+  const prevCooldown = useRef(cooldown);
+  useEffect(() => {
+    if (prevCooldown.current > 0 && cooldown === 0) setResendReady(true);
+    else if (cooldown > 0) setResendReady(false);
+    prevCooldown.current = cooldown;
+  }, [cooldown]);
 
   // -------------------------------------------------------------------------
   // Render: "Revisa tu correo"
@@ -113,26 +127,30 @@ export function LoginPage({ locale }: LoginPageProps) {
             <p className="font-body text-meta font-bold text-text-secondary">{tAuth("resent")}</p>
           )}
         </div>
+        {/* A39: la cuenta atrás está en el botón y no se anuncia segundo a
+            segundo; esta región dice una vez que ya se puede reenviar. */}
+        <p data-resend-ready role="status" className="sr-only">
+          {resendReady && !resending ? tAuth("resendReady") : ""}
+        </p>
 
-        {form.error && (
-          <p
-            role="alert"
-            className="mt-4 rounded-2xl bg-accent-danger/10 px-[18px] py-3 text-left font-body text-sm text-accent-danger"
-          >
-            {form.error}
-          </p>
-        )}
+        {form.error && <AuthError className="mt-4">{form.error}</AuthError>}
 
         <KButton
           type="button"
           variant="secondary"
           size="lg"
           className="mt-6 w-full"
-          onClick={() => handleResend(sent)}
+          // A16: tras reenviar empieza otra cuenta atrás; con `disabled` el
+          // foco del botón recién pulsado caía a `body`.
+          onClick={cooldown > 0 ? undefined : () => handleResend(sent)}
+          aria-disabled={cooldown > 0 || undefined}
           loading={resending}
-          disabled={cooldown > 0}
+          keepFocus
         >
-          {cooldown > 0 ? tAuth("resendIn", { seconds: cooldown }) : tAuth("resend")}
+          {/* El nombre no cambia cada segundo (el foco se queda aquí y el
+              lector lo leería en cada tic): los segundos solo se ven. */}
+          {tAuth("resend")}
+          {cooldown > 0 && <span aria-hidden="true">· {cooldown} s</span>}
         </KButton>
 
         <button
@@ -150,15 +168,14 @@ export function LoginPage({ locale }: LoginPageProps) {
   // Render: main form
   // -------------------------------------------------------------------------
 
-  // El encabezado visible del artboard se quitó a petición del usuario
-  // (08/10/2026): la tarjeta va del logo a los campos. Se conserva SOLO para
-  // lectores de pantalla, porque la página necesita un <h1> que diga qué es.
+  // Q5 (En0e): título visible, corto y por modo. Se había quitado el
+  // 08/10/2026; sin él, los tres modos se veían iguales hasta los campos.
   const heading =
     mode === "login"
-      ? tAuth("welcomeBack")
+      ? tAuth("loginTitle")
       : mode === "register"
-        ? tAuth("createAccount")
-        : tAuth("resetPassword");
+        ? tAuth("registerTitle")
+        : tAuth("resetTitle");
 
   return (
     <AuthShell backLabel={tAuth("backHome")}>
@@ -166,12 +183,11 @@ export function LoginPage({ locale }: LoginPageProps) {
           línea de valor debajo (CRE-5 / DIS-13). */}
       <div className="mb-8 flex flex-col items-center gap-3 text-center">
         <Logo size={32} />
+        <h1 className="mt-4 font-display text-xl font-extrabold text-text-primary">{heading}</h1>
         <p className="font-body text-sm text-text-secondary">
           {mode === "reset" ? tAuth("resetIntro") : tAuth("valueLine")}
         </p>
       </div>
-
-      <h1 className="sr-only">{heading}</h1>
 
       {accountNotice && (
         <p
@@ -186,8 +202,11 @@ export function LoginPage({ locale }: LoginPageProps) {
           apps sociales. Se avisa ANTES de que el botón lleve a un error. */}
       {mode !== "reset" && inApp && (
         <div
+          id="inapp-note"
+          ref={inAppNoteRef}
+          tabIndex={-1}
           role="note"
-          className="mb-5 rounded-2xl bg-surface-elevated px-[18px] py-3 font-body text-sm text-text-secondary"
+          className="mb-5 rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring focus-visible:[outline-style:solid] bg-surface-elevated px-[18px] py-3 font-body text-sm text-text-secondary"
         >
           <p className="font-bold text-text-primary">{tAuth("inAppTitle")}</p>
           <p className="mt-1">{tAuth("inAppBody")}</p>
@@ -213,12 +232,16 @@ export function LoginPage({ locale }: LoginPageProps) {
           existe: pill secundario (borde 2px, peso 700) de F0. */}
       {mode !== "reset" && (
         <>
+          {/* A16 y A38: `aria-disabled` y no `disabled`, para no perder el foco
+              mientras carga. En un navegador integrado Google no deja entrar:
+              el botón no inicia nada, lo dice su nota y pulsarlo lleva al aviso
+              con las salidas (abrir en Chrome, copiar el enlace). */}
           <button
             type="button"
-            onClick={handleGoogleLogin}
-            disabled={form.loading || !hydrated}
+            onClick={inApp ? () => inAppNoteRef.current?.focus() : googleBlocked ? undefined : handleGoogleLogin}
+            aria-disabled={googleBlocked || undefined}
             aria-describedby="google-note"
-            className="flex w-full items-center justify-center gap-2 rounded-pill border-2 border-surface-border py-[13px] font-body text-sm font-bold text-text-secondary transition-colors duration-base ease-standard hover:bg-surface-elevated hover:text-text-primary disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-pill border-2 border-surface-border py-[13px] font-body text-sm font-bold text-text-secondary transition-colors duration-base ease-standard hover:bg-surface-elevated hover:text-text-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-text-secondary forced-colors:aria-disabled:[color:GrayText]"
           >
             <GoogleIcon className="h-4 w-4 shrink-0" />
             {tAuth("continueWithGoogle")}
@@ -226,7 +249,7 @@ export function LoginPage({ locale }: LoginPageProps) {
           {/* En0a: con Google, «Entrar» también crea la cuenta si no existe; la
               casilla de edad y términos se pide después, en /welcome. */}
           <p id="google-note" className="mt-2 text-center font-body text-meta text-text-secondary">
-            {tAuth("googleCreatesAccount")}
+            {inApp ? tAuth("inAppGoogleNote") : tAuth("googleCreatesAccount")}
           </p>
 
           <div className="my-5 flex items-center gap-3">
@@ -311,25 +334,25 @@ export function LoginPage({ locale }: LoginPageProps) {
           />
         )}
 
-        {/* Error global — rojo semántico, radio de campo (14px) para que no
-            parezca un chip. `role="alert"` para que se anuncie (ACC-3). */}
+        {/* Error global (A7): tinta sobre panel, el rojo en el borde y el
+            dibujo. Se anuncia (ACC-3) y el foco se queda en «Entrar» (A16). */}
         {form.error && (
-          <div
-            role="alert"
-            className="rounded-2xl bg-accent-danger/10 px-[18px] py-3 font-body text-sm text-accent-danger"
+          <AuthError
+            action={
+              form.errorKey === "emailNotConfirmed" ? (
+                <button
+                  type="button"
+                  onClick={resending ? undefined : () => handleResend("signup")}
+                  aria-disabled={resending || undefined}
+                  className="mt-1 inline-block py-2 font-bold underline underline-offset-4 aria-disabled:cursor-wait aria-disabled:opacity-40"
+                >
+                  {tAuth("resendConfirmation")}
+                </button>
+              ) : undefined
+            }
           >
-            <p>{form.error}</p>
-            {form.errorKey === "emailNotConfirmed" && (
-              <button
-                type="button"
-                onClick={() => handleResend("signup")}
-                disabled={resending}
-                className="mt-1 inline-block py-2 font-bold underline underline-offset-4"
-              >
-                {tAuth("resendConfirmation")}
-              </button>
-            )}
-          </div>
+            {form.error}
+          </AuthError>
         )}
 
         {/* Submit — pink, que desde E-BOTON-PINK es el defecto del primario. */}
@@ -337,6 +360,7 @@ export function LoginPage({ locale }: LoginPageProps) {
           type="submit"
           loading={form.loading}
           disabled={!hydrated}
+          keepFocus
           size="lg"
           className="mt-2 w-full"
         >

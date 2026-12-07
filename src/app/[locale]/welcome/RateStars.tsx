@@ -50,7 +50,8 @@ export function RateStars({ value, onChange, label }: RateStarsProps) {
             onKeyDown={(e) => {
               if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
                 e.preventDefault()
-                move(star + 1)
+                // A39: sin nota, la primera flecha pone una estrella (no dos).
+                move(value === 0 ? 1 : star + 1)
               } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
                 e.preventDefault()
                 move(star - 1)

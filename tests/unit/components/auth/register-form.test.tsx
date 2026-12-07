@@ -86,17 +86,16 @@ describe("LoginPage — modo register", () => {
     expect(input).toHaveAttribute("type", "password");
     fireEvent.click(screen.getByRole("button", { name: "showPasswordLabel" }));
     expect(input).toHaveAttribute("type", "text");
-    expect(screen.getByRole("button", { name: "hidePasswordLabel" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    // A17: el nombre cambia con lo que hará; sin `aria-pressed`, que lo contradiría.
+    expect(screen.getByRole("button", { name: "hidePasswordLabel" })).not.toHaveAttribute("aria-pressed");
   });
 
   it("lleva línea de valor y enlaces a términos y privacidad en la casilla", () => {
     render(<LoginPage locale="es" />);
     expect(screen.getByText("valueLine")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "terms" })).toHaveAttribute("href", "/terms");
-    expect(screen.getByRole("link", { name: "privacy" })).toHaveAttribute("href", "/privacy");
+    // A39: abren otra pestaña y lo dicen.
+    expect(screen.getByRole("link", { name: /^terms\s*newTab$/ })).toHaveAttribute("href", "/terms");
+    expect(screen.getByRole("link", { name: /^privacy\s*newTab$/ })).toHaveAttribute("href", "/privacy");
   });
 
   // SEG-7: sin la casilla no hay alta, y el error lleva el foco a la casilla.
@@ -210,7 +209,7 @@ describe("LoginPage — modo register", () => {
     await waitFor(() => expect(screen.getByText("checkEmail")).toBeInTheDocument());
     expect(screen.getByText("checkEmailBody:user@example.com")).toBeInTheDocument();
     expect(screen.getByText("checkSpam")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /resendIn:60/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "resend" })).toHaveAttribute("aria-disabled", "true");
     expect(h.replace).not.toHaveBeenCalled();
   });
 

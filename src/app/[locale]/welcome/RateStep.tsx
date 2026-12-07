@@ -3,6 +3,7 @@
 import type { RefObject } from 'react'
 import { useTranslations, type AbstractIntlMessages } from 'next-intl'
 import { KButton } from '@/components/ui/KButton'
+import { AuthError } from '../login/AuthError'
 import { cn } from '@/lib/utils/index'
 import { STARTER_MIN_RATINGS, type StarterTitle } from '@/lib/recommendations/starter-titles'
 import type { MediaType } from '@/types/media'
@@ -76,11 +77,7 @@ export function RateStep({
         </p>
       </div>
 
-      {rateError && (
-        <p role="alert" className="rounded-2xl bg-accent-danger/10 px-[18px] py-3 font-body text-sm text-accent-danger">
-          {rateError}
-        </p>
-      )}
+      {rateError && <AuthError>{rateError}</AuthError>}
 
       {/* Sin paso de formatos (puntuar primero): aquí, como filtro opcional. */}
       {showFormatFilter && (

@@ -99,6 +99,7 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
   // -------------------------------------------------------------------------
 
   async function finish() {
+    if (finishing) return
     // SEG-7: todo se puede saltar MENOS la casilla de edad y términos (alta
     // con Google). Sin marcarla, "Saltar" se queda en el paso 1 y lo explica.
     if (nameForm.termsPending && !nameForm.termsChecked) {
@@ -119,7 +120,8 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
       // El servidor no tiene la aceptación: de vuelta a la casilla.
       setFinishing(false)
       setStep('name')
-      nameForm.requireTerms({ focus: false })
+      // A39: el foco va a la casilla, que lee el error como descripción.
+      nameForm.requireTerms({ focus: true })
       return
     }
     // Cualquier otro fallo: la próxima vez vuelve a ofrecerse; no impide entrar.
@@ -137,8 +139,9 @@ export function WelcomeFlow({ locale, next, currentUsername, suggestChange, need
             <button
               type="button"
               onClick={finish}
-              disabled={finishing}
-              className="min-h-[44px] rounded-pill px-3 font-body text-meta font-bold text-text-tertiary underline-offset-4 transition-colors hover:text-text-primary hover:underline disabled:opacity-40"
+              // A16: `aria-disabled` y no `disabled`: el foco no cae a `body`.
+              aria-disabled={finishing || undefined}
+              className="min-h-[44px] rounded-pill px-3 font-body text-meta font-bold text-text-tertiary underline-offset-4 transition-colors hover:text-text-primary hover:underline aria-disabled:cursor-wait aria-disabled:opacity-40 aria-disabled:hover:text-text-tertiary aria-disabled:hover:no-underline"
             >
               {t('skipAll')}
             </button>

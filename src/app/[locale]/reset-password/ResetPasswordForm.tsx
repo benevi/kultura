@@ -12,6 +12,7 @@ import { resolveAuthNext } from "@/lib/utils/safe-redirect";
 import { AuthShell } from "../login/AuthShell";
 import { getSupabase } from "@/lib/supabase/lazy";
 import { PasswordField } from "../login/PasswordField";
+import { AuthError } from "../login/AuthError";
 
 type Status = "checking" | "ready" | "invalid" | "demo" | "done";
 
@@ -50,6 +51,7 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
   const passwordRef = useRef<HTMLInputElement>(null);
   const repeatRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,9 +86,22 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
     };
   }, []);
 
+  // A39: el enlace caducado (o la cuenta demo) no es una alarma: se dice en la
+  // región de estado y el foco va al título, que es donde empieza lo que hay
+  // que leer. Antes, `role="alert"` nacido con el texto y el foco en `body`.
   useEffect(() => {
     if (status === "done") doneRef.current?.focus();
+    else if (status === "invalid" || status === "demo") headingRef.current?.focus();
   }, [status]);
+
+  const statusText =
+    status === "checking"
+      ? tAuth("checkingLink")
+      : status === "invalid"
+        ? tAuth("resetLinkInvalid")
+        : status === "demo"
+          ? tAuth("demoNoPassword")
+          : "";
 
   function validate(): boolean {
     const errors: typeof fieldErrors = {};
@@ -137,36 +152,40 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
       <div className="flex justify-center">
         <Logo size={32} />
       </div>
-      <h1 className="mt-7 text-center font-display text-xl font-extrabold text-text-primary">
-        {tAuth("newPasswordTitle")}
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="mt-7 text-center font-display text-xl font-extrabold text-text-primary outline-none"
+      >
+        {/* El foco llega aquí con el enlace caducado: el título no promete
+            lo que no se puede hacer. */}
+        {status === "invalid" ? tAuth("resetLinkInvalidTitle") : tAuth("newPasswordTitle")}
       </h1>
 
-      {status === "checking" && (
-        <p role="status" className="mt-6 text-center font-body text-sm text-text-tertiary">
-          {tAuth("checkingLink")}
-        </p>
-      )}
+      {/* Una sola región de estado, montada desde el principio: el cambio de
+          «Comprobando el enlace…» al resultado se anuncia (un aviso que nace
+          con su texto, no siempre). */}
+      <p
+        role="status"
+        className={
+          statusText
+            ? `mt-6 text-center font-body text-sm ${status === "checking" ? "text-text-tertiary" : "text-text-secondary"}`
+            : "sr-only"
+        }
+      >
+        {statusText}
+      </p>
 
       {status === "invalid" && (
-        <div className="mt-6 flex flex-col gap-5 text-center">
-          <p role="alert" className="font-body text-sm text-text-secondary">
-            {tAuth("resetLinkInvalid")}
-          </p>
-          <KButton size="lg" className="w-full" asChild>
-            <Link href="/login?mode=reset">{tAuth("requestNewLink")}</Link>
-          </KButton>
-        </div>
+        <KButton size="lg" className="mt-5 w-full" asChild>
+          <Link href="/login?mode=reset">{tAuth("requestNewLink")}</Link>
+        </KButton>
       )}
 
       {status === "demo" && (
-        <div className="mt-6 flex flex-col gap-5 text-center">
-          <p role="alert" className="font-body text-sm text-text-secondary">
-            {tAuth("demoNoPassword")}
-          </p>
-          <KButton size="lg" className="w-full" asChild>
-            <Link href="/login?mode=register">{tAuth("createAccount")}</Link>
-          </KButton>
-        </div>
+        <KButton size="lg" className="mt-5 w-full" asChild>
+          <Link href="/login?mode=register">{tAuth("createAccount")}</Link>
+        </KButton>
       )}
 
       {status === "done" && (
@@ -233,16 +252,9 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
             hideLabel={tAuth("hidePasswordLabel")}
           />
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-2xl bg-accent-danger/10 px-[18px] py-3 font-body text-sm text-accent-danger"
-            >
-              {error}
-            </p>
-          )}
+          {error && <AuthError>{error}</AuthError>}
 
-          <KButton type="submit" size="lg" loading={saving} className="mt-2 w-full">
+          <KButton type="submit" size="lg" loading={saving} keepFocus className="mt-2 w-full">
             {tAuth("savePassword")}
           </KButton>
         </form>

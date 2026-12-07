@@ -3,6 +3,7 @@
 import type { RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { KButton } from '@/components/ui/KButton'
+import { AuthError } from '../login/AuthError'
 import { KInput } from '@/components/ui/KInput'
 import { cn } from '@/lib/utils/index'
 import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
@@ -89,19 +90,11 @@ export function NameStep({ form, headingRef, isFirstStep, suggestChange, onBack,
             />
           )}
 
-          {nameFailed && (
-            <p role="alert" className="rounded-2xl bg-accent-danger/10 px-[18px] py-3 font-body text-sm text-accent-danger">
-              {nameFailed}
-            </p>
-          )}
+          {nameFailed && <AuthError>{nameFailed}</AuthError>}
 
-          {signOutFailed && (
-            <p role="alert" className="rounded-2xl bg-accent-danger/10 px-[18px] py-3 font-body text-sm text-accent-danger">
-              {signOutFailed}
-            </p>
-          )}
+          {signOutFailed && <AuthError>{signOutFailed}</AuthError>}
 
-          <KButton type="submit" size="lg" loading={saving} disabled={signingOut} className="mt-2 w-full">
+          <KButton type="submit" size="lg" loading={saving} disabled={signingOut} keepFocus className="mt-2 w-full">
             {t('continue')}
           </KButton>
           {!isFirstStep && (
@@ -111,7 +104,7 @@ export function NameStep({ form, headingRef, isFirstStep, suggestChange, onBack,
           )}
           {/* Mientras falte la casilla la app no se usa (En0a): siempre hay salida. */}
           {termsPending && onSignOut && (
-            <KButton type="button" variant="secondary" size="lg" onClick={onSignOut} loading={signingOut} disabled={saving} className="w-full">
+            <KButton type="button" variant="secondary" size="lg" onClick={onSignOut} loading={signingOut} disabled={saving} keepFocus className="w-full">
               {tAuth('signOut')}
             </KButton>
           )}

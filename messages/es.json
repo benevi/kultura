@@ -29,7 +29,6 @@
     "email": "Correo electrónico",
     "password": "Contraseña",
     "forgotPassword": "¿Olvidaste tu contraseña?",
-    "resetPassword": "Restablecer contraseña",
     "sendResetLink": "Enviar enlace",
     "alreadyHaveAccount": "¿Ya tienes cuenta?",
     "dontHaveAccount": "¿No tienes cuenta?",
@@ -40,7 +39,6 @@
     "checkEmail": "Revisa tu correo",
     "chooseCharacter": "Elige tu personaje",
     "chooseCharacterNone": "Sin personaje (iniciales)",
-    "welcomeBack": "Entra en KULTURA",
     "signUpAction": "Crea una",
     "demoUnavailable": "La demo no está disponible ahora mismo. Prueba en un rato o crea tu cuenta.",
     "metaTitle": "Entra o crea tu cuenta",
@@ -59,7 +57,6 @@
     "resetSentBody": "Si hay una cuenta con <strong>{email}</strong>, te llegará un enlace para elegir una contraseña nueva.",
     "checkSpam": "¿No te llega? Mira en spam y en promociones: puede tardar un par de minutos.",
     "resend": "Reenviar correo",
-    "resendIn": "Reenviar en {seconds} s",
     "resent": "Te lo hemos vuelto a enviar.",
     "useAnotherEmail": "Usar otro correo",
     "resendConfirmation": "Reenviar el correo de confirmación",
@@ -97,6 +94,13 @@
       "panda": "Panda",
       "wizard": "Mago"
     },
+    "loginTitle": "Entra en tu cuenta",
+    "registerTitle": "Crea tu cuenta",
+    "resetTitle": "Recupera tu contraseña",
+    "newTab": "(se abre en una pestaña nueva)",
+    "inAppGoogleNote": "Desde aquí Google no funciona. Usa tu correo o abre KULTURA en Safari o Chrome.",
+    "resetLinkInvalidTitle": "Este enlace no sirve",
+    "resendReady": "Ya puedes reenviar el correo.",
     "emailPlaceholder": "tucorreo@ejemplo.com"
   },
   "onboarding": {

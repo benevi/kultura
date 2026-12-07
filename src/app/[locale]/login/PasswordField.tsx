@@ -27,7 +27,8 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-pressed={visible}
+          // A17: el nombre dice lo que hará («Ocultar contraseña») y por eso
+          // no lleva `aria-pressed`: «Ocultar contraseña, pulsado» se contradice.
           aria-controls={id}
           aria-label={visible ? hideLabel : showLabel}
           className="absolute -top-3 right-0 px-1 py-3 font-body text-meta font-bold leading-5 text-text-tertiary underline-offset-4 transition-colors duration-base ease-standard hover:text-text-primary hover:underline"

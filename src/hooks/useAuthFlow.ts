@@ -322,9 +322,17 @@ export function useAuthFlow(locale: string) {
   }, [cooldown]);
 
   // Al pasar a "Revisa tu correo", el foco va al título para que el lector de
-  // pantalla lo anuncie (ACC-3).
+  // pantalla lo anuncie (ACC-3). Al volver con «Usar otro correo», al campo
+  // del correo (A16): el botón pulsado desaparece y el foco caía a `body`.
+  const focusEmailOnBack = useRef(false);
   useEffect(() => {
     if (sent) sentHeadingRef.current?.focus();
+    else if (focusEmailOnBack.current) {
+      focusEmailOnBack.current = false;
+      emailRef.current?.focus();
+      // Lo que se escriba sustituye al correo anterior.
+      emailRef.current?.select();
+    }
   }, [sent]);
 
   // -------------------------------------------------------------------------
@@ -373,7 +381,17 @@ export function useAuthFlow(locale: string) {
     // ACC-3: el foco va al primer campo con error.
     if (fieldErrors.email) emailRef.current?.focus();
     else if (fieldErrors.password) passwordRef.current?.focus();
-    else if (fieldErrors.terms) termsRef.current?.focus();
+    else if (fieldErrors.terms) {
+      // A39: la casilla no anuncia su error (`role="alert"`): lo lee como
+      // descripción al recibir el foco, así que el foco llega DESPUÉS de pintar
+      // el error; si ya lo tenía (Intro sobre ella), se le quita y se le devuelve.
+      requestAnimationFrame(() => {
+        const box = termsRef.current;
+        if (!box) return;
+        if (document.activeElement === box) box.blur();
+        box.focus();
+      });
+    }
 
     return Object.keys(fieldErrors).length === 0;
   }
@@ -503,6 +521,9 @@ export function useAuthFlow(locale: string) {
     }
     setResending(true);
     setResent(false);
+    // Un fallo repetido con el mismo texto se vuelve a anunciar (la caja se
+    // monta de nuevo) y un reintento bueno no deja el error viejo a la vista.
+    setForm((prev) => ({ ...prev, error: null, errorKey: null }));
     const supabase = await getSupabase();
     const { error } =
       kind === "signup"
@@ -527,7 +548,7 @@ export function useAuthFlow(locale: string) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!hydrated || !validate()) return;
+    if (form.loading || !hydrated || !validate()) return;
 
     setForm((prev) => ({ ...prev, loading: true, error: null, errorKey: null }));
 
@@ -557,6 +578,7 @@ export function useAuthFlow(locale: string) {
 
   /** Vuelve del «Revisa tu correo» al formulario para usar otro correo. */
   function backToForm() {
+    focusEmailOnBack.current = true;
     setSent(null);
     setForm((prev) => ({ ...prev, password: "", error: null, errorKey: null }));
   }

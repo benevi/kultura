@@ -96,8 +96,13 @@ describe("Revisa tu correo: reenviar (ROJO-2)", () => {
     submit();
     await screen.findByText("checkEmail");
 
-    const button = screen.getByRole("button", { name: `resendIn:${RESEND_COOLDOWN_SECONDS}` });
-    expect(button).toBeDisabled();
+    // A16: desactivado sin `disabled`, para no perder el foco; el nombre no
+    // cambia cada segundo (los segundos solo se ven).
+    const button = screen.getByRole("button", { name: "resend" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveTextContent(`· ${RESEND_COOLDOWN_SECONDS} s`);
+    const readyRegion = document.querySelector("[data-resend-ready]")!;
+    expect(readyRegion).toHaveTextContent("");
     // React 19: cada tic de la cuenta atrás es un efecto nuevo; el `act`
     // asíncrono deja que React aplique el render y programe el siguiente.
     for (let i = 0; i < RESEND_COOLDOWN_SECONDS; i++) {
@@ -107,8 +112,11 @@ describe("Revisa tu correo: reenviar (ROJO-2)", () => {
     }
     vi.useRealTimers();
 
+    // A39: al llegar a 0 se dice una vez que ya se puede.
+    expect(readyRegion).toHaveTextContent("resendReady");
     const ready = screen.getByRole("button", { name: "resend" });
     expect(ready).not.toBeDisabled();
+    expect(ready).not.toHaveAttribute("aria-disabled");
     fireEvent.click(ready);
     await waitFor(() =>
       expect(h.fake.auth.resend).toHaveBeenCalledWith({
@@ -265,13 +273,40 @@ describe("accesibilidad del formulario (ACC-3)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("invalidCredentials");
   });
 
+  it("A16: tras credenciales malas el foco sigue en «Entrar» (no cae a body)", async () => {
+    h.fake.addAccount("user@example.com", "password123");
+    render(<LoginPage locale="es" />);
+    type("email", "user@example.com");
+    type("password", "otherpass1");
+    const button = document.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    button.focus();
+    submit();
+    // Mientras carga, desactivado sin `disabled` (el foco no se va).
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    await screen.findByRole("alert");
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("A16: «Usar otro correo» lleva el foco al campo del correo", async () => {
+    h.params = new URLSearchParams("mode=reset");
+    render(<LoginPage locale="es" />);
+    type("email", "user@example.com");
+    submit();
+    await screen.findByRole("heading", { name: "checkEmail" });
+    fireEvent.click(screen.getByRole("button", { name: "useAnotherEmail" }));
+    await waitFor(() => expect(screen.getByLabelText("email")).toHaveFocus());
+  });
+
+
   it("'Revisa tu correo' va en role=status y recibe el foco", async () => {
     h.params = new URLSearchParams("mode=reset");
     render(<LoginPage locale="es" />);
     type("email", "user@example.com");
     submit();
     const heading = await screen.findByRole("heading", { name: "checkEmail" });
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getByText("resetSentBody:user@example.com").closest('[role="status"]')).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
@@ -319,6 +354,18 @@ describe("navegador integrado de apps sociales (MOV-11)", () => {
     render(<LoginPage locale="es" />);
     const link = await screen.findByRole("link", { name: "inAppOpenChrome" });
     expect(link.getAttribute("href")).toMatch(/^intent:\/\/.*package=com\.android\.chrome/);
+  });
+
+  it("A38: en un navegador integrado el botón de Google no inicia nada y lleva al aviso", async () => {
+    setUA("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit Instagram 300.0");
+    render(<LoginPage locale="es" />);
+    await screen.findByText("inAppTitle");
+    const google = screen.getByRole("button", { name: /continueWithGoogle/ });
+    expect(google).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("inAppGoogleNote")).toHaveAttribute("id", google.getAttribute("aria-describedby")!);
+    fireEvent.click(google);
+    expect(h.fake.auth.signInWithOAuth).not.toHaveBeenCalled();
+    expect(document.getElementById("inapp-note")).toHaveFocus();
   });
 
   it("en un navegador normal no avisa", () => {

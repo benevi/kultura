@@ -62,11 +62,14 @@ test("sin aceptación: la app lleva a /welcome, que solo pide la casilla", async
   await expect(page.getByRole("button", { name: es.auth.signOut })).toBeVisible();
   await expectNoBlockingViolations(page, "casilla de términos", "main");
 
-  // Sin marcar no avanza: el error se anuncia y el foco va a la casilla.
+  // Sin marcar no avanza: el foco va a la casilla, que lee el error como
+  // descripción (En0e, A39: sin `role="alert"`, que lo hacía oír dos veces).
   await page.getByRole("button", { name: es.onboarding.continue }).click();
-  await expect(page.getByRole("alert").filter({ hasText: es.auth.termsRequired })).toBeVisible();
+  await expect(page.getByText(es.auth.termsRequired)).toBeVisible();
   await expect(page.getByRole("checkbox")).toBeFocused();
   await expect(page.getByRole("checkbox")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("checkbox")).toHaveAccessibleDescription(es.auth.termsRequired);
+  await expect(page.getByRole("alert").filter({ hasText: es.auth.termsRequired })).toHaveCount(0);
   await expectNoBlockingViolations(page, "casilla de términos con error", "main");
 });
 
