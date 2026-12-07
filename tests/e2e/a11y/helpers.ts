@@ -144,6 +144,19 @@ export async function walkTab(page: Page, maxStops = 40): Promise<FocusStop[]> {
       const style = getComputedStyle(el);
       const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
       const shadow = style.boxShadow !== "none" && style.boxShadow !== "";
+      // Anillo dibujado aparte cuando un `clip-path` recortaría el contorno
+      // (portada, A6): un `::after` que sobresale de la caja con fondo, o un
+      // envoltorio inmediato que pinta el contorno mientras el hijo tiene el foco.
+      const after = getComputedStyle(el, "::after");
+      const pseudoRing =
+        after.content !== "none" && after.content !== "normal" && after.position === "absolute" &&
+        parseFloat(after.top) < 0 && parseFloat(after.left) < 0 &&
+        after.backgroundColor !== "rgba(0, 0, 0, 0)";
+      const wrap = el.parentElement;
+      const wrapRing = !!wrap && (() => {
+        const w = getComputedStyle(wrap);
+        return w.outlineStyle !== "none" && parseFloat(w.outlineWidth) > 0 && wrap.matches(":has(> :focus-visible)");
+      })();
       // A la vista y no tapado del todo (2.4.11): en alguno de cinco puntos
       // de su caja lo que hay encima es él mismo (o algo suyo), no la
       // cabecera fija ni la barra inferior. Varios puntos porque dos enlaces
@@ -174,7 +187,7 @@ export async function walkTab(page: Page, maxStops = 40): Promise<FocusStop[]> {
         tag: el.tagName.toLowerCase(),
         name: (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 60),
         visible,
-        indicator: outline || shadow,
+        indicator: outline || shadow || pseudoRing || wrapRing,
       };
     });
     if (!stop) continue;

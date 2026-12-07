@@ -1764,7 +1764,7 @@
       "ai": "Recomendaciones con IA",
       "aiDesc": "Te sugiere qué ver, leer o jugar a partir de lo que has puntuado.",
       "hold": "Mantén pulsado",
-      "holdLabel": "Mantén pulsado para ver con qué está Lucía",
+      "holdLabel": "Mantén pulsado: con qué está Lucía",
       "friendNow": "Lucía está con {title}"
     },
     "how": {

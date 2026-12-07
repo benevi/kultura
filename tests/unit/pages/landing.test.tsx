@@ -71,11 +71,15 @@ beforeEach(() => {
 });
 
 describe("Landing v2 · portada", () => {
-  it("un solo h1 (el nombre), la frase y «Crear cuenta» arriba y tras las preguntas (A33)", async () => {
+  it("un solo h1 (el nombre y la promesa), la frase y «Crear cuenta» arriba y tras las preguntas (A33, A39)", async () => {
     const { container } = await renderPage();
     expect(container.querySelectorAll("h1")).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("KULTURA");
-    expect(screen.getByText(es.landing.hero.lead)).toBeTruthy();
+    // A39: el lector oye la promesa en el h1; a la vista, el h1 es el nombre.
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).toBe(`KULTURA: ${es.landing.hero.lead}`);
+    expect(h1.querySelector(".kl-sr")!.textContent).toBe(`: ${es.landing.hero.lead}`);
+    const lead = screen.getByText(es.landing.hero.lead, { selector: "p" });
+    expect(lead.getAttribute("aria-hidden")).toBe("true");
     const ctas = screen.getAllByRole("link", { name: "Crear cuenta" });
     expect(ctas).toHaveLength(2);
     for (const cta of ctas) expect(cta.getAttribute("href")).toBe("/es/login?mode=register");
