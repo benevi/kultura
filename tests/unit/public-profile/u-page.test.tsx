@@ -220,18 +220,18 @@ describe('/u con sesión', () => {
     expect(all(tree, h.M.InviteBanner)).toHaveLength(0)
   })
 
-  it("con 'private': solo dice que es privada, sin botones", async () => {
+  // Fase 8.5: la fecha de alta y la visibilidad solo las lee su dueño.
+  it('sin permiso: no dice si es «Solo mis amigos» o «Solo yo», sin botones', async () => {
     h.canRead.mockResolvedValue(false)
-    h.details.mockResolvedValue({ createdAt: null, libraryVisibility: 'private' })
     const [locked] = all(await render(), h.M.LockedLibrary)
-    expect(locked.text).toBe('libraryHiddenPrivate')
+    expect(locked.text).toBe('libraryHiddenFriends')
     expect(locked.children).toBeUndefined()
   })
 
-  it('la fecha de alta y la visibilidad se leen con la sesión y llegan a la cabecera', async () => {
+  it('a otra persona no se le leen la fecha de alta ni la visibilidad del dueño', async () => {
     const tree = await render()
-    expect(h.details).toHaveBeenCalledWith(expect.anything(), 'owner-1')
-    expect(all(tree, h.M.CollectionOwner)[0].owner).toMatchObject({ createdAt: '2026-01-01T00:00:00Z', libraryVisibility: 'friends' })
+    expect(h.details).not.toHaveBeenCalled()
+    expect(all(tree, h.M.CollectionOwner)[0].owner).not.toHaveProperty('createdAt', '2026-01-01T00:00:00Z')
   })
 
   it('sin permiso (solo amigos): no se pinta nada de la biblioteca aunque la lectura devolviera filas', async () => {
@@ -251,6 +251,9 @@ describe('/u con sesión', () => {
     h.user = { id: 'owner-1' }
     const tree = await render()
     expect(h.canRead).not.toHaveBeenCalled()
+    // Su fecha de alta y su visibilidad: solo para él, con su id.
+    expect(h.details).toHaveBeenCalledWith('owner-1')
+    expect(all(tree, h.M.CollectionOwner)[0].owner).toMatchObject({ createdAt: '2026-01-01T00:00:00Z', libraryVisibility: 'friends' })
     expect(all(tree, h.M.InviteLinkButton)[0].path).toBe('/es/u/ana?ref=ana&inv=firma')
     expect(all(tree, h.M.FavoritesGrid)[0].isOwner).toBe(true)
     const note = all(tree, h.M.Link).find((l) => l.href === '/settings' && typeof l.className === 'string')

@@ -107,7 +107,8 @@ vi.mock('@/lib/social/public-collection', () => ({ hasPublicLists: vi.fn(async (
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: state.s.viewer ? { id: state.s.viewer } : null } }) },
+    // «Miembro desde» del propio perfil sale de la sesión (fase 8.5).
+    auth: { getUser: async () => ({ data: { user: state.s.viewer ? { id: state.s.viewer, created_at: '2026-10-01T10:00:00.000Z' } : null } }) },
     rpc: async () => ({ data: state.s.canRead, error: null }),
     from: (table: string) => ({
       select: (cols: string) => {
@@ -180,7 +181,8 @@ describe('Perfil con «Sala» (SALA_PERFIL=1)', () => {
     state.s = SCENARIOS.amiga
     await renderProfile()
     expect(state.usersSelect).not.toContain('*')
-    expect(state.usersSelect).not.toContain('preferred_locale')
+    // Fase 8.5: ni fecha de alta, ni idioma, ni visibilidad de otra persona.
+    expect(state.usersSelect).not.toMatch(/created_at|preferred_locale|library_visibility/)
     process.env.SALA_PERFIL = '1'
     state.usersSelect = null
     await renderProfile()

@@ -620,7 +620,7 @@
     "emptyOtherHint": "Su biblioteca está vacía",
     "metaDescription": "Perfil de {username} en KULTURA: lo que ve, lee y juega.",
     "libraryHidden": "La biblioteca de {username} no es pública",
-    "libraryHiddenFriends": "Solo la ven sus amigos. Envíale una solicitud de amistad para verla.",
+    "libraryHiddenFriends": "Ahora no puedes verla. Si la comparte con sus amigos, la verás cuando lo seáis.",
     "libraryHiddenPrivate": "Ha decidido no enseñarla a nadie.",
     "genreCount": "{count, plural, one {# título} other {# títulos}}"
   },

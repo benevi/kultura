@@ -35,6 +35,7 @@ const { state, stub } = vi.hoisted(() => ({
   state: {
     s: null as unknown as Scenario,
     usersSelect: null as string | null,
+    ownId: null as string | null,
     sala: null as Record<string, unknown> | null,
   },
 }))
@@ -53,6 +54,14 @@ vi.mock('@/lib/supabase/server', () => ({
       },
     }),
   })),
+}))
+// Fase 8.5: idioma y visibilidad de la propia fila, en el servidor.
+vi.mock('@/lib/account/own-private', () => ({
+  readOwnPrivateColumns: vi.fn(async (id: string) => {
+    state.ownId = id
+    const p = state.s.profile as { preferred_locale?: string | null; library_visibility?: string | null } | null
+    return p ? { created_at: null, preferred_locale: p.preferred_locale ?? null, library_visibility: p.library_visibility ?? null } : null
+  }),
 }))
 vi.mock('@/lib/platforms/platforms', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/platforms/platforms')>()),
@@ -144,7 +153,9 @@ describe('/settings sin «Sala» (SALA_AJUSTES apagada): marcado de hoy', () => 
     state.s = scenario({ deletionRequestedAt: '2026-11-20T10:00:00Z' })
     expect(await renderPage({ email: 'confirmed' })).toMatchSnapshot()
     // B10 (A0): columnas explícitas.
-    expect(state.usersSelect).toBe('username, bio, avatar_color, avatar_icon, preferred_locale, library_visibility')
+    // Fase 8.5: idioma y visibilidad no van por la sesión, sino por own-private con el id de la sesión.
+    expect(state.usersSelect).toBe('username, bio, avatar_color, avatar_icon')
+    expect(state.ownId).toBe(USER.id)
   })
 
   it('mínimo: sin plataformas, sin migración, valores raros', async () => {

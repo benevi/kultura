@@ -177,7 +177,8 @@ export default async function PublicCollectionPage({ params, searchParams }: Pro
       viewerBlockedWith(supabase, viewer.id, owner.id),
       isOwner ? Promise.resolve(true) : viewerCanReadLibrary(supabase, owner.id),
       getLibraryShowcase(supabase, owner.id).catch(() => null),
-      getOwnerDetails(supabase, owner.id).catch(() => null),
+      // Fecha de alta y visibilidad: solo para su dueño (fase 8.5).
+      isOwner ? getOwnerDetails(owner.id).catch(() => null) : Promise.resolve(null),
       sala
         ? Promise.all([
             isOwner ? Promise.resolve(readRatingScale(session?.user)) : ownerShareScale(owner.id),
@@ -354,12 +355,10 @@ async function HiddenLibrary({
   const t = await getTranslations('collection')
   const tp = await getTranslations('profile')
   const hiddenTitle = tp('libraryHidden', { username: owner.username })
-  if (owner.libraryVisibility === 'private') {
-    return <LockedLibrary title={hiddenTitle} text={tp('libraryHiddenPrivate')} />
-  }
   if (signedIn) {
-    // Con sesión y sin permiso: solo amigos (o la base no lo confirmó). El
-    // botón para ir a su perfil y añadirle ya está en la cabecera.
+    // Con sesión y sin permiso: no se dice si es «Solo mis amigos» o «Solo
+    // yo» (fase 8.5: la visibilidad ajena no se lee). El botón para ir a su
+    // perfil y añadirle ya está en la cabecera.
     return <LockedLibrary title={hiddenTitle} text={tp('libraryHiddenFriends')} />
   }
   const ctas = (

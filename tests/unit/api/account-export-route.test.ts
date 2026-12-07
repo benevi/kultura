@@ -59,15 +59,16 @@ function exportRequest() {
 }
 
 const AUTH_USER = { id: 'user-001', email: 'user@example.com' }
+// Lo que el cliente del usuario puede leer de su fila…
 const PROFILE_ROW = {
   username: 'alice',
   bio: null,
   avatar_color: '#E82020',
   avatar_icon: 'astronaut',
   avatar_initials: 'AL',
-  preferred_locale: 'es',
-  created_at: '2024-01-01T00:00:00Z',
 }
+// …y lo que solo se lee en el servidor (fase 8.5: otras sesiones no lo ven).
+const OWN_PRIVATE = { preferred_locale: 'es', created_at: '2024-01-01T00:00:00Z', library_visibility: 'friends' }
 
 const ME = 'user-001'
 const OTHER = 'user-002'
@@ -136,7 +137,7 @@ describe('GET /api/account/export', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockCheckRateLimit.mockResolvedValue({ allowed: true, retryAfterSeconds: 0 })
-    adminState.db = createFakeDb()
+    adminState.db = createFakeDb({ users: [{ id: 'user-001', username: 'alice', ...OWN_PRIVATE }] })
   })
 
   it('returns 401 if not authenticated', async () => {
@@ -172,6 +173,7 @@ describe('GET /api/account/export', () => {
     const body = await res.json()
     expect(body.profile.username).toBe('alice')
     expect(body.profile.email).toBe(AUTH_USER.email)
+    expect(body.profile).toMatchObject({ preferred_locale: 'es', created_at: '2024-01-01T00:00:00Z' })
     expect(body.library).toEqual([{ id: 'um-1' }])
     // `items` se añade siempre: una lista ajena (sin owner propio) va vacía.
     expect(body.lists).toEqual([{ id: 'list-1', items: [] }])
@@ -220,6 +222,18 @@ describe('GET /api/account/export', () => {
 
     expect(res.status).toBe(200)
     expect((await res.json()).lists[0].items).toEqual([])
+  })
+
+  it('sin su fila privada (lectura del servidor fallida) → 500, nunca un export a medias', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
+    mockProfileSingle.mockResolvedValue({ data: PROFILE_ROW, error: null })
+    mockGetUserMedia.mockResolvedValue([])
+    mockGetUserLists.mockResolvedValue([])
+    mockGetFriends.mockResolvedValue([])
+    adminState.db = createFakeDb()
+
+    const { GET } = await import('@/app/api/account/export/route')
+    expect((await GET(exportRequest())).status).toBe(500)
   })
 
   it('returns 500 if the profile lookup fails', async () => {

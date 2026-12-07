@@ -18,23 +18,6 @@ export interface CircleMediaItem {
   friendNames: string[]
 }
 
-async function withoutPrivateLibraries(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  ids: string[],
-): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('users')
-    .select('id, library_visibility')
-    .in('id', ids)
-  if (error || !data) return ids
-  const hidden = new Set(
-    (data as Array<{ id: string; library_visibility?: string | null }>)
-      .filter((u) => u.library_visibility === 'private')
-      .map((u) => u.id)
-  )
-  return ids.filter((id) => !hidden.has(id))
-}
-
 /**
  * Devuelve los títulos más populares entre los amigos del usuario.
  * - Solo cuenta entradas con status 'completed' o 'in_progress'.
@@ -60,12 +43,10 @@ export async function getPopularInCircle(
     f.requester_id === userId ? f.receiver_id : f.requester_id
   )
 
-  // D-04b: un amigo con la biblioteca en "solo yo" no cuenta. La RLS ya le
-  // devuelve 0 filas (`can_read_library`); filtrarlo aquí también evita
-  // pedirlas y deja la regla escrita donde se usa. Sin la columna (migración
-  // de F-12 sin aplicar) se cuentan todos, como antes.
-  const friendIds = await withoutPrivateLibraries(supabase, allFriendIds)
-  if (friendIds.length === 0) return []
+  // D-04b: un amigo con la biblioteca en "solo yo" no cuenta: la RLS le
+  // devuelve 0 filas (`can_read_library`). Su visibilidad no se lee aquí
+  // (fase 8.5: solo la lee su dueño).
+  const friendIds = allFriendIds
 
   // 2. Biblioteca del propio usuario (para excluir)
   const { data: ownMedia } = await supabase

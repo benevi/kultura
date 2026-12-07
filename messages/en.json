@@ -620,7 +620,7 @@
     "emptyOtherHint": "Their library is empty",
     "metaDescription": "{username}'s profile on KULTURA: what they watch, read and play.",
     "libraryHidden": "{username}'s library isn't public",
-    "libraryHiddenFriends": "Only their friends can see it. Send a friend request to see it.",
+    "libraryHiddenFriends": "You can't see it right now. If they share it with friends, you'll see it once you're friends.",
     "libraryHiddenPrivate": "They've chosen to keep it to themselves.",
     "genreCount": "{count, plural, one {# title} other {# titles}}"
   },

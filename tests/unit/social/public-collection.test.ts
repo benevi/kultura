@@ -32,6 +32,13 @@ function builder(table: string) {
 
 const client = { from: (table: string) => builder(table), rpc: (...args: unknown[]) => rpc(...args) }
 
+const { own } = vi.hoisted(() => ({ own: { rows: [] as unknown[], ids: [] as string[] } }))
+vi.mock('@/lib/account/own-private', () => ({
+  readOwnPrivateColumns: vi.fn(async (id: string) => {
+    own.ids.push(id)
+    return own.rows.shift() ?? null
+  }),
+}))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () => client,
 }))
@@ -100,14 +107,12 @@ describe('getPublicCollection (consulta anidada, REN-6)', () => {
     expect(select).not.toMatch(/library_visibility|preferred_locale/)
   })
 
-  it('getOwnerDetails: fecha y visibilidad con sesión; si falla, nada', async () => {
-    results.users = [
-      { data: { created_at: '2026-01-01T00:00:00Z', library_visibility: 'friends' }, error: null },
-      { data: null, error: { code: '42501' } },
-    ]
+  it('getOwnerDetails: fecha y visibilidad del dueño (own-private); si falla, nada', async () => {
+    own.rows = [{ created_at: '2026-01-01T00:00:00Z', preferred_locale: 'es', library_visibility: 'friends' }, null]
     const { getOwnerDetails } = await import('@/lib/social/public-collection')
-    expect(await getOwnerDetails(client as never, 'u1')).toEqual({ createdAt: '2026-01-01T00:00:00Z', libraryVisibility: 'friends' })
-    expect(await getOwnerDetails(client as never, 'u1')).toEqual({ createdAt: null, libraryVisibility: null })
+    expect(await getOwnerDetails('u1')).toEqual({ createdAt: '2026-01-01T00:00:00Z', libraryVisibility: 'friends' })
+    expect(await getOwnerDetails('u1')).toEqual({ createdAt: null, libraryVisibility: null })
+    expect(own.ids).toEqual(['u1', 'u1'])
   })
 
   it('si la consulta anidada falla, vuelve a las tres consultas de siempre (con is_public explícito)', async () => {

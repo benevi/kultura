@@ -212,11 +212,10 @@ export async function SalaPublicCollection({
             priorityCount={firstPosters === 'watching' ? PRIORITY_POSTERS : 0}
           />
         </>
-      ) : visibility === 'private' && signedIn ? (
-        <SalaProfileStateLazy name="hidden" title={hiddenTitle} description={tp('libraryHiddenPrivate')} />
       ) : signedIn ? (
-        // Con sesión y sin permiso: solo amigos (o la base no lo confirmó). El
-        // botón para ir a su perfil y añadirle ya está en la cabecera.
+        // Con sesión y sin permiso: no se dice si es «Solo mis amigos» o «Solo
+        // yo» (fase 8.5: la visibilidad ajena no se lee). El botón para ir a
+        // su perfil y añadirle ya está en la cabecera.
         <SalaProfileStateLazy name="hidden" title={hiddenTitle} description={tp('libraryHiddenFriends')} />
       ) : (
         // Sin cuenta: hace falta una y decide su dueño. La llamada a registrarse

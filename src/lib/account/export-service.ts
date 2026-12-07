@@ -9,6 +9,7 @@
 // Devuelven el contenido; la ruta lo manda como descarga.
 // ============================================================
 
+import { readOwnPrivateColumns } from '@/lib/account/own-private'
 import 'server-only'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -30,10 +31,12 @@ const log = createLogger('account/export')
 export async function buildAccountExport(supabase: SupabaseClient, user: User): Promise<ServiceResult<Record<string, unknown>>> {
   const { data: profile, error: profileError } = await supabase
     .from('users')
-    .select('username, bio, avatar_color, avatar_icon, avatar_initials, preferred_locale, created_at')
+    .select('username, bio, avatar_color, avatar_icon, avatar_initials')
     .eq('id', user.id)
     .single()
-  if (profileError || !profile) {
+  // Idioma y fecha de alta: solo los lee su dueño, en el servidor (own-private).
+  const own = profileError || !profile ? null : await readOwnPrivateColumns(user.id)
+  if (profileError || !profile || !own) {
     log.error('Failed to fetch profile for export', { err: profileError, userId: user.id })
     return failure('internal', { message: 'Failed to export data' })
   }
@@ -60,7 +63,7 @@ export async function buildAccountExport(supabase: SupabaseClient, user: User): 
 
     return success({
       exportedAt: new Date().toISOString(),
-      profile: { email: user.email, ...profile },
+      profile: { email: user.email, ...profile, preferred_locale: own.preferred_locale, created_at: own.created_at },
       library,
       // F-24: cómo ve sus notas (½★ o /10). Las notas van en `library[].rating10`.
       libraryPreferences: { ratingScale: readRatingScale(user) },

@@ -1,11 +1,11 @@
 // ============================================================
-// KULTURA — "Popular en tu círculo" respeta "solo yo" (D-04b, F-12)
+// KULTURA — "Popular en tu círculo" respeta "solo yo" (D-04b, F-12) sin leer la visibilidad ajena
 // ============================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({
-  users: { data: null as unknown, error: null as unknown },
+  usersRead: false,
   mediaIn: vi.fn(),
 }))
 
@@ -23,7 +23,8 @@ vi.mock('@/lib/supabase/server', () => ({
         return c
       }
       if (table === 'users') {
-        return { select: () => ({ in: async () => h.users }) }
+        h.usersRead = true
+        return { select: () => ({ in: async () => ({ data: [], error: null }) }) }
       }
       // user_media: la propia (eq) y la de los amigos (in → in)
       const c: Record<string, unknown> = {}
@@ -41,29 +42,17 @@ vi.mock('@/lib/supabase/server', () => ({
 import { getPopularInCircle } from '@/lib/social/circle'
 
 describe('getPopularInCircle — visibilidad', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('un amigo con la biblioteca en "solo yo" no se consulta', async () => {
-    h.users = {
-      data: [
-        { id: 'ana', library_visibility: 'private' },
-        { id: 'bea', library_visibility: 'friends' },
-      ],
-      error: null,
-    }
-    await getPopularInCircle('me')
-    expect(h.mediaIn).toHaveBeenCalledWith(['bea'])
+  beforeEach(() => {
+    vi.clearAllMocks()
+    h.usersRead = false
   })
 
-  it('si todos son "solo yo" ni siquiera se pide la biblioteca', async () => {
-    h.users = { data: [{ id: 'ana', library_visibility: 'private' }, { id: 'bea', library_visibility: 'private' }], error: null }
-    expect(await getPopularInCircle('me')).toEqual([])
-    expect(h.mediaIn).not.toHaveBeenCalled()
-  })
-
-  it('sin la columna (migración sin aplicar) cuentan todos, como antes', async () => {
-    h.users = { data: null, error: { code: '42703' } }
+  // Fase 8.5: la visibilidad de los amigos no se lee (solo la ve su dueño);
+  // un amigo en «Solo yo» no aporta nada porque la RLS (`can_read_library`)
+  // le devuelve 0 filas.
+  it('pide la biblioteca de todos los amigos y no lee su visibilidad', async () => {
     await getPopularInCircle('me')
     expect(h.mediaIn).toHaveBeenCalledWith(['ana', 'bea'])
+    expect(h.usersRead).toBe(false)
   })
 })
