@@ -27,7 +27,9 @@ describe.skipIf(!configured)("En0c: la demo y las bibliotecas «Cualquiera con c
 
   beforeAll(async () => {
     owner = await createUser("en0c-owner");
-    friendOwner = await createUser("en0c-fowner");
+    // Amigo de ejemplo de la demo: también es demo (como en scripts/seed-demo.ts;
+    // una amistad entre demo y una cuenta normal no se puede crear, 000011).
+    friendOwner = await createUser("en0c-fowner", { demo: true });
     normal = await createUser("en0c-normal");
     demo = await createUser("en0c-demo", { demo: true });
     const admin = adminClient();

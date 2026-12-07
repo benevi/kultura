@@ -2058,7 +2058,7 @@
       "title": "Política de privacidad",
       "metaDescription": "Qué datos trata KULTURA, para qué, con qué proveedores, cuánto tiempo y cómo ejercer tus derechos, explicado sin rodeos.",
       "updated": "Última actualización: 7 de diciembre de 2026",
-      "version": "Versión 2026-12-07.2",
+      "version": "Versión 2026-12-07.3",
       "summary": {
         "s1": "KULTURA la hago yo, Víctor Franco, como proyecto personal gratuito y sin anuncios. Para cualquier cosa sobre tus datos, escríbeme a <mail>{email}</mail>.",
         "s2": "Solo trato lo necesario para que la app funcione (tu correo, tu nombre de usuario y lo que guardas y compartes) y lo que tú activas, como el resumen semanal por correo. No vendo datos ni hago publicidad.",
@@ -2114,7 +2114,7 @@
             "lists": "<b>Listas</b>: privadas salvo que elijas hacerlas públicas. Las compartidas las ven también sus miembros.",
             "messages": "<b>Mensajes privados</b>: solo las personas de esa conversación. Solo puedes escribir a tus amigos, y quien hayas bloqueado no puede escribirte.",
             "groups": "<b>Grupos</b>: las publicaciones solo las ven sus miembros. El nombre, la descripción y la lista de miembros de un grupo público los ve cualquiera con cuenta.",
-            "demo": "<b>Cuenta de demostración</b>: la abre cualquiera desde la portada, sin registrarse, y ve tu perfil y los grupos públicos con sus miembros, pero no tu biblioteca, aunque la tengas en «Cualquiera con cuenta». No puede escribir ni publicar. Si le mandas una solicitud de amistad, tu nombre de usuario lo verá quien la abra."
+            "demo": "<b>Cuenta de demostración</b>: la abre cualquiera desde la portada, sin registrarse, y ve tu perfil y los grupos públicos con sus miembros, pero no tu biblioteca, aunque la tengas en «Cualquiera con cuenta». No puede escribir ni publicar. Nadie puede hacerse amigo suyo: no se le pueden mandar solicitudes de amistad y su enlace de invitación no crea amistades."
           },
           "p1": "Tu nombre de usuario no se saca de tu correo y tu correo no se muestra a nadie."
         },

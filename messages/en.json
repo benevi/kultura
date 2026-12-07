@@ -2058,7 +2058,7 @@
       "title": "Privacy Policy",
       "metaDescription": "What data KULTURA processes, why, with which providers, for how long and how to exercise your rights, in plain words.",
       "updated": "Last updated: 7 December 2026",
-      "version": "Version 2026-12-07.2",
+      "version": "Version 2026-12-07.3",
       "summary": {
         "s1": "KULTURA is made by me, Víctor Franco, as a free personal project with no ads. For anything about your data, write to <mail>{email}</mail>.",
         "s2": "I only process what the app needs to work (your email, your username and what you save and share) and what you turn on, like the weekly email. I don't sell data or run ads.",
@@ -2114,7 +2114,7 @@
             "lists": "<b>Lists</b>: private unless you choose to make them public. Shared lists are also visible to their members.",
             "messages": "<b>Private messages</b>: only the people in that conversation. You can only message your friends, and anyone you've blocked can't message you.",
             "groups": "<b>Groups</b>: posts are only visible to members. The name, description and member list of a public group are visible to anyone with an account.",
-            "demo": "<b>Demo account</b>: anyone can open it from the home page without signing up, and it sees your profile and public groups with their members, but not your library, even if it's set to “Anyone with an account”. It can't write or post. If you send it a friend request, whoever opens it will see your username."
+            "demo": "<b>Demo account</b>: anyone can open it from the home page without signing up, and it sees your profile and public groups with their members, but not your library, even if it's set to “Anyone with an account”. It can't write or post. Nobody can become its friend: it can't receive friend requests and its invite link doesn't create friendships."
           },
           "p1": "Your username is not taken from your email, and your email is never shown to anyone."
         },
