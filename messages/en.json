@@ -1355,7 +1355,7 @@
     "errorUsernameReserved": "That name is reserved. Try another one.",
     "privacy": "Privacy",
     "libraryVisibility": "Who can see your library",
-    "libraryVisibilityHint": "Your titles, ratings and stats. With “Anyone with an account”, also whoever opens the demo without signing up.",
+    "libraryVisibilityHint": "Your titles, ratings and stats. Nobody without their own account can see it, not even the demo, except ratings you share with their link.",
     "visibility": {
       "public": "Anyone with an account",
       "publicHint": "Anyone registered on KULTURA.",
@@ -2058,11 +2058,11 @@
       "title": "Privacy Policy",
       "metaDescription": "What data KULTURA processes, why, with which providers, for how long and how to exercise your rights, in plain words.",
       "updated": "Last updated: 7 December 2026",
-      "version": "Version 2026-12-07",
+      "version": "Version 2026-12-07.2",
       "summary": {
         "s1": "KULTURA is made by me, Víctor Franco, as a free personal project with no ads. For anything about your data, write to <mail>{email}</mail>.",
         "s2": "I only process what the app needs to work (your email, your username and what you save and share) and what you turn on, like the weekly email. I don't sell data or run ads.",
-        "s3": "By default only your friends can see your library, and you can change that in <settings>Settings</settings>. If you choose “Anyone with an account”, whoever opens the demo account can also see it, without signing up.",
+        "s3": "By default only your friends can see your library, and you can change that in <settings>Settings</settings>. Nobody without their own account can see it, except ratings you share yourself with their link.",
         "s4": "Anthropic's AI only receives a short list of titles and ratings when you press “Recommend me”, never your name or email.",
         "s5": "You can download your data and delete your account from Settings. If you're not happy with my answer, you can complain to the Spanish data protection authority (<aepd>AEPD</aepd>)."
       },
@@ -2109,12 +2109,12 @@
         "visibility": {
           "title": "Who sees what you share",
           "list": {
-            "library": "<b>Your library</b> (titles, ratings and stats): by default, only your friends. In <settings>Settings</settings> you choose between “Anyone with an account”, “Only my friends” and “Only me”. Nobody without their own account can see it, except whoever opens the demo account if it's set to “Anyone with an account”. The exception is a title's rating that you share yourself with its link: whoever has that link can see your rating of that title, including any you give it later, even without an account. The link doesn't expire; it stops working if you set your library to “Only me” or remove the title.",
+            "library": "<b>Your library</b> (titles, ratings and stats): by default, only your friends. In <settings>Settings</settings> you choose between “Anyone with an account”, “Only my friends” and “Only me”. Nobody without their own account can see it, not even whoever opens the demo account. The exception is a title's rating that you share yourself with its link: whoever has that link can see your rating of that title, including any you give it later, even without an account. The link doesn't expire; it stops working if you set your library to “Only me” or remove the title.",
             "profile": "<b>Your public profile</b> ({site}/u/your-username): username, avatar, bio and the lists you make public. Anyone can see it, even without an account. People with an account can also see when you signed up, your language and the visibility you chose for your library.",
             "lists": "<b>Lists</b>: private unless you choose to make them public. Shared lists are also visible to their members.",
             "messages": "<b>Private messages</b>: only the people in that conversation. You can only message your friends, and anyone you've blocked can't message you.",
             "groups": "<b>Groups</b>: posts are only visible to members. The name, description and member list of a public group are visible to anyone with an account.",
-            "demo": "<b>Demo account</b>: anyone can open it from the home page without signing up, and it sees the same as anyone with an account: your profile, your library if it's set to “Anyone with an account”, and public groups with their members. It can't write or post. If you send it a friend request, whoever opens it will see your username."
+            "demo": "<b>Demo account</b>: anyone can open it from the home page without signing up, and it sees your profile and public groups with their members, but not your library, even if it's set to “Anyone with an account”. It can't write or post. If you send it a friend request, whoever opens it will see your username."
           },
           "p1": "Your username is not taken from your email, and your email is never shown to anyone."
         },
