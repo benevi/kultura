@@ -17,6 +17,7 @@ import {
   type AuthErrorLike,
   type CallbackErrorCode,
 } from "@/lib/utils/auth-errors";
+import { isSameOriginRequest } from "@/lib/utils/same-origin";
 
 /** Tipos de enlace del correo que se canjean aquí (el resto no los enviamos). */
 const OTP_TYPES: readonly EmailOtpType[] = ["signup", "email", "recovery", "email_change"];
@@ -124,22 +125,6 @@ async function recordNewAccount(
   }
 }
 
-/**
- * ¿Lo pide la propia web? `Sec-Fetch-Site` (todos los navegadores actuales);
- * si no viene, el `Referer` tiene que ser de este mismo origen.
- */
-function isSameOriginRequest(request: NextRequest, origin: string): boolean {
-  const site = request.headers.get("sec-fetch-site");
-  if (site) return site === "same-origin";
-  const referer = request.headers.get("referer");
-  if (!referer) return false;
-  try {
-    return new URL(referer).origin === origin;
-  } catch {
-    return false;
-  }
-}
-
 /** Locale de la vuelta: el del `next`, si no el de la cookie de next-intl. */
 function pickLocale(request: NextRequest, rawNext: string | null): string {
   const fromNext = localeFromPath(rawNext);
@@ -180,7 +165,7 @@ export async function GET(request: NextRequest) {
   // `flow=signup` solo desde la propia web: una imagen o un enlace de otro
   // sitio no puede "aceptar" una invitación en nombre de una cuenta recién
   // creada (CSRF).
-  const signupFlow = searchParams.get("flow") === "signup" && isSameOriginRequest(request, origin);
+  const signupFlow = searchParams.get("flow") === "signup" && isSameOriginRequest(request, origin, { allowReferer: true });
 
   // A15: el login necesita saber qué enlace era para ofrecer la salida buena:
   // pedir otro (recuperar) o reenviar la confirmación (alta).
