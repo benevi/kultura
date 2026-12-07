@@ -47,6 +47,10 @@ vi.mock("@/app/fonts", () => ({ kulturaDisplay: { variable: "font-landing" } }))
 vi.mock("@/components/legal/DataAttribution", () => ({ renderDataAttribution: async () => <p data-testid="attr" /> }));
 vi.mock("@/components/landing/LandingMotion", () => ({ LandingMotion: () => <canvas data-testid="motion" /> }));
 
+// A25 (En0i): `preconnect` al origen de la imagen LCP.
+const { hints } = vi.hoisted(() => ({ hints: { preconnect: vi.fn() } }));
+vi.mock("react-dom", async (orig) => ({ ...(await orig<typeof import("react-dom")>()), preconnect: hints.preconnect }));
+
 // REN-9: la portada no usa el `Link` de next-intl (enlaces `<a>` con el
 // idioma); si alguien lo vuelve a importar, este doble hace fallar el test.
 vi.mock("@/i18n/navigation", () => {
@@ -54,6 +58,7 @@ vi.mock("@/i18n/navigation", () => {
 });
 
 import HomePage, { generateMetadata } from "@/app/[locale]/page";
+import { originOf } from "@/components/landing/Landing";
 
 async function renderPage(locale: "es" | "en" = "es") {
   intl.locale = locale;
@@ -199,11 +204,49 @@ describe("Landing · metadatos (D-11, SEO-6)", () => {
     });
   });
 
+  // A40 (En0i): `/` elige el idioma, así que es la alternativa por defecto.
+  it("hreflang es/en y x-default a la raíz", async () => {
+    const meta = await generateMetadata({ params: Promise.resolve({ locale: "es" }) });
+    const languages = meta.alternates?.languages as Record<string, string>;
+    expect(languages.es).toMatch(/\/es$/);
+    expect(languages.en).toMatch(/\/en$/);
+    expect(languages["x-default"]).toMatch(/^https?:\/\/[^/]+\/$/);
+  });
+
   it("en inglés, en inglés", async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
     expect(meta.title).toEqual({
       absolute: "KULTURA — Your watchlist for movies, TV, anime, manga, games, books and comics",
     });
     expect(meta.openGraph).toMatchObject({ locale: "en_US" });
+  });
+});
+
+describe("Landing · rendimiento (A25, En0i)", () => {
+  it("originOf: origen de una URL absoluta; nada para las relativas", () => {
+    expect(originOf("https://abc.supabase.co/storage/v1/object/public/landing/a.jpg")).toBe("https://abc.supabase.co");
+    expect(originOf("/landing/fallback/hero-0.jpg")).toBeNull();
+    expect(originOf("https://")).toBeNull();
+  });
+
+  it("preconnect al Storage solo si la imagen LCP viene de otro origen", async () => {
+    hints.preconnect.mockClear();
+    await renderPage();
+    expect(hints.preconnect).not.toHaveBeenCalled();
+    weekly.media = FALLBACK_MEDIA.map((m) => ({
+      ...m,
+      image: `https://abc.supabase.co/storage/v1/object/public/landing/${m.image.split("/").pop()}`,
+    }));
+    await renderPage();
+    expect(hints.preconnect).toHaveBeenCalledWith("https://abc.supabase.co", { crossOrigin: "anonymous" });
+    // Los <img> piden con CORS, como las texturas de WebGL: una sola descarga.
+    expect(screen.getAllByRole("presentation", { hidden: true }).every((i) => i.getAttribute("crossorigin") === "anonymous")).toBe(true);
+  });
+
+  it("las imágenes de las ventanas no llevan `sizes` sin `srcset`", async () => {
+    const { container } = await renderPage();
+    for (const img of container.querySelectorAll("img")) {
+      if (!img.hasAttribute("srcset")) expect(img.hasAttribute("sizes")).toBe(false);
+    }
   });
 });

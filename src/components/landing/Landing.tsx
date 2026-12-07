@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- `<img>` nativo a propósito: la
    landing no carga el JS de next/image, y cada imagen la sustituye WebGL. */
 import type { HTMLAttributes, ReactNode } from "react";
+import { preconnect } from "react-dom";
 import type { LandingMedia } from "@/lib/landing/media";
 import type { LandingScenes } from "@/lib/landing/scenes";
 import type { FaqItem } from "@/lib/landing/faq";
@@ -46,18 +47,26 @@ export interface LandingCopy {
 
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
 
+/** Origen de una URL absoluta; `null` si es relativa (las de respaldo, en `public/`). */
+export function originOf(url: string): string | null {
+  if (!/^https?:\/\//.test(url)) return null;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
 /** Ventana con chaflán: la imagen plana ya en el HTML; WebGL la sustituye. */
 function Win({
   m,
   className = "",
-  sizes,
   alt,
   children,
   ...rest
 }: {
   m: LandingMedia;
   className?: string;
-  sizes?: string;
   alt?: LandingMedia;
   children?: ReactNode;
 } & Pick<HTMLAttributes<HTMLDivElement>, "role" | "tabIndex" | "aria-pressed" | "aria-label" | "aria-describedby"> & {
@@ -81,10 +90,10 @@ function Win({
       <img
         className="kl-ph"
         src={m.image}
+        crossOrigin="anonymous"
         alt=""
         width={m.width}
         height={m.height}
-        sizes={sizes}
         loading="lazy"
         decoding="async"
         style={{ objectPosition: `${pct(m.focus[0])} ${pct(m.focus[1])}` }}
@@ -93,6 +102,7 @@ function Win({
         <img
           className="kl-ph kl-alt"
           src={alt.image}
+          crossOrigin="anonymous"
           alt=""
           width={alt.width}
           height={alt.height}
@@ -123,6 +133,12 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
     meta: ["", copy.typeLabel[m.type] ?? m.format, m.year].filter((x) => x !== null && x !== undefined).join(" · ").trim(),
   }));
   const first = heroScenes[0];
+  // A25 (En0i): la imagen LCP sale del Storage de Supabase (otro origen):
+  // abrir la conexión mientras llega el HTML. Solo en la portada, que es la
+  // única página que pide imágenes ahí. Con CORS, como las texturas de WebGL
+  // (engine.ts) y los <img> de abajo: una sola conexión y una sola descarga.
+  const lcpOrigin = originOf(first.image);
+  if (lcpOrigin) preconnect(lcpOrigin, { crossOrigin: "anonymous" });
   const [fLibrary, fAi, fFriends, fLists] = scenes.feature;
   // Lo que «está viendo» Lucía al mantener pulsado: una de los pasos (no se repite en la tarjeta).
   const friendAlt = scenes.step[1];
@@ -161,6 +177,8 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
           <img
             className="kl-ph"
             src={first.image}
+            // Con CORS, como la textura de WebGL: el navegador la descarga una vez.
+            crossOrigin="anonymous"
             alt=""
             width={first.w}
             height={first.h}
