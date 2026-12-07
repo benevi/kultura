@@ -31,6 +31,9 @@ export function createFakeAuth() {
   let session: ReturnType<typeof makeSession> | null = null;
   const listeners = new Set<Listener>();
   let confirmEmail = false;
+  // Q10: «Secure password change» con una sesión de más de 24 h.
+  let reauthRequired = false;
+  const REAUTH_CODE = "123456";
 
   const emit = (event: string) => listeners.forEach((l) => l(event, session));
 
@@ -69,9 +72,21 @@ export function createFakeAuth() {
     signInWithOAuth: vi.fn(async (_args: unknown) => ({ data: {}, error: null })),
     resetPasswordForEmail: vi.fn(async (_email: string, _opts?: unknown) => ({ data: {}, error: null })),
     resend: vi.fn(async (_args: unknown) => ({ data: {}, error: null })),
-    updateUser: vi.fn(async (attrs: { password?: string; email?: string }, _opts?: unknown) => {
+    reauthenticate: vi.fn(async () => {
+      if (!session) return { data: {}, error: { message: "Auth session missing!", code: "session_not_found" } };
+      return { data: {}, error: null };
+    }),
+    updateUser: vi.fn(async (attrs: { password?: string; email?: string; nonce?: string }, _opts?: unknown) => {
       if (!session) return { data: {}, error: { message: "Auth session missing!", code: "session_not_found" } };
       const a = Array.from(accounts.values()).find((x) => x.id === session!.user.id)!;
+      if (attrs.password && reauthRequired) {
+        if (!attrs.nonce) {
+          return { data: {}, error: { message: "Password update requires reauthentication", code: "reauthentication_needed" } };
+        }
+        if (attrs.nonce !== REAUTH_CODE) {
+          return { data: {}, error: { message: "Requires a valid nonce", code: "reauthentication_not_valid" } };
+        }
+      }
       if (attrs.password) {
         if (attrs.password === a.password) {
           return { data: {}, error: { message: "New password should be different from the old password.", code: "same_password" } };
@@ -108,6 +123,10 @@ export function createFakeAuth() {
     },
     requireEmailConfirmation(on: boolean) {
       confirmEmail = on;
+    },
+    /** Q10: `updateUser({ password })` pide el código (`nonce`) de `reauthenticate()`. */
+    requireReauthentication(on: boolean) {
+      reauthRequired = on;
     },
   };
 }

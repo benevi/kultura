@@ -24,6 +24,8 @@ export type AuthErrorKey =
   | "weakPassword"
   | "signupDisabled"
   | "sessionExpired"
+  | "reauthNeeded"
+  | "reauthCodeInvalid"
   | "somethingWentWrong";
 
 /** Lo mínimo que se lee de un `AuthError`. */
@@ -49,6 +51,11 @@ const CODE_TO_KEY: Record<string, AuthErrorKey> = {
   session_not_found: "sessionExpired",
   session_expired: "sessionExpired",
   refresh_token_not_found: "sessionExpired",
+  // Q10: con «Secure password change», cambiar la contraseña con una sesión de
+  // más de 24 h pide el código que manda `reauthenticate()`.
+  reauthentication_needed: "reauthNeeded",
+  reauth_nonce_missing: "reauthNeeded",
+  reauthentication_not_valid: "reauthCodeInvalid",
 };
 
 /**
@@ -91,6 +98,18 @@ export function getAuthErrorKey(message: string): AuthErrorKey {
 
   if (lower.includes("should be different from the old password")) {
     return "samePassword";
+  }
+
+  if (lower.includes("requires reauthentication") || lower.includes("reauthentication required")) {
+    return "reauthNeeded";
+  }
+
+  if (
+    lower.includes("valid nonce") ||
+    lower.includes("nonce has expired") ||
+    lower.includes("reauthentication failed")
+  ) {
+    return "reauthCodeInvalid";
   }
 
   if (lower.includes("password is known to be weak") || lower.includes("weak password")) {

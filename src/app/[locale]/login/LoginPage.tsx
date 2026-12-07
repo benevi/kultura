@@ -330,6 +330,16 @@ export function LoginPage({ locale }: LoginPageProps) {
                 >
                   {tAuth("resendConfirmation")}
                 </button>
+              ) : form.errorKey === "userAlreadyExists" && mode === "register" ? (
+                // Q9: las dos salidas, sin decir cuál es la buena.
+                <span className="mt-1 flex flex-wrap gap-x-5">
+                  <Link href={modeHref("login")} className="inline-block py-2 font-bold underline underline-offset-4">
+                    {tAuth("signIn")}
+                  </Link>
+                  <Link href={modeHref("reset")} className="inline-block py-2 font-bold underline underline-offset-4">
+                    {tAuth("recoverPassword")}
+                  </Link>
+                </span>
               ) : undefined
             }
           >
