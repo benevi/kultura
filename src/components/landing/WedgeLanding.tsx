@@ -4,7 +4,7 @@
 // KULTURA — Mini-landing de una cuña (F1, prueba de humo, D2)
 //
 // `/[locale]/series` y `/[locale]/anime`: una promesa, una portada real y un
-// CTA de alta. Usa el lenguaje de la landing v2 (`landing.css`: ventana con
+// CTA de alta (fondo y tinta por contraste: `sceneColors`). Usa el lenguaje de la landing v2 (`landing.css`: ventana con
 // chaflán, botón del color de la escena, pie con los legales), sin el motor
 // WebGL ni la composición de la portada. HTML del servidor, cacheable en el
 // CDN, más la isla mínima del CTA (`WedgeCta`).
@@ -14,6 +14,7 @@ import type { LandingMedia } from "@/lib/landing/media";
 import type { Wedge } from "@/lib/analytics/attribution";
 import { WedgeCta } from "./WedgeCta";
 import { LandingFooter, type LandingFooterCopy } from "./LandingFooter";
+import { sceneColors } from "@/lib/landing/scene-color";
 import "./landing.css";
 
 export interface WedgeCopy {
@@ -29,20 +30,6 @@ export interface WedgeCopy {
 
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
 
-/**
- * Texto sobre el color de la escena, calculado en el servidor (la portada lo
- * hace en `engine.ts`, que aquí no se carga): la tinta, clara u oscura, con más
- * contraste WCAG sobre el acento de la semana.
- */
-export function sceneInk(accent: string): string {
-  if (!/^#[0-9a-f]{6}$/i.test(accent)) return "#0a0a0a";
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const n = parseInt(accent.slice(1), 16);
-  const l = 0.2126 * lin(((n >> 16) & 255) / 255) + 0.7152 * lin(((n >> 8) & 255) / 255) + 0.0722 * lin((n & 255) / 255);
-  // Luminancias relativas de #0a0a0a (0,0030) y #f2f2f0 (0,8879).
-  return (l + 0.05) / (0.003 + 0.05) >= (0.8879 + 0.05) / (l + 0.05) ? "#0a0a0a" : "#f2f2f0";
-}
-
 export function WedgeLanding({
   wedge,
   poster,
@@ -55,8 +42,12 @@ export function WedgeLanding({
   base: string;
 }) {
   const href = (p: string) => `${base}${p}`;
+  const btn = sceneColors(poster.accent);
   return (
-    <div className="kl kl-wedge" style={{ ["--scene" as string]: poster.accent, ["--scene-ink" as string]: sceneInk(poster.accent) }}>
+    <div
+      className="kl kl-wedge"
+      style={{ ["--scene" as string]: poster.accent, ["--scene-btn" as string]: btn.bg, ["--scene-ink" as string]: btn.ink }}
+    >
       <header className="kl-top">
         <a className="kl-brand kl-display" href={href("")}>
           KULTURA

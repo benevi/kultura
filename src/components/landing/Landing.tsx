@@ -5,6 +5,7 @@ import type { LandingMedia } from "@/lib/landing/media";
 import type { LandingScenes } from "@/lib/landing/scenes";
 import type { FaqItem } from "@/lib/landing/faq";
 import type { HeroScene } from "./engine";
+import { sceneColors } from "@/lib/landing/scene-color";
 import { LandingMotion } from "./LandingMotion";
 import { LandingFooter, type LandingFooterCopy } from "./LandingFooter";
 import "./landing.css";
@@ -59,7 +60,9 @@ function Win({
   sizes?: string;
   alt?: LandingMedia;
   children?: ReactNode;
-} & Pick<HTMLAttributes<HTMLDivElement>, "role" | "tabIndex" | "aria-pressed" | "aria-label"> & { "data-how"?: string }) {
+} & Pick<HTMLAttributes<HTMLDivElement>, "role" | "tabIndex" | "aria-pressed" | "aria-label" | "aria-describedby"> & {
+  "data-how"?: string;
+}) {
   const altData = alt
     ? { "data-altimg": alt.image, "data-altdepth": alt.depth, "data-altw": alt.width, "data-alth": alt.height }
     : {};
@@ -124,9 +127,18 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
   // Lo que «está viendo» Lucía al mantener pulsado: una de los pasos (no se repite en la tarjeta).
   const friendAlt = scenes.step[1];
   const href = (p: string) => `${base}${p}`;
+  // A5: fondo y tinta de «Crear cuenta» por contraste (≥ 4,5:1), ya en el HTML.
+  const btn = sceneColors(first.accent);
 
   return (
-    <div className="kl" style={{ ["--scene" as string]: first.accent }}>
+    <div
+      className="kl"
+      style={{
+        ["--scene" as string]: first.accent,
+        ["--scene-btn" as string]: btn.bg,
+        ["--scene-ink" as string]: btn.ink,
+      }}
+    >
       <div className="kl-intro" aria-hidden="true">
         <span className="kl-display">KULTURA</span>
       </div>
@@ -156,13 +168,16 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
             style={{ objectPosition: `${pct(first.fx)} ${pct(first.fy)}` }}
           />
           <canvas className="kl-bg" aria-hidden="true" />
+          {/* A39: la promesa va dentro del `h1` para quien usa lector; a la
+              vista ya está en el párrafo de abajo (que el lector se salta). */}
           <h1 className="kl-word kl-display" id="kl-h1">
             <span>KULTURA</span>
+            <span className="kl-sr">: {copy.hero.lead}</span>
           </h1>
           <canvas className="kl-fg" aria-hidden="true" />
           <div className="kl-hero-foot">
             <div>
-              <p className="kl-lead kl-sub">{copy.hero.lead}</p>
+              <p className="kl-lead kl-sub" aria-hidden="true">{copy.hero.lead}</p>
               <div className="kl-actions">
                 <a className="kl-btn is-scene" href={href("/login?mode=register")}>
                   {copy.hero.cta}
@@ -179,7 +194,9 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
               </div>
             </div>
             <div className="kl-hero-side">
-              <p className="kl-cap" aria-live="polite">
+              {/* A19: callado mientras las escenas pasan solas; el motor lo
+                  pasa a «polite» cuando alguien elige una. */}
+              <p className="kl-cap" aria-live="off">
                 {first.caption} <span className="f">{first.meta}</span>
               </p>
               {heroScenes.length > 1 && (
@@ -209,7 +226,8 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
         <section className="kl-inside" id="dentro" aria-labelledby="kl-in">
           <div className="kl-pin">
             <h2 className="kl-display" id="kl-in">{copy.features.title}</h2>
-            <ul className="kl-rail">
+            {/* A31: en móvil el carril se desliza; con el foco, también con las flechas. */}
+            <ul className="kl-rail" tabIndex={0} aria-labelledby="kl-in">
               <li className="kl-card">
                 <Win m={fLibrary} />
                 <h3 className="kl-display">{copy.features.items[0].title}</h3>
@@ -221,21 +239,30 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
                 <p>{copy.features.items[1].desc}</p>
               </li>
               <li className="kl-card">
-                <Win
-                  m={fFriends}
-                  alt={friendAlt}
-                  className="kl-holdable"
-                  tabIndex={0}
-                  role="button"
-                  aria-pressed={false}
-                  aria-label={copy.features.holdLabel}
-                >
-                  <span className="kl-who">{copy.features.friendNow.replace("{title}", friendAlt.title)}</span>
-                  <span className="kl-ring" aria-hidden="true">
-                    <svg viewBox="0 0 20 20"><circle className="bgc" cx="10" cy="10" r="8" /><circle className="fc" cx="10" cy="10" r="8" /></svg>
-                    {copy.features.hold}
-                  </span>
-                </Win>
+                {/* A6: el chaflán (`clip-path`) de la ventana recortaría el
+                    anillo de foco; lo dibuja este envoltorio, que no recorta.
+                    A21: nombre neutro; lo que aparece se anuncia (`aria-live`)
+                    y queda como descripción. */}
+                <div className="kl-hold-wrap">
+                  <Win
+                    m={fFriends}
+                    alt={friendAlt}
+                    className="kl-holdable"
+                    tabIndex={0}
+                    role="button"
+                    aria-pressed={false}
+                    aria-label={copy.features.holdLabel}
+                    aria-describedby="kl-who"
+                  >
+                    <span className="kl-who" id="kl-who" aria-live="polite">
+                      {copy.features.friendNow.replace("{title}", friendAlt.title)}
+                    </span>
+                    <span className="kl-ring" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><circle className="bgc" cx="10" cy="10" r="8" /><circle className="fc" cx="10" cy="10" r="8" /></svg>
+                      {copy.features.hold}
+                    </span>
+                  </Win>
+                </div>
                 <h3 className="kl-display">{copy.features.items[2].title}</h3>
                 <p>{copy.features.items[2].desc}</p>
               </li>

@@ -47,7 +47,7 @@
  * (y `tests/unit/push/sw-push.test.ts`, las de push).
  * ============================================================ */
 
-const VERSION = "v90";
+const VERSION = "v91";
 const CACHE_PREFIX = "kultura-";
 const STATIC_CACHE = CACHE_PREFIX + "static-" + VERSION;
 const OFFLINE_CACHE = CACHE_PREFIX + "offline-" + VERSION;

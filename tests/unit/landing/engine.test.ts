@@ -23,11 +23,11 @@ function mount() {
     <div class="kl"><canvas class="kl-gl"></canvas>
       <section class="kl-stage"><img class="kl-ph" src="/landing/fallback/hero-0.jpg">
         <canvas class="kl-bg"></canvas><h1 class="kl-word">KULTURA</h1><canvas class="kl-fg"></canvas>
-        <p class="kl-cap"></p>
+        <p class="kl-cap" aria-live="off"></p>
         <div class="kl-segs"><button data-i="0"><i></i></button><button data-i="1"><i></i></button>
           <button class="kl-pause" data-pause="Pausar" data-play="Reanudar"><span data-icon="pause"></span><span data-icon="play" hidden></span></button></div>
       </section>
-      <div class="kl-win kl-holdable" data-img="/a.jpg" data-depth="/a_d.jpg" data-w="2" data-h="3" data-altimg="/b.jpg" data-altdepth="/b_d.jpg" data-altw="2" data-alth="3"></div>
+      <div class="kl-win kl-holdable" data-img="/a.jpg" data-depth="/a_d.jpg" data-w="2" data-h="3" data-altimg="/b.jpg" data-altdepth="/b_d.jpg" data-altw="2" data-alth="3"><span class="kl-who" id="kl-who" aria-live="polite">Lucía está con Dune</span></div>
     </div>`;
   return document.querySelector<HTMLElement>(".kl")!;
 }
@@ -42,11 +42,24 @@ describe("motor de la landing sin WebGL", () => {
     stop();
   });
 
+  it("el botón toma fondo y tinta por contraste (A5)", () => {
+    const root = mount();
+    const stop = startLanding(root, [scene(0)]);
+    // #0b93a9 con tinta clara daba 3,25:1: el motor ajusta el fondo.
+    expect(root.style.getPropertyValue("--scene")).toBe("#0b93a9");
+    expect(root.style.getPropertyValue("--scene-btn")).not.toBe("");
+    expect(root.style.getPropertyValue("--scene-ink")).not.toBe("");
+    stop();
+  });
+
   it("los segmentos cambian de escena y la imagen plana la sigue", () => {
     const root = mount();
     const stop = startLanding(root, [scene(0), scene(1)]);
+    expect(root.querySelector(".kl-cap")!.getAttribute("aria-live")).toBe("off");
     root.querySelector<HTMLButtonElement>('[data-i="1"]')!.click();
     expect(root.querySelector(".kl-cap")!.textContent).toContain("Escena 1");
+    // A19: elegida a mano, el pie sí se anuncia.
+    expect(root.querySelector(".kl-cap")!.getAttribute("aria-live")).toBe("polite");
     expect(root.querySelector<HTMLImageElement>(".kl-stage img")!.getAttribute("src")).toBe("/landing/fallback/hero-1.jpg");
     expect(root.querySelector('[data-i="1"]')!.getAttribute("aria-current")).toBe("true");
     stop();
@@ -67,9 +80,13 @@ describe("motor de la landing sin WebGL", () => {
     const root = mount();
     const stop = startLanding(root, [scene(0)]);
     const card = root.querySelector<HTMLElement>(".kl-holdable")!;
+    const who = card.querySelector(".kl-who")!;
+    // A21: oculta, sin texto (ni descripción); al mostrarse, la región lo anuncia.
+    expect(who.textContent).toBe("");
     card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(card.classList.contains("is-on")).toBe(true);
     expect(card.getAttribute("aria-pressed")).toBe("true");
+    expect(who.textContent).toBe("Lucía está con Dune");
     stop();
   });
 });

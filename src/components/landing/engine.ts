@@ -13,6 +13,8 @@
 // Devuelve una función que lo desmonta todo.
 // ============================================================
 
+import { sceneColors } from "@/lib/landing/scene-color";
+
 export interface HeroScene {
   image: string;
   depth: string;
@@ -349,10 +351,6 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   const cap = hero.querySelector<HTMLElement>(".kl-cap");
   const phImg = hero.querySelector<HTMLImageElement>("img.kl-ph");
   let heroIdx = 0, segStart = performance.now(), paused = RM;
-  const lum = (h: string) => {
-    const n = parseInt(h.slice(1), 16);
-    return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  };
   function setScene(i: number) {
     const s = scenes[i];
     if (cap) {
@@ -363,8 +361,11 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
       cap.appendChild(f);
     }
     segs.forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
+    // A5: el botón, con fondo y tinta por contraste (≥ 4,5:1), no por luminosidad.
+    const btn = sceneColors(s.accent);
     root.style.setProperty("--scene", s.accent);
-    root.style.setProperty("--scene-ink", lum(s.accent) > 0.55 ? "#0a0a0a" : "#f2f2f0");
+    root.style.setProperty("--scene-btn", btn.bg);
+    root.style.setProperty("--scene-ink", btn.ink);
     // Sin WebGL, la imagen plana sigue a la escena.
     if (!bg && phImg) { phImg.src = s.image; phImg.style.objectPosition = `${s.fx * 100}% ${s.fy * 100}%`; }
     heroIdx = i;
@@ -384,7 +385,9 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     };
     requestAnimationFrame(tick);
   }
-  segs.forEach((b) => on(b, "click", () => go(Number(b.dataset.i))));
+  // A19: el pie solo se anuncia cuando alguien elige la escena, no cada vez que pasa sola.
+  const live = (v: "polite" | "off") => cap?.setAttribute("aria-live", v);
+  segs.forEach((b) => on(b, "click", () => { live("polite"); go(Number(b.dataset.i)); }));
   if (pauseBtn) {
     const sync = () => {
       pauseBtn.setAttribute("aria-pressed", String(paused));
@@ -505,11 +508,23 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     const ring = fw.querySelector<SVGCircleElement>(".fc");
     const base = fw.dataset.img!, alt = fw.dataset.altimg!;
     let anim: Animation | null = null, shown = false;
+    // A21: el texto («Lucía está con…») se pone al mostrarse, para que la región
+    // `aria-live` lo anuncie; oculta, la tarjeta no tiene descripción.
+    const who = fw.querySelector<HTMLElement>(".kl-who");
+    const whoText = who?.textContent ?? "";
+    let clear = 0;
+    if (who) who.textContent = "";
     const reveal = (v: boolean) => {
       shown = v;
       fw.classList.toggle("is-on", v);
       fw.setAttribute("aria-pressed", String(v));
       swapWin(fwW, v ? alt : base);
+      if (who) {
+        clearTimeout(clear);
+        if (v) who.textContent = whoText;
+        // Se vacía cuando ya se ha desvanecido (0,3 s en `landing.css`).
+        else clear = window.setTimeout(() => { if (!shown) who.textContent = ""; }, 350);
+      }
     };
     on(fw, "pointerdown", ((e: PointerEvent) => {
       if (e.button > 0) return;
@@ -566,11 +581,14 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   }
 
   /* ---------- bucle ---------- */
-  const t0 = performance.now();
+  // Reloj del vaivén (deriva de la portada y de las ventanas en táctil): con
+  // «Pausar» se para donde está, no solo el paso de escenas (A19, WCAG 2.2.2).
+  let last = performance.now(), t = 0;
   let raf = 0;
   function frame() {
     const now = performance.now();
-    const t = (now - t0) / 1000;
+    if (!paused) t += (now - last) / 1000;
+    last = now;
     pointer.x = lerp(pointer.x, pointer.tx, 0.06);
     pointer.y = lerp(pointer.y, pointer.ty, 0.06);
     renderHero(t);
@@ -582,7 +600,7 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
         const i = b.firstElementChild as HTMLElement | null;
         if (i) i.style.transform = `scaleX(${k < heroIdx ? 1 : k === heroIdx ? (paused ? 1 : Math.min(p, 1)) : 0})`;
       });
-      if (!paused && p >= 1 && st.next < 0) go((heroIdx + 1) % scenes.length);
+      if (!paused && p >= 1 && st.next < 0) { live("off"); go((heroIdx + 1) % scenes.length); }
     }
     raf = requestAnimationFrame(frame);
   }
