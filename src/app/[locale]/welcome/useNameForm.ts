@@ -49,7 +49,9 @@ export function useNameForm({ currentUsername, suggestChange, needsTerms, onDone
   function requireTerms({ focus }: { focus: boolean }) {
     setTermsPending(true)
     setTermsError(tAuth('termsRequired'))
-    if (focus) requestAnimationFrame(() => termsRef.current?.focus())
+    // Dos fotogramas: quien llama puede estar cambiando de paso a la vez y la
+    // casilla aún no estar pintada en el primero.
+    if (focus) requestAnimationFrame(() => requestAnimationFrame(() => termsRef.current?.focus()))
   }
 
   async function submitName(e: React.FormEvent) {

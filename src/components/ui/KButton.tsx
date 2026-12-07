@@ -11,6 +11,15 @@ export interface KButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEleme
   size?: KButtonSize;
   asChild?: boolean;
   loading?: boolean;
+  /**
+   * Conserva el foco mientras carga (En0e, A16): con `loading` usa
+   * `aria-disabled` en vez de `disabled` y se niega a pulsarse. Con `disabled`
+   * el navegador saca el foco del botón y cae a `body`: quien usa teclado o
+   * lector pierde el sitio justo cuando llega el error. `disabled` sigue
+   * siendo el nativo (sin JS, un envío desactivado no manda nada). Opcional:
+   * el resto de botones sigue como estaba.
+   */
+  keepFocus?: boolean;
 }
 
 const sizeClasses: Record<KButtonSize, string> = {
@@ -20,15 +29,34 @@ const sizeClasses: Record<KButtonSize, string> = {
 };
 
 export const KButton = React.forwardRef<HTMLButtonElement, KButtonProps>(
-  ({ variant = "primary", size = "md", asChild = false, loading = false, className, children, disabled, ...props }, ref) => {
+  (
+    {
+      variant = "primary",
+      size = "md",
+      asChild = false,
+      loading = false,
+      keepFocus = false,
+      className,
+      children,
+      disabled,
+      onClick,
+      "aria-disabled": ariaDisabled,
+      ...props
+    },
+    ref
+  ) => {
     const Comp = asChild ? Slot : "button";
     const isDisabled = disabled || loading;
+    const busy = keepFocus && !asChild && loading && !disabled;
 
     return (
       <Comp
         ref={ref}
-        disabled={isDisabled}
+        disabled={busy ? undefined : isDisabled}
         aria-busy={loading || undefined}
+        // Desactivado sin `disabled`: el clic (también el de Intro en un
+        // campo, que el navegador manda al botón de enviar) no hace nada.
+        onClick={busy ? (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault() : onClick}
         className={cn(
           /* Base — radio F0: `rounded-pill` (20px) excede la mitad de la altura
              de cualquier tamaño de botón (32/40/44px), por lo que el navegador
@@ -46,6 +74,13 @@ export const KButton = React.forwardRef<HTMLButtonElement, KButtonProps>(
              del fondo de la página. */
           "outline-2 outline-offset-2 outline-focus-ring focus-visible:[outline-style:solid]",
           "disabled:pointer-events-none disabled:opacity-40",
+          /* Solo con `keepFocus`: el resto de botones (y su marcado) no cambia.
+             En colores forzados, `aria-disabled` no toma el gris del sistema solo. */
+          keepFocus && [
+            "aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-busy:cursor-wait",
+            "aria-disabled:hover:brightness-100 aria-disabled:active:scale-100",
+            "forced-colors:aria-disabled:[color:GrayText] forced-colors:aria-disabled:[border-color:GrayText]",
+          ],
           /* Size */
           sizeClasses[size],
           /* Variant — pesos del sistema de diseño: primario 800, secundario 700.
@@ -103,6 +138,10 @@ export const KButton = React.forwardRef<HTMLButtonElement, KButtonProps>(
           className
         )}
         {...props}
+        // Después de `props`, en el mismo sitio que antes (el marcado de los
+        // demás botones no cambia): el de quien llama (p. ej. una cuenta
+        // atrás) no pisa el de «cargando».
+        aria-disabled={busy || ariaDisabled || undefined}
       >
         {asChild ? children : (
           <>

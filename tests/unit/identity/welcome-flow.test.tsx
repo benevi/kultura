@@ -198,6 +198,9 @@ describe('WelcomeFlow', () => {
     const [group] = await screen.findAllByRole('radiogroup')
     const stars = within(group).getAllByRole('radio')
     expect(stars.filter((s) => s.tabIndex === 0)).toHaveLength(1)
+    // A39: sin nota, la primera flecha pone una estrella; la siguiente, dos.
+    fireEvent.keyDown(stars[0], { key: 'ArrowRight' })
+    expect(stars[0]).toHaveAttribute('aria-checked', 'true')
     fireEvent.keyDown(stars[0], { key: 'ArrowRight' })
     expect(stars[1]).toHaveAttribute('aria-checked', 'true')
     expect(stars[1]).toHaveFocus()

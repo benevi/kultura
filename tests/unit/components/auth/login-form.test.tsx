@@ -108,10 +108,11 @@ describe("LoginPage — modo login", () => {
   //
   // El encabezado visible se quitó (decisión del usuario), pero la página sigue
   // teniendo un <h1> para lectores de pantalla.
-  it("conserva un h1 accesible aunque el encabezado no se vea", () => {
+  it("título visible por modo (Q5)", () => {
     render(<LoginPage locale="es" />);
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.textContent).toBe("welcomeBack");
+    expect(heading.textContent).toBe("loginTitle");
+    expect(heading).not.toHaveClass("sr-only");
   });
 
   // El artboard pone el cambio de modo AL PIE ("¿No tienes cuenta?

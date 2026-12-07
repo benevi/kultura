@@ -98,6 +98,12 @@ describe("pantalla de contraseña nueva", () => {
   it("sin sesión → el enlace no sirve y se ofrece pedir otro", async () => {
     render(<ResetPasswordForm locale="es" />);
     expect(await screen.findByText("resetLinkInvalid")).toBeInTheDocument();
+    // A39: en la región de estado (no una alarma) y con el foco en el título.
+    expect(screen.getByText("resetLinkInvalid")).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("alert")).toBeNull();
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent("resetLinkInvalidTitle");
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByRole("link", { name: "requestNewLink" })).toHaveAttribute(
       "href",
       "/login?mode=reset"

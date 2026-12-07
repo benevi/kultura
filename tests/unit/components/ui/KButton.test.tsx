@@ -2,6 +2,31 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { KButton } from '@/components/ui/KButton'
 
+describe('KButton keepFocus (A16)', () => {
+  it('cargando: aria-disabled en vez de disabled, conserva el foco y no se pulsa', () => {
+    const onClick = vi.fn()
+    const { rerender } = render(<KButton keepFocus onClick={onClick}>Entrar</KButton>)
+    const button = screen.getByRole('button', { name: 'Entrar' })
+    button.focus()
+    rerender(<KButton keepFocus loading onClick={onClick}>Entrar</KButton>)
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveFocus()
+    fireEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('el aria-disabled de quien llama no pisa el de «cargando»', () => {
+    render(<KButton keepFocus loading aria-disabled={undefined}>Reenviar</KButton>)
+    expect(screen.getByRole('button', { name: 'Reenviar' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('`disabled` sigue siendo el nativo (sin JS no envía)', () => {
+    render(<KButton keepFocus disabled>Entrar</KButton>)
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled()
+  })
+})
+
 describe('KButton', () => {
   it('renders children', () => {
     render(<KButton>Click me</KButton>)
