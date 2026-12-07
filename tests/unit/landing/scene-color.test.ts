@@ -27,11 +27,11 @@ describe("sceneColors", () => {
     expect(contrast(bg, ink)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("con #4c7a6b ninguna tinta llega: oscurece el fondo y usa la clara", () => {
+  it("con #4c7a6b ninguna tinta llega: basta aclarar poco, así que tinta oscura", () => {
     expect(contrast("#4c7a6b", INK_LIGHT)).toBeLessThan(4.5);
     expect(contrast("#4c7a6b", INK_DARK)).toBeLessThan(4.5);
     const { bg, ink } = sceneColors("#4c7a6b");
-    expect(ink).toBe(INK_LIGHT);
+    expect(ink).toBe(INK_DARK);
     expect(contrast(bg, ink)).toBeGreaterThanOrEqual(4.5);
     expect(bg).not.toBe("#4c7a6b");
   });
@@ -41,9 +41,11 @@ describe("sceneColors", () => {
     expect(sceneColors("#1a1a6e")).toEqual({ bg: "#1a1a6e", ink: INK_LIGHT });
   });
 
-  it("cualquier color: siempre ≥ 4,5:1", () => {
-    for (let n = 0; n < 0xffffff; n += 0x0f0f0f) {
-      const hex = `#${n.toString(16).padStart(6, "0")}`;
+  it("cualquier color: siempre ≥ 4,5:1 (rejilla de los tres canales)", () => {
+    const steps = [0, 0x22, 0x44, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xcc, 0xee, 0xff];
+    const h = (v: number) => v.toString(16).padStart(2, "0");
+    for (const r of steps) for (const g of steps) for (const b of steps) {
+      const hex = `#${h(r)}${h(g)}${h(b)}`;
       const { bg, ink } = sceneColors(hex);
       expect(contrast(bg, ink), hex).toBeGreaterThanOrEqual(4.5);
     }

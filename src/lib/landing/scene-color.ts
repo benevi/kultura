@@ -14,6 +14,12 @@ export const INK_LIGHT = "#f2f2f0";
 export const SCENE_FALLBACK = "#eb793a";
 /** WCAG 1.4.3, texto normal. */
 export const MIN_CONTRAST = 4.5;
+/**
+ * Pasos (de un 2 %) que se puede aclarar el fondo para quedarse con la tinta
+ * oscura: así el botón no cambia de tinta al pasar de una escena a otra por un
+ * ajuste pequeño (dirección de arte). Más allá, la tinta clara.
+ */
+const PREFER_DARK_MAX_STEPS = 5;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -46,9 +52,9 @@ export function bestInk(bg: string): string {
 
 /**
  * Fondo y tinta del botón para el color de una escena, con contraste ≥ 4,5:1.
- * Si ninguna tinta llega con el color tal cual, lo mezcla hacia el negro (tinta
- * clara) o hacia el blanco (tinta oscura), lo que pida menos cambio, en pasos
- * de un 2 %, y se queda con el primero que llega.
+ * Si ninguna tinta llega con el color tal cual, lo mezcla hacia el blanco
+ * (tinta oscura) si basta con un 10 % como mucho; si no, hacia el negro (tinta
+ * clara) o el blanco, lo que pida menos cambio, en pasos de un 2 %.
  */
 export function sceneColors(accent: string): { bg: string; ink: string } {
   const base = HEX.test(accent) ? accent.toLowerCase() : SCENE_FALLBACK;
@@ -65,6 +71,7 @@ export function sceneColors(accent: string): { bg: string; ink: string } {
   };
   const darker = tries(0, INK_LIGHT);
   const lighter = tries(255, INK_DARK);
-  const pick = darker.steps <= lighter.steps ? darker : lighter;
+  const pick =
+    lighter.steps <= PREFER_DARK_MAX_STEPS ? lighter : darker.steps <= lighter.steps ? darker : lighter;
   return { bg: pick.bg, ink: pick.ink };
 }

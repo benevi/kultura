@@ -126,6 +126,7 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
   const [fLibrary, fAi, fFriends, fLists] = scenes.feature;
   // Lo que «está viendo» Lucía al mantener pulsado: una de los pasos (no se repite en la tarjeta).
   const friendAlt = scenes.step[1];
+  const friendNow = copy.features.friendNow.replace("{title}", friendAlt.title);
   const href = (p: string) => `${base}${p}`;
   // A5: fondo y tinta de «Crear cuenta» por contraste (≥ 4,5:1), ya en el HTML.
   const btn = sceneColors(first.accent);
@@ -194,11 +195,12 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
               </div>
             </div>
             <div className="kl-hero-side">
-              {/* A19: callado mientras las escenas pasan solas; el motor lo
-                  pasa a «polite» cuando alguien elige una. */}
-              <p className="kl-cap" aria-live="off">
+              <p className="kl-cap">
                 {first.caption} <span className="f">{first.meta}</span>
               </p>
+              {/* A19: el pie visible no se anuncia (cambia solo cada 7 s); esta
+                  región sí, y el motor solo la rellena cuando alguien elige una escena. */}
+              <span className="kl-sr" data-cap-live aria-live="polite" />
               {heroScenes.length > 1 && (
                 <div className="kl-segs" role="group" aria-label={copy.hero.scenes}>
                   {heroScenes.map((s, i) => (
@@ -210,7 +212,6 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
                     type="button"
                     className="kl-pause"
                     aria-label={copy.hero.pause}
-                    aria-pressed="false"
                     data-pause={copy.hero.pause}
                     data-play={copy.hero.play}
                   >
@@ -241,8 +242,9 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
               <li className="kl-card">
                 {/* A6: el chaflán (`clip-path`) de la ventana recortaría el
                     anillo de foco; lo dibuja este envoltorio, que no recorta.
-                    A21: nombre neutro; lo que aparece se anuncia (`aria-live`)
-                    y queda como descripción. */}
+                    A21: el nombre empieza por lo que se ve («Mantén pulsado»);
+                    lo que aparece lo anuncia una región FUERA del botón (dentro
+                    no la leen todos los lectores), que es también su descripción. */}
                 <div className="kl-hold-wrap">
                   <Win
                     m={fFriends}
@@ -252,16 +254,17 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
                     role="button"
                     aria-pressed={false}
                     aria-label={copy.features.holdLabel}
-                    aria-describedby="kl-who"
+                    aria-describedby="kl-who-live"
                   >
-                    <span className="kl-who" id="kl-who" aria-live="polite">
-                      {copy.features.friendNow.replace("{title}", friendAlt.title)}
+                    <span className="kl-who" aria-hidden="true">
+                      {friendNow}
                     </span>
                     <span className="kl-ring" aria-hidden="true">
                       <svg viewBox="0 0 20 20"><circle className="bgc" cx="10" cy="10" r="8" /><circle className="fc" cx="10" cy="10" r="8" /></svg>
                       {copy.features.hold}
                     </span>
                   </Win>
+                  <span className="kl-sr" id="kl-who-live" aria-live="polite" data-text={friendNow} />
                 </div>
                 <h3 className="kl-display">{copy.features.items[2].title}</h3>
                 <p>{copy.features.items[2].desc}</p>

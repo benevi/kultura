@@ -385,12 +385,17 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     };
     requestAnimationFrame(tick);
   }
-  // A19: el pie solo se anuncia cuando alguien elige la escena, no cada vez que pasa sola.
-  const live = (v: "polite" | "off") => cap?.setAttribute("aria-live", v);
-  segs.forEach((b) => on(b, "click", () => { live("polite"); go(Number(b.dataset.i)); }));
+  // A19: el pie solo se anuncia cuando alguien elige la escena (región aparte,
+  // siempre «polite»), no cada vez que pasa sola.
+  const capLive = hero.querySelector<HTMLElement>("[data-cap-live]");
+  segs.forEach((b) => on(b, "click", () => {
+    const i = Number(b.dataset.i);
+    go(i);
+    if (capLive && scenes[i]) capLive.textContent = `${scenes[i].caption} ${scenes[i].meta}`.trim();
+  }));
   if (pauseBtn) {
+    // El nombre dice lo que hace (Pausar/Reanudar); sin `aria-pressed`, que lo contradiría.
     const sync = () => {
-      pauseBtn.setAttribute("aria-pressed", String(paused));
       pauseBtn.setAttribute("aria-label", paused ? pauseBtn.dataset.play! : pauseBtn.dataset.pause!);
       pauseBtn.querySelector("[data-icon=pause]")?.toggleAttribute("hidden", paused);
       pauseBtn.querySelector("[data-icon=play]")?.toggleAttribute("hidden", !paused);
@@ -493,6 +498,15 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   /* ---------- carril de funciones ---------- */
   const inSec = root.querySelector<HTMLElement>(".kl-inside");
   const rail = root.querySelector<HTMLElement>(".kl-rail");
+  // A31: el carril solo es parada de teclado donde se desliza (móvil); en
+  // escritorio se mueve con el scroll de la página.
+  const syncRailTab = () => {
+    if (!rail) return;
+    if (narrow()) rail.setAttribute("tabindex", "0");
+    else rail.removeAttribute("tabindex");
+  };
+  syncRailTab();
+  on(window, "resize", syncRailTab);
   function railScroll() {
     if (!inSec || !rail || narrow()) return;
     const r = inSec.getBoundingClientRect();
@@ -508,12 +522,14 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     const ring = fw.querySelector<SVGCircleElement>(".fc");
     const base = fw.dataset.img!, alt = fw.dataset.altimg!;
     let anim: Animation | null = null, shown = false;
-    // A21: el texto («Lucía está con…») se pone al mostrarse, para que la región
-    // `aria-live` lo anuncie; oculta, la tarjeta no tiene descripción.
-    const who = fw.querySelector<HTMLElement>(".kl-who");
-    const whoText = who?.textContent ?? "";
+    // A21: lo que aparece («Lucía está con…») lo anuncia una región fuera del
+    // botón; oculta, vacía (y la tarjeta, sin descripción). El texto viene del
+    // servidor en `data-text`: arrancar dos veces no lo pierde.
+    const who = fw.parentElement?.querySelector<HTMLElement>("#kl-who-live") ?? null;
+    const whoText = who?.dataset.text ?? "";
     let clear = 0;
     if (who) who.textContent = "";
+    off.push(() => { clearTimeout(clear); if (who) who.textContent = ""; });
     const reveal = (v: boolean) => {
       shown = v;
       fw.classList.toggle("is-on", v);
@@ -540,6 +556,9 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     on(fw, "keydown", ((e: KeyboardEvent) => {
       if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); reveal(!shown); }
     }) as EventListener);
+    // Lectores de pantalla en táctil (doble toque): mandan un clic sin pulsación
+    // real (`detail === 0`), que no pasa por «mantener».
+    on(fw, "click", ((e: MouseEvent) => { if (e.detail === 0) reveal(!shown); }) as EventListener);
   }
 
   /* ---------- así funciona ---------- */
@@ -600,7 +619,7 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
         const i = b.firstElementChild as HTMLElement | null;
         if (i) i.style.transform = `scaleX(${k < heroIdx ? 1 : k === heroIdx ? (paused ? 1 : Math.min(p, 1)) : 0})`;
       });
-      if (!paused && p >= 1 && st.next < 0) { live("off"); go((heroIdx + 1) % scenes.length); }
+      if (!paused && p >= 1 && st.next < 0) go((heroIdx + 1) % scenes.length);
     }
     raf = requestAnimationFrame(frame);
   }
