@@ -55,6 +55,13 @@ export async function createUser(label: string, opts: { demo?: boolean } = {}): 
   return { id: data.user.id, email, client };
 }
 
+/** Sesión nueva del mismo usuario: recoge un `app_metadata` cambiado por el admin. */
+export async function signInAgain(user: TestUser): Promise<TestUser> {
+  const client = anonClient();
+  await signInWithRetry(client, user.email, PASSWORD);
+  return { ...user, client };
+}
+
 export async function deleteCreatedUsers(): Promise<void> {
   const admin = adminClient();
   for (const id of created.splice(0)) {
