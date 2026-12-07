@@ -153,7 +153,9 @@ describe('Ajustes › correo semanal', () => {
     expect(await screen.findByText('weeklyEmailCancelled')).toBeInTheDocument()
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).weekly).toBe(false)
     expect(screen.queryByRole('button', { name: 'weeklyEmailResend' })).toBeNull()
-    expect(screen.getByRole('switch')).toHaveFocus()
+    // El foco lo mueve un efecto que corre después del render que pinta
+    // «weeklyEmailCancelled»: en el CI cargado, a veces aún no ha corrido.
+    await waitFor(() => expect(screen.getByRole('switch')).toHaveFocus())
   })
 
   it('desactivar', async () => {
