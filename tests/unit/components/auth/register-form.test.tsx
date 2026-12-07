@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Render grande con consultas por rol: con la suite entera cargada se acerca
@@ -217,10 +217,16 @@ describe("LoginPage — modo register", () => {
     );
   });
 
-  it("muestra error cuando signUp falla (usuario ya existente)", async () => {
+  // Q9 (A10): no confirma que el correo tenga cuenta; ofrece las dos salidas.
+  it("correo ya registrado → texto neutro con «Entrar» y «Recuperar la contraseña»", async () => {
     h.fake.addAccount("existing@example.com", "password123");
     render(<LoginPage locale="es" />);
     fillAndSubmit("existing@example.com", "password123");
-    await waitFor(() => expect(screen.getByText("userAlreadyExists")).toBeInTheDocument());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("signupEmailUnavailable");
+    expect(screen.queryByText("userAlreadyExists")).not.toBeInTheDocument();
+    const box = alert.closest("[data-auth-error]") as HTMLElement;
+    expect(within(box).getByRole("link", { name: "signIn" })).toHaveAttribute("href", "/login");
+    expect(within(box).getByRole("link", { name: "recoverPassword" })).toHaveAttribute("href", "/login?mode=reset");
   });
 });

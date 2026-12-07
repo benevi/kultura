@@ -54,6 +54,16 @@ describe("getAuthErrorKeyFromError — el `code` manda sobre el texto", () => {
     expect(getAuthErrorKeyFromError({ message: "x", code: "same_password" })).toBe("samePassword");
   });
 
+  // Q10: «Secure password change» de Supabase.
+  it("reautenticación para cambiar la contraseña", () => {
+    expect(getAuthErrorKeyFromError({ message: "x", code: "reauthentication_needed" })).toBe("reauthNeeded");
+    expect(getAuthErrorKeyFromError({ message: "x", code: "reauth_nonce_missing" })).toBe("reauthNeeded");
+    expect(getAuthErrorKeyFromError({ message: "x", code: "reauthentication_not_valid" })).toBe("reauthCodeInvalid");
+    expect(getAuthErrorKey("Password update requires reauthentication")).toBe("reauthNeeded");
+    expect(getAuthErrorKey("Requires a valid nonce")).toBe("reauthCodeInvalid");
+    expect(getAuthErrorKey("Nonce has expired or is invalid")).toBe("reauthCodeInvalid");
+  });
+
   it("cae al texto si el código no se conoce", () => {
     expect(getAuthErrorKeyFromError({ message: "Invalid login credentials", code: "nuevo" }))
       .toBe("invalidCredentials");

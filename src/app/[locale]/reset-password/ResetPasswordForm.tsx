@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
+import { KInput } from "@/components/ui/KInput";
 import { Logo } from "@/components/layout/Logo";
 import { isDemoUser } from "@/lib/demo";
 import { getAuthErrorKeyFromError } from "@/lib/utils/auth-errors";
@@ -15,6 +16,8 @@ import { PasswordField } from "../login/PasswordField";
 import { AuthError } from "../login/AuthError";
 
 type Status = "checking" | "ready" | "invalid" | "demo" | "done";
+/** Qué pasó con las demás sesiones al terminar (A8). */
+type Others = "closed" | "open" | "kept";
 
 
 interface ResetPasswordFormProps {
@@ -31,6 +34,15 @@ interface ResetPasswordFormProps {
  *
  * Sin sesión → "el enlace ya no sirve" con un botón para pedir otro.
  * La cuenta demo no puede cambiarla (la comparte todo el mundo).
+ *
+ * Q10: con «Secure password change» activado en Supabase, una sesión de más
+ * de 24 h no basta: `updateUser` responde `reauthentication_needed`, se pide
+ * un código por correo (`reauthenticate()`) y se reintenta con él (`nonce`).
+ * Con el ajuste apagado, o con la sesión recién abierta por el enlace de
+ * recuperación, ese paso no aparece.
+ *
+ * A8: cerrar la sesión en los demás dispositivos es una casilla, marcada de
+ * entrada; si se desmarca, el final lo dice.
  */
 export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
   const tAuth = useTranslations("auth");
@@ -42,14 +54,20 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
   const [status, setStatus] = useState<Status>("checking");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
-  const [othersClosed, setOthersClosed] = useState(true);
-  const [fieldErrors, setFieldErrors] = useState<{ password?: string; repeat?: string }>({});
+  const [signOutOthers, setSignOutOthers] = useState(true);
+  const [others, setOthers] = useState<Others>("closed");
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeResent, setCodeResent] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ password?: string; repeat?: string; code?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [email, setEmail] = useState("");
 
   const passwordRef = useRef<HTMLInputElement>(null);
   const repeatRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -94,6 +112,11 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
     else if (status === "invalid" || status === "demo") headingRef.current?.focus();
   }, [status]);
 
+  // Q10: al pedir el código, el foco va a su campo, que lee la explicación.
+  useEffect(() => {
+    if (needsCode) codeRef.current?.focus();
+  }, [needsCode]);
+
   const statusText =
     status === "checking"
       ? tAuth("checkingLink")
@@ -107,43 +130,96 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
     const errors: typeof fieldErrors = {};
     if (password.length < 8) errors.password = tErrors("passwordTooShort");
     else if (password !== repeat) errors.repeat = tErrors("passwordMismatch");
+    else if (needsCode && code.trim() === "") errors.code = tErrors("codeRequired");
     setFieldErrors(errors);
     setError(null);
+    setCodeResent(false);
     if (errors.password) passwordRef.current?.focus();
     else if (errors.repeat) repeatRef.current?.focus();
+    else if (errors.code) codeRef.current?.focus();
     return Object.keys(errors).length === 0;
+  }
+
+  function errorText(key: ReturnType<typeof getAuthErrorKeyFromError>): string {
+    return key === "somethingWentWrong" ? tErrors("authGeneric") : tErrors(key);
+  }
+
+  /** Q10: pide (o vuelve a pedir) el código de confirmación por correo. */
+  async function sendCode(): Promise<boolean> {
+    const supabase = await getSupabase();
+    const { error: reauthError } = await supabase.auth.reauthenticate();
+    if (reauthError) {
+      setError(errorText(getAuthErrorKeyFromError(reauthError)));
+      return false;
+    }
+    return true;
+  }
+
+  async function resendCode() {
+    // Cada `reauthenticate()` invalida el código anterior: no se pide otro
+    // mientras se guarda con el que está escrito.
+    if (sendingCode || saving) return;
+    setSendingCode(true);
+    setError(null);
+    setCodeResent(false);
+    setFieldErrors((prev) => ({ ...prev, code: undefined }));
+    const ok = await sendCode();
+    setSendingCode(false);
+    setCodeResent(ok);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (status !== "ready" || !validate()) return;
+    if (status !== "ready" || sendingCode || !validate()) return;
     setSaving(true);
 
     const supabase = await getSupabase();
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    const { error: updateError } = await supabase.auth.updateUser(
+      needsCode ? { password, nonce: code.trim() } : { password }
+    );
 
     if (updateError) {
-      setSaving(false);
       const key = getAuthErrorKeyFromError(updateError);
       if (key === "sessionExpired") {
+        setSaving(false);
         setStatus("invalid");
         return;
       }
-      setError(key === "somethingWentWrong" ? tErrors("authGeneric") : tErrors(key));
+      if (key === "reauthNeeded" && !needsCode) {
+        // Q10: la sesión no es reciente y Supabase pide confirmar que es la
+        // persona: código por correo y, al volver a guardar, se manda con él.
+        const sent = await sendCode();
+        setSaving(false);
+        if (sent) setNeedsCode(true);
+        return;
+      }
+      setSaving(false);
+      if (needsCode && (key === "reauthCodeInvalid" || key === "reauthNeeded")) {
+        setFieldErrors({ code: tErrors("reauthCodeInvalid") });
+        codeRef.current?.focus();
+        return;
+      }
+      setError(errorText(key));
       return;
     }
 
     // Quien recupera una contraseña puede estar echando a alguien que la
-    // conocía: se cierran las demás sesiones. Un fallo aquí no deshace el
-    // cambio, pero se dice (A38): no se promete lo que no ha pasado.
-    const { error: othersError } = await supabase.auth
-      .signOut({ scope: "others" })
-      .catch((e: unknown) => ({ error: e }));
-    setOthersClosed(!othersError);
+    // conocía: por eso la casilla viene marcada (A8). Un fallo aquí no deshace
+    // el cambio, pero se dice (A38): no se promete lo que no ha pasado.
+    if (signOutOthers) {
+      const { error: othersError } = await supabase.auth
+        .signOut({ scope: "others" })
+        .catch((e: unknown) => ({ error: e }));
+      setOthers(othersError ? "open" : "closed");
+    } else {
+      setOthers("kept");
+    }
 
     setSaving(false);
     setPassword("");
     setRepeat("");
+    setCode("");
+    setNeedsCode(false);
     setStatus("done");
   }
 
@@ -196,7 +272,11 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
             role="status"
             className="font-body text-sm text-text-secondary outline-none"
           >
-            {othersClosed ? tAuth("passwordUpdated") : tAuth("passwordUpdatedOthersOpen")}
+            {others === "closed"
+              ? tAuth("passwordUpdated")
+              : others === "open"
+                ? tAuth("passwordUpdatedOthersOpen")
+                : tAuth("passwordUpdatedKeptOthers")}
           </p>
           <KButton size="lg" className="w-full" onClick={() => router.replace(dest)}>
             {tAuth("continue")}
@@ -251,6 +331,80 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
             showLabel={tAuth("showPasswordLabel")}
             hideLabel={tAuth("hidePasswordLabel")}
           />
+
+          {/* A8: la persona decide; marcada de entrada, que es lo prudente
+              cuando se recupera una contraseña. */}
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="sign-out-others"
+              className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-2xl bg-surface-elevated px-[18px] py-3"
+            >
+              <input
+                id="sign-out-others"
+                name="sign-out-others"
+                type="checkbox"
+                checked={signOutOthers}
+                onChange={(e) => setSignOutOthers(e.target.checked)}
+                aria-labelledby="sign-out-others-label"
+                aria-describedby="sign-out-others-hint"
+                className="mt-0.5 h-5 w-5 flex-shrink-0 cursor-pointer accent-accent-pink"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span id="sign-out-others-label" className="font-body text-sm font-bold leading-5 text-text-primary">
+                  {tAuth("signOutOthers")}
+                </span>
+                <span id="sign-out-others-hint" className="font-body text-meta leading-5 text-text-secondary">
+                  {tAuth("signOutOthersHint")}
+                </span>
+              </span>
+            </label>
+          </div>
+
+          {/* Q10: solo si Supabase pide confirmar que es la persona. */}
+          {needsCode && (
+            <div className="flex flex-col gap-3">
+              <p id="reauth-intro" className="font-body text-sm text-text-secondary">
+                {tAuth.rich("reauthIntro", {
+                  email,
+                  strong: (chunks) => (
+                    <strong className="break-all font-bold text-text-primary">{chunks}</strong>
+                  ),
+                })}
+              </p>
+              <KInput
+                ref={codeRef}
+                id="reauth-code"
+                name="one-time-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={10}
+                label={tAuth("reauthCode")}
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  if (fieldErrors.code) setFieldErrors((prev) => ({ ...prev, code: undefined }));
+                }}
+                error={fieldErrors.code}
+                aria-required="true"
+                aria-invalid={fieldErrors.code ? true : undefined}
+                aria-describedby="reauth-intro"
+              />
+              <div className="flex flex-col items-start gap-1">
+                <button
+                  type="button"
+                  onClick={resendCode}
+                  aria-disabled={sendingCode || saving || undefined}
+                  className="inline-block py-2 font-body text-sm font-bold text-text-primary underline underline-offset-4 aria-disabled:cursor-wait aria-disabled:opacity-40 forced-colors:aria-disabled:[color:GrayText]"
+                >
+                  {tAuth("reauthResend")}
+                </button>
+                <p role="status" className="font-body text-meta text-text-secondary">
+                  {codeResent ? tAuth("reauthResent") : ""}
+                </p>
+              </div>
+            </div>
+          )}
 
           {error && <AuthError>{error}</AuthError>}
 

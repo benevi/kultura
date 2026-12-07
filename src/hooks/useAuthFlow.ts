@@ -345,7 +345,15 @@ export function useAuthFlow(locale: string) {
   function fail(error: AuthErrorLike | null) {
     const key = getAuthErrorKeyFromError(error);
     // A15: el fallo sin nombre dice qué hacer (conexión), no «se nos ha escapado».
-    const text = key === "somethingWentWrong" ? tErrors("authGeneric") : tErrors(key);
+    // Q9 (A10): en el alta no se confirma que el correo tenga cuenta; se dice
+    // qué hacer en los dos casos (con la confirmación apagada, D-08, un correo
+    // nuevo entra directamente, así que el resultado no puede ser idéntico).
+    const text =
+      key === "somethingWentWrong"
+        ? tErrors("authGeneric")
+        : key === "userAlreadyExists" && mode === "register"
+          ? tErrors("signupEmailUnavailable")
+          : tErrors(key);
     setForm((prev) => ({ ...prev, loading: false, error: text, errorKey: key }));
   }
 

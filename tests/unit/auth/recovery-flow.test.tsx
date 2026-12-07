@@ -172,6 +172,106 @@ describe("pantalla de contraseña nueva", () => {
     expect(h.replace).toHaveBeenCalledWith("/en/settings");
   });
 
+  it("A8: la casilla de cerrar las otras sesiones viene marcada; desmarcada, no se cierran y se dice", async () => {
+    h.fake.openSessionFor("user@example.com");
+    render(<ResetPasswordForm locale="es" />);
+    const box = await screen.findByRole("checkbox", { name: /signOutOthers/ });
+    expect(box).toBeChecked();
+    expect(box).toHaveAccessibleDescription("signOutOthersHint");
+    fireEvent.click(box);
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    expect(await screen.findByText("passwordUpdatedKeptOthers")).toBeInTheDocument();
+    expect(h.fake.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("Q10: sin el ajuste (o con sesión reciente) no se pide código", async () => {
+    h.fake.openSessionFor("user@example.com");
+    render(<ResetPasswordForm locale="es" />);
+    await screen.findByLabelText("newPassword");
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    expect(await screen.findByText("passwordUpdated")).toBeInTheDocument();
+    expect(h.fake.auth.reauthenticate).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("reauthCode")).not.toBeInTheDocument();
+  });
+
+  it("Q10: con «Secure password change» pide el código del correo y guarda con él", async () => {
+    h.fake.requireReauthentication(true);
+    h.fake.openSessionFor("user@example.com", "SIGNED_IN");
+    render(<ResetPasswordForm locale="es" />);
+    await screen.findByLabelText("newPassword");
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+
+    // Se manda el código y el foco va a su campo, que lee la explicación.
+    const codeField = await screen.findByLabelText("reauthCode");
+    expect(h.fake.auth.reauthenticate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(codeField).toHaveFocus());
+    expect(codeField).toHaveAccessibleDescription(/reauthIntro:user@example.com/);
+    expect(codeField).toHaveAttribute("autocomplete", "one-time-code");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    // Vacío: se pide sin llamar a Supabase.
+    h.fake.auth.updateUser.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    expect(await screen.findByText("codeRequired")).toBeInTheDocument();
+    expect(h.fake.auth.updateUser).not.toHaveBeenCalled();
+
+    // Erróneo: error en el campo y el foco en él.
+    fireEvent.change(codeField, { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    expect(await screen.findByText("reauthCodeInvalid")).toBeInTheDocument();
+    expect(codeField).toHaveFocus();
+    expect(codeField).toHaveAttribute("aria-invalid", "true");
+
+    // Bueno: guarda con el código y cierra las demás sesiones.
+    fireEvent.change(codeField, { target: { value: " 123456 " } });
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    expect(await screen.findByText("passwordUpdated")).toBeInTheDocument();
+    expect(h.fake.auth.updateUser).toHaveBeenLastCalledWith({ password: "new-password-1", nonce: "123456" });
+    expect(h.fake.auth.signOut).toHaveBeenCalledWith({ scope: "others" });
+    expect(h.fake.auth.reauthenticate).toHaveBeenCalledTimes(1);
+  });
+
+  it("Q10: «Enviar otro código» lo vuelve a pedir y lo dice", async () => {
+    h.fake.requireReauthentication(true);
+    h.fake.openSessionFor("user@example.com", "SIGNED_IN");
+    render(<ResetPasswordForm locale="es" />);
+    await screen.findByLabelText("newPassword");
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    await screen.findByLabelText("reauthCode");
+    // Un código erróneo y después «Enviar otro código»: el error del campo se va.
+    fireEvent.change(screen.getByLabelText("reauthCode"), { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    await screen.findByText("reauthCodeInvalid");
+    fireEvent.click(screen.getByRole("button", { name: "reauthResend" }));
+    expect(await screen.findByText("reauthResent")).toHaveAttribute("role", "status");
+    expect(screen.queryByText("reauthCodeInvalid")).not.toBeInTheDocument();
+    expect(h.fake.auth.reauthenticate).toHaveBeenCalledTimes(2);
+  });
+
+  it("Q10: si no se puede mandar el código, se explica y no aparece el campo", async () => {
+    h.fake.requireReauthentication(true);
+    h.fake.openSessionFor("user@example.com", "SIGNED_IN");
+    h.fake.auth.reauthenticate.mockResolvedValueOnce({
+      data: {},
+      error: { message: "Email rate limit exceeded", code: "over_email_send_rate_limit" },
+    } as never);
+    render(<ResetPasswordForm locale="es" />);
+    await screen.findByLabelText("newPassword");
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("emailRateLimit");
+    expect(screen.queryByLabelText("reauthCode")).not.toBeInTheDocument();
+  });
+
   it("la cuenta demo no puede cambiarla", async () => {
     h.fake.addAccount("demo@example.com", "x", { app_metadata: { demo: true } });
     h.fake.openSessionFor("demo@example.com", "SIGNED_IN");
