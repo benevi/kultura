@@ -59,13 +59,16 @@ function SalaProgress({ label, value, max }: { label: string; value: number; max
   )
 }
 
-type PreviewProps = { parsed: ParsedImport } & Pick<
+/** Nivel del título de cada fase: `h2` en Ajustes, `h3` dentro del panel de la bienvenida (que ya tiene su `h2`). */
+type Heading = { heading?: 'h2' | 'h3' }
+
+type PreviewProps = { parsed: ParsedImport } & Heading & Pick<
   ImportFlow,
   'ambiguousAs' | 'chooseAmbiguous' | 'previous' | 'start' | 'startOver' | 'reset'
 >
 
 /** Fase 2: qué se ha reconocido y cuánto, avisos y lo ya importado antes. */
-export function SalaImportPreview({ parsed, ambiguousAs, chooseAmbiguous, previous, start, startOver, reset }: PreviewProps) {
+export function SalaImportPreview({ parsed, ambiguousAs, chooseAmbiguous, previous, start, startOver, reset, heading: H = 'h2' }: PreviewProps) {
   const t = useImportT()
   const summary = summarizeImport(parsed.items)
   const done = previous ? Array.from(previous.values()).filter((r) => r.outcome !== 'pending').length : 0
@@ -73,9 +76,9 @@ export function SalaImportPreview({ parsed, ambiguousAs, chooseAmbiguous, previo
 
   return (
     <section aria-labelledby="import-preview" data-sala-import-section="preview" className={CARD}>
-      <h2 id="import-preview" className="sala-type-data">
+      <H id="import-preview" className="sala-type-data">
         {t('previewTitle', { source: t(`sources.${parsed.source}.name`), count: summary.total })}
-      </h2>
+      </H>
       <ul className="flex flex-wrap gap-2">
         {(['completed', 'in_progress', 'pending', 'abandoned'] as const).map((s) =>
           summary.byStatus[s] > 0 ? (
@@ -138,20 +141,20 @@ export function SalaImportPreview({ parsed, ambiguousAs, chooseAmbiguous, previo
   )
 }
 
-type RunningProps = { parsed: ParsedImport; counts: Record<ImportOutcome, number> } & Pick<
+type RunningProps = { parsed: ParsedImport; counts: Record<ImportOutcome, number> } & Heading & Pick<
   ImportFlow,
   'phase' | 'progress' | 'runError' | 'results' | 'start' | 'pause'
 >
 
 /** Fase 3: importando por lotes, con pausa y reanudación. */
-export function SalaImportRunning({ parsed, counts, phase, progress, runError, results, start, pause }: RunningProps) {
+export function SalaImportRunning({ parsed, counts, phase, progress, runError, results, start, pause, heading: H = 'h2' }: RunningProps) {
   const t = useImportT()
   const total = parsed.items.length
   return (
     <section aria-labelledby="import-running" data-sala-import-section="running" className={CARD}>
-      <h2 id="import-running" className="sala-type-data">
+      <H id="import-running" className="sala-type-data">
         {t(`sources.${parsed.source}.name`)}
-      </h2>
+      </H>
       <SalaProgress label={t('progressLabel')} value={progress?.processed ?? 0} max={total} />
       {/* Si un fallo la para, el porqué va en la región de error de arriba (una vez). */}
       <p className="sala-type-small text-sala-ink-secondary empty:hidden">
@@ -213,19 +216,21 @@ type DoneProps = {
   locale: 'es' | 'en'
   parsed: ParsedImport
   counts: Record<ImportOutcome, number>
-} & Pick<ImportFlow, 'statusRef' | 'diary' | 'results' | 'start' | 'reset'>
+  /** En la bienvenida: sin «Ir a la biblioteca», que sacaría de ella a medias. */
+  compact?: boolean
+} & Heading & Pick<ImportFlow, 'statusRef' | 'diary' | 'results' | 'start' | 'reset'>
 
 /** Fase 4: resumen, informe CSV y lo que no se pudo emparejar. */
-export function SalaImportDone({ locale, parsed, counts, statusRef, diary, results, start, reset }: DoneProps) {
+export function SalaImportDone({ locale, parsed, counts, statusRef, diary, results, start, reset, compact = false, heading: H = 'h2' }: DoneProps) {
   const t = useImportT()
   const downloadReport = useDownloadReport(locale)
   const unmatched = parsed.items.filter((i) => results.get(i.key)?.outcome === 'unmatched')
 
   return (
     <section aria-labelledby="import-done" data-sala-import-section="done" className={CARD}>
-      <h2 id="import-done" ref={statusRef} tabIndex={-1} className="sala-type-data sala-focused:sala-focus">
+      <H id="import-done" ref={statusRef} tabIndex={-1} className="sala-type-data sala-focused:sala-focus">
         {t('doneTitle')}
-      </h2>
+      </H>
       <SalaImportCounts counts={counts} />
       {diary > 0 ? <p className="sala-type-small text-sala-ink-secondary">{t('diaryImported', { count: diary })}</p> : null}
 
@@ -238,9 +243,11 @@ export function SalaImportDone({ locale, parsed, counts, statusRef, diary, resul
             {t('retryPending')}
           </SalaButton>
         ) : null}
-        <SalaButton variant="primary" asChild>
-          <Link href="/library">{t('toLibrary')}</Link>
-        </SalaButton>
+        {compact ? null : (
+          <SalaButton variant="primary" asChild>
+            <Link href="/library">{t('toLibrary')}</Link>
+          </SalaButton>
+        )}
       </div>
 
       {unmatched.length > 0 ? <SalaUnmatchedList unmatched={unmatched} /> : null}

@@ -38,6 +38,18 @@ vi.mock('@/components/media/PosterImage', () => ({ PosterImage: () => null }))
 vi.mock('@/components/home/AiRecommendations', () => ({
   AiRecommendations: () => <section aria-label="ai-recs-stub" />,
 }))
+// El importador de verdad lo prueban `sala-import.test.tsx`: aquí, lo que la bienvenida le pasa y lo que hace con lo importado.
+const imp = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }))
+vi.mock('@/components/settings/sala/import/SalaImportFlow', () => ({
+  SalaImportFlow: (props: { onFinished: (n: number) => void }) => {
+    imp.props = props
+    return (
+      <button type="button" onClick={() => props.onFinished(3)}>
+        import-stub
+      </button>
+    )
+  },
+}))
 // En4: en «Sala», el «Para ti» de Inicio (`SalaHomeForYou`).
 vi.mock('@/components/home/sala/SalaHomeForYou', () => ({
   SalaHomeForYou: () => <section aria-label="ai-recs-stub" />,
@@ -81,7 +93,7 @@ describe('bienvenida en «Sala»: puntuar (En4)', () => {
     expect(list).toHaveAttribute('data-sala-list', 'grid')
     expect(list.className).toMatch(/grid-cols-2.*sm:grid-cols-3.*lg:grid-cols-5/)
     expect(within(list).getAllByRole('listitem')).toHaveLength(STARTER_RATE_COUNT)
-    expect(document.querySelector('.shadow-sticker, .rounded-pill, .bg-accent-lime')).toBeNull()
+    expect(list.querySelector('.shadow-sticker, .rounded-pill, .bg-accent-lime')).toBeNull()
     expect(screen.getByText('welcomeBadge').tagName).toBe('P')
   })
 
@@ -134,6 +146,18 @@ describe('bienvenida en «Sala»: puntuar (En4)', () => {
     const panel = screen.getByRole('region', { name: 'import.title' })
     expect(list.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'import.open' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('importar: el panel abre el importador compacto, el botón no cambia de nombre y lo importado cuenta como notas (F-26)', async () => {
+    renderRate()
+    const panel = screen.getByRole('region', { name: 'import.title' })
+    const toggle = within(panel).getByRole('button', { name: 'import.open' })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveAccessibleName('import.open')
+    fireEvent.click(await within(panel).findByRole('button', { name: 'import-stub' }))
+    expect(imp.props).toMatchObject({ compact: true, isDemo: false, userId: 'u1' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'toRecommendations' })).not.toHaveAttribute('aria-disabled'))
   })
 
   it('recomendaciones: el «Para ti» de «Sala» y, al final del recorrido, «Continuar» al nombre', async () => {
@@ -206,6 +230,14 @@ describe('SalaRateStars', () => {
     fireEvent.keyDown(radios()[3], { key: 'Home' })
     expect(checked()).toBe(1)
     expect(radios()[0]).toHaveFocus()
+  })
+
+  it('sin nota, bajar (← o ↓) no pone ninguna', () => {
+    render(<Stars />)
+    const first = screen.getAllByRole('radio')[0]
+    fireEvent.keyDown(first, { key: 'ArrowLeft' })
+    fireEvent.keyDown(first, { key: 'ArrowDown' })
+    expect(screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(0)
   })
 
   it('estrellas de 24 px o más de alto y ancho (2.5.8), por clase', () => {

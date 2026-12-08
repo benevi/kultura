@@ -46,17 +46,19 @@ export function importStatus(t: ImportTranslator, flow: Pick<ImportFlow, 'phase'
   return ''
 }
 
-function SalaFilePicker({ phase, read }: Pick<ImportFlow, 'phase' | 'read'>) {
+function SalaFilePicker({ phase, read, compact }: Pick<ImportFlow, 'phase' | 'read'> & { compact: boolean }) {
   const t = useImportT()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <p className="sala-type-text">{t('intro')}</p>
-        <p className="sala-type-small text-sala-ink-secondary">{t('keepNote')}</p>
-      </div>
+      {!compact && (
+        <div className="flex flex-col gap-2">
+          <p className="sala-type-text">{t('intro')}</p>
+          <p className="sala-type-small text-sala-ink-secondary">{t('keepNote')}</p>
+        </div>
+      )}
 
       <section
         aria-label={t('dropZoneLabel')}
@@ -133,8 +135,26 @@ function SalaImportHowTo() {
   )
 }
 
-/** `onFinished`: lo que queda en la biblioteca al terminar (la bienvenida lo cuenta como notas, F-26). */
-export function SalaImportFlow({ locale, userId, isDemo, onFinished }: { locale: 'es' | 'en'; userId: string; isDemo: boolean; onFinished?: (inLibrary: number) => void }) {
+/**
+ * `onFinished`: lo que queda en la biblioteca al terminar (la bienvenida lo
+ * cuenta como notas, F-26). `compact` (bienvenida, como `ImportClient compact`):
+ * sin la introducción, sin «Cómo sacarlo» y sin «Ir a la biblioteca»; los
+ * títulos de las fases, `h3` bajo el `h2` del panel.
+ */
+export function SalaImportFlow({
+  locale,
+  userId,
+  isDemo,
+  onFinished,
+  compact = false,
+}: {
+  locale: 'es' | 'en'
+  userId: string
+  isDemo: boolean
+  onFinished?: (inLibrary: number) => void
+  compact?: boolean
+}) {
+  const heading = compact ? 'h3' : 'h2'
   const t = useImportT()
   const flow = useImportFlow({ userId, isDemo, onFinished })
   const { phase, parsed } = flow
@@ -157,7 +177,7 @@ export function SalaImportFlow({ locale, userId, isDemo, onFinished }: { locale:
   return (
     <div className="flex flex-col gap-6">
       {(phase === 'idle' || phase === 'reading' || phase === 'error') && (
-        <SalaFilePicker phase={phase} read={flow.read} />
+        <SalaFilePicker phase={phase} read={flow.read} compact={compact} />
       )}
 
       {/* Lo que se ve ya está en la tarjeta de cada fase: esta región solo habla. */}
@@ -181,6 +201,7 @@ export function SalaImportFlow({ locale, userId, isDemo, onFinished }: { locale:
           start={flow.start}
           startOver={flow.startOver}
           reset={flow.reset}
+          heading={heading}
         />
       )}
 
@@ -194,6 +215,7 @@ export function SalaImportFlow({ locale, userId, isDemo, onFinished }: { locale:
           results={flow.results}
           start={flow.start}
           pause={flow.pause}
+          heading={heading}
         />
       )}
 
@@ -207,10 +229,12 @@ export function SalaImportFlow({ locale, userId, isDemo, onFinished }: { locale:
           results={flow.results}
           start={flow.start}
           reset={flow.reset}
+          compact={compact}
+          heading={heading}
         />
       )}
 
-      {(phase === 'idle' || phase === 'reading' || phase === 'error') && <SalaImportHowTo />}
+      {!compact && (phase === 'idle' || phase === 'reading' || phase === 'error') && <SalaImportHowTo />}
     </div>
   )
 }

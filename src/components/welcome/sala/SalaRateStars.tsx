@@ -54,7 +54,8 @@ export function SalaRateStars({ value, onChange, label }: SalaRateStarsProps) {
                 move(value === 0 ? 1 : star + 1)
               } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
                 e.preventDefault()
-                move(star - 1)
+                // Sin nota, bajar no pone una: explorar con flechas no debe guardar nada.
+                if (value > 0) move(star - 1)
               } else if (e.key === 'Home') {
                 e.preventDefault()
                 move(1)

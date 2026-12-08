@@ -25,6 +25,7 @@ vi.mock('@/i18n/navigation', () => ({
 
 import { ImportMessages } from '@/lib/import/i18n'
 import { SalaImport } from '@/components/settings/sala/import/SalaImport'
+import { SalaImportFlow } from '@/components/settings/sala/import/SalaImportFlow'
 
 function renderIn(locale: 'es' | 'en', isDemo = false) {
   const messages = locale === 'es' ? es : en
@@ -127,6 +128,27 @@ describe('Importar en «Sala»', () => {
     expect(screen.getByRole('link', { name: locale === 'es' ? es.import.toLibrary : en.import.toLibrary })).toHaveAttribute('href', '/library')
     fireEvent.click(screen.getByRole('button', { name: locale === 'es' ? 'Descargar informe (CSV)' : 'Download report (CSV)' }))
     expect(URL.createObjectURL).toHaveBeenCalled()
+  })
+
+  it('compacto (bienvenida, En4): sin introducción ni «Cómo sacarlo», títulos `h3`, sin «Ir a la biblioteca» y avisa de lo que queda', async () => {
+    okBatch()
+    const onFinished = vi.fn()
+    const { container } = render(
+      <NextIntlClientProvider locale="es" messages={es}>
+        <ImportMessages locale="es" messages={es.import}>
+          <SalaImportFlow locale="es" userId="user-a" isDemo={false} onFinished={onFinished} compact />
+        </ImportMessages>
+      </NextIntlClientProvider>
+    )
+    expect(screen.queryByText(es.import.intro)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: es.import.howTo })).not.toBeInTheDocument()
+    pickFile(container)
+    expect(await screen.findByRole('heading', { level: 3, name: /Letterboxd/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Importar 2 títulos' }))
+    const done = await screen.findByRole('heading', { level: 3, name: 'Importación terminada' })
+    await waitFor(() => expect(done).toHaveFocus())
+    expect(screen.queryByRole('link', { name: es.import.toLibrary })).not.toBeInTheDocument()
+    expect(onFinished).toHaveBeenCalled()
   })
 
   // El tope se pasa como número: antes iba como texto («10.000») y el plural lo

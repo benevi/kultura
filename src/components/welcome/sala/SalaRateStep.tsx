@@ -115,7 +115,7 @@ export function SalaRateStep({
             title={title}
             locale={locale}
             score={scores[title.id] ?? 0}
-            priority={i < 4}
+            priority={i < 5}
             onRate={(score) => rate(title, score)}
             formatLabel={t(`formats.${title.type}`)}
           />

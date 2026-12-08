@@ -11,6 +11,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
 import es from "../../../messages/es.json";
 import en from "../../../messages/en.json";
+import { STARTER_RATE_COUNT } from "../../../src/lib/recommendations/starter-titles";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { USER_ID } = require("./fixtures.cjs");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -227,7 +228,7 @@ test.describe("puntuar (En4)", () => {
     await expect(progress(page)).toHaveText(stepLine(es, 1, 3, "rate"));
     await expect(page.getByRole("button", { name: es.onboarding.skipAll })).toBeVisible();
     const list = page.getByRole("list", { name: es.onboarding.rateTitle });
-    await expect(list.getByRole("listitem")).not.toHaveCount(0);
+    await expect(list.getByRole("listitem")).toHaveCount(STARTER_RATE_COUNT);
     await expect(page.locator("[data-sala-rate-count]")).toHaveAttribute("role", "status");
     // «¿Vienes de otra app?» va después de las obras.
     const after = await page.evaluate(() => {
@@ -265,7 +266,7 @@ test.describe("puntuar (En4)", () => {
     await expect(group.locator('[tabindex="0"]')).toHaveCount(1);
     const tile = page.locator("[data-sala-rate-tile]").first();
     await expect(tile.locator("[data-sala-rate-score]")).toHaveText("★ 4");
-    await expect(page.locator("[data-sala-rate-count]")).toContainText("1");
+    await expect(page.locator("[data-sala-rate-count]")).toHaveText("1 de 3 notas");
     // Tab sale del grupo: la siguiente parada ya no es una estrella de este título.
     await page.keyboard.press("Tab");
     const inside = await group.evaluate((g) => g.contains(document.activeElement));
@@ -287,6 +288,28 @@ test.describe("puntuar (En4)", () => {
     await expectNoBlockingViolations(page, "bienvenida sala, recomendaciones");
     await page.getByRole("button", { name: es.onboarding.back }).click();
     await expect(page.getByRole("heading", { level: 1, name: es.onboarding.rateTitle })).toBeFocused();
+  });
+
+  test("«¿Vienes de otra app?» abierto: importador compacto (sin «Cómo sacarlo»), axe y 320 px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await openRate(page);
+    const panel = page.getByRole("region", { name: es.import.welcome.title });
+    const toggle = panel.getByRole("button", { name: es.import.welcome.open });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.getByRole("button", { name: es.import.chooseFile })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: es.import.howTo })).toHaveCount(0);
+    await expectNoHorizontalScroll(page, 320);
+    await expectNoBlockingViolations(page, "bienvenida sala, importar abierto");
+  });
+
+  test("en inglés: puntuar con sus textos y axe", async ({ page }) => {
+    await newAccount({ terms: true });
+    await open(page, "/en/welcome");
+    await expect(page.getByRole("heading", { level: 1, name: en.onboarding.rateTitle })).toBeVisible();
+    await expect(progress(page)).toHaveText(stepLine(en, 1, 3, "rate"));
+    await expect(firstStars(page).getByRole("radio").first()).toHaveAccessibleName("1 star");
+    await expectNoBlockingViolations(page, "bienvenida sala, puntuar en inglés");
   });
 
   test("estrellas, botones y enlaces miden 24 px o más (2.5.8)", async ({ page }) => {

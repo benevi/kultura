@@ -11,13 +11,23 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import type { AbstractIntlMessages } from 'next-intl'
+import { useTranslations, type AbstractIntlMessages } from 'next-intl'
 import { ImportMessages, useImportT } from '@/lib/import/i18n'
 import { SalaButton } from '@/components/sala/SalaButton'
 
+/** Mientras llega el importador: que no quede el panel en blanco. */
+function ImportLoading() {
+  const t = useTranslations('auth')
+  return (
+    <p role="status" className="sala-type-small text-sala-ink-secondary">
+      {t('loading')}
+    </p>
+  )
+}
+
 const SalaImportFlow = dynamic(
   () => import('@/components/settings/sala/import/SalaImportFlow').then((m) => m.SalaImportFlow),
-  { ssr: false }
+  { ssr: false, loading: () => <ImportLoading /> }
 )
 
 interface SalaWelcomeImportProps {
@@ -64,11 +74,12 @@ function Panel({ locale, userId, onFinished }: { locale: 'es' | 'en'; userId: st
             setOpen((v) => !v)
           }}
         >
-          {open ? t('welcome.close') : t('welcome.open')}
+          {/* Nombre fijo: el estado lo dice `aria-expanded` («Ahora no» ya es saltar el paso). */}
+          {t('welcome.open')}
         </SalaButton>
       </div>
       <div id="welcome-import-panel" hidden={!open} className="mt-6">
-        {mounted && <SalaImportFlow locale={locale} userId={userId} isDemo={false} onFinished={onFinished} />}
+        {mounted && <SalaImportFlow locale={locale} userId={userId} isDemo={false} onFinished={onFinished} compact />}
       </div>
     </section>
   )
