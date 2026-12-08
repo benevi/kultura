@@ -376,8 +376,8 @@ html:has(.kl.is-sala) { background: #171614; }
 
 /* ------------------------------------------------------------
    «Sala» · tipografía y palabra (En5b, [Q4]). Texto en Instrument Sans
-   (papeles de `sala-tokens.ts`); Anybody solo en los `h2` (bajo el
-   pliegue: no toca el LCP). La palabra del hero y la del pie son el trazado
+   (papeles de `sala-tokens.ts`); Anybody solo en los `h2` (57 KB con
+   `swap`: se descarga al maquetarlos, pero no bloquea ni es el LCP). La palabra del hero y la del pie son el trazado
    del logo D1 (`LandingWord`): sin `kulturaDisplay`.
    ------------------------------------------------------------ */
 .kl.is-sala {
@@ -391,10 +391,13 @@ html:has(.kl.is-sala) { background: #171614; }
 }
 .kl.is-sala .kl-inside h2, .kl.is-sala .kl-how h2, .kl.is-sala .kl-faq h2 { font-size: clamp(2.5rem, 1rem + 5vw, 6rem); }
 /* La palabra: a lo ancho, de margen a margen (el alto sale del trazado, 6,52:1). */
-.kl.is-sala .kl-word { line-height: 0; font-size: 0; }
-.kl.is-sala .kl-word svg { display: block; width: calc(100vw - 2 * var(--m)); height: auto; margin-inline: auto; animation: kl-rise 1.1s var(--ease-out) 0.3s both; }
+.kl.is-sala .kl-word { line-height: 0; }
+/* El texto del lector, con tamaño normal (con 0 algunos lectores lo saltan). */
+.kl.is-sala .kl-word .kl-sr { font-size: 1rem; line-height: 1.5; }
+/* 100 % y no 100vw: con barra de desplazamiento visible quedaría descentrada. */
+.kl.is-sala .kl-word svg { display: block; width: calc(100% - 2 * var(--m)); height: auto; margin-inline: auto; animation: kl-rise 1.1s var(--ease-out) 0.3s both; }
 .kl.is-sala .kl-intro svg { display: block; }
-.kl.is-sala .kl-fword { font-size: 0; line-height: 0; margin-left: 0; }
+.kl.is-sala .kl-fword { line-height: 0; margin-left: 0; }
 .kl.is-sala .kl-fword svg { display: block; width: 100%; height: auto; }
 /* Frase del hero: 600 sobre la foto (el 400 del papel «lead» se pierde). */
 .kl.is-sala .kl-sub { font-weight: 600; letter-spacing: -0.01em; }
@@ -409,6 +412,8 @@ html:has(.kl.is-sala) { background: #171614; }
 .kl.is-sala .kl-faq summary { font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem); line-height: 1.25; }
 /* Nada por debajo de 14 px (biblia, papel «small»). */
 .kl.is-sala :is(.kl-fine, .kl-legal, .kl-ring, .kl-who, .kl-chip span) { font-size: 0.875rem; }
+/* Colores forzados: la placa del sistema detrás de la palabra, como tenía el texto. */
+@media (forced-colors: active) { .kl.is-sala .kl-word svg { background: Canvas; } }
 @media (max-width: 860px) {
   .kl.is-sala .kl-matrix th, .kl.is-sala .kl-matrix td { font-size: 0.875rem; }
   .kl.is-sala .kl-matrix th[scope="row"] { font-size: 1rem; }

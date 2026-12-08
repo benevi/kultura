@@ -54,6 +54,8 @@ vi.mock("@/components/layout/sala/SalaChromeAssets", () => ({ SalaChromeAssets: 
 
 import HomePage from "@/app/[locale]/page";
 import { salaEntradaForAll } from "@/lib/flags/sala";
+import { SALA_WORD_BOX } from "@/lib/brand/sala-logo";
+import { salaButtonClasses } from "@/components/sala/sala-button-classes";
 import { render, screen, within } from "@testing-library/react";
 
 async function renderPage(locale: "es" | "en" = "es") {
@@ -111,7 +113,7 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     expect((container.querySelector(".kl") as HTMLElement).style.getPropertyValue("--scene-btn")).not.toBe("");
     // En5b: un solo relleno arriba (el del hero); la cabecera, en contorno.
     const header = container.querySelector("[data-sala-header]") as HTMLElement;
-    expect(within(header).getByRole("link", { name: es.landing.hero.cta }).className).toMatch(/border-sala-ink bg-transparent/);
+    expect(within(header).getByRole("link", { name: es.landing.hero.cta }).className).toBe(salaButtonClasses("secondary", "px-3 sm:px-6"));
     const faq = container.querySelector("#preguntas")!;
     expect(faq.compareDocumentPosition(ctas[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -139,7 +141,8 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     expect(h1).not.toHaveClass("kl-display");
     const word = h1.querySelector("svg[data-landing-word]")!;
     expect(word).toHaveAttribute("aria-hidden", "true");
-    expect(word).toHaveAttribute("viewBox", "132.7 8.8 540.2 82.8");
+    const b = SALA_WORD_BOX;
+    expect(word).toHaveAttribute("viewBox", `${b.x} ${b.y} ${b.width} ${b.height}`);
     // El único texto del h1 es el del lector.
     expect([...h1.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)).toHaveLength(0);
     expect(h1.querySelector(".kl-sr")?.textContent).toBe(`KULTURA: ${es.landing.hero.lead}`);

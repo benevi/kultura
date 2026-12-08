@@ -110,9 +110,11 @@ test.describe("con SALA_ENTRADA=1", () => {
 
   test("tipografía (En5b): la palabra es el logo a lo ancho, texto en Instrument Sans, `h2` en Anybody, nada por debajo de 14 px", async ({ page }) => {
     await open(page, "/es");
+    await page.evaluate(() => document.fonts.ready);
     const info = await page.evaluate(() => {
       const kl = document.querySelector(".kl.is-sala")!;
       const word = document.querySelector(".kl-word svg")!.getBoundingClientRect();
+      const box = document.querySelector(".kl-word")!.getBoundingClientRect();
       const fam = (sel: string) => getComputedStyle(document.querySelector(sel)!).fontFamily;
       // Texto visible (hojas con texto propio) por debajo de 14 px. Fuera la
       // atribución de datos: es el componente común de los pies de «Sala»
@@ -124,6 +126,10 @@ test.describe("con SALA_ENTRADA=1", () => {
         .map((el) => `${el.tagName}.${el.className}: ${getComputedStyle(el).fontSize}`);
       return {
         word: word.width / window.innerWidth,
+        // Centrada: el mismo hueco a cada lado (±1 px).
+        gaps: Math.abs((word.left - box.left) - (box.right - word.right)),
+        // Las fuentes, cargadas de verdad (no solo declaradas).
+        loaded: [document.fonts.check('600 17px "Instrument Sans"'), document.fonts.check('800 48px "Anybody"')],
         body: fam(".kl-lead"),
         h2: [...document.querySelectorAll(".kl h2")].map((h) => getComputedStyle(h).fontFamily),
         h3: fam(".kl-card h3"),
@@ -131,6 +137,8 @@ test.describe("con SALA_ENTRADA=1", () => {
       };
     });
     expect(info.word).toBeGreaterThan(0.9);
+    expect(info.gaps).toBeLessThanOrEqual(1);
+    expect(info.loaded).toEqual([true, true]);
     expect(info.body).toMatch(/^"?Instrument Sans/);
     expect(info.h3).toMatch(/^"?Instrument Sans/);
     expect(info.h2.length).toBeGreaterThan(0);
