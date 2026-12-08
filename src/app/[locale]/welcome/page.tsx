@@ -1,11 +1,11 @@
 // ============================================================
 // KULTURA — /[locale]/welcome (onboarding, CRE-6)
 //
-// Tras el alta (correo o Google): 1) nombre público, personaje (Q12) y, si
-// entró con Google, la casilla de edad y términos; 2) formatos; 3) puntuar
-// títulos conocidos; 4) primeras recomendaciones con el botón de "Para ti".
-// Con WELCOME_RATE_FIRST: puntuar → recomendaciones → nombre (En0f). En el paso 3, opcional,
-// importar el historial de otra app (F-26). Objetivo: primer
+// Tras el alta: puntuar títulos conocidos → primeras recomendaciones con el
+// botón de "Para ti" → nombre público y personaje (Q12) (fase 8.2 y En0f).
+// Si falta la casilla de edad y términos (alta con Google), el orden de
+// antes: nombre con la casilla → formatos → puntuar → recomendaciones. Al
+// puntuar, opcional, importar el historial de otra app (F-26). Objetivo: primer
 // valor en menos de un minuto. Todo se puede saltar.
 //
 // Fuera de `(app)`: sin la navegación de la app, a pantalla completa. Pide
@@ -85,7 +85,6 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
           // guardada (anterior a la casilla, o alta con Google que se la saltó):
           // solo se le pide la casilla.
           termsOnly={onboarded && !termsAccepted}
-          rateFirst={process.env.WELCOME_RATE_FIRST === '1'}
           // F-26: textos del paso opcional "Importar", solo en esta página (el
           // paso los envuelve en su propio <ImportMessages>).
           userId={user.id}

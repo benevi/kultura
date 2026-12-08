@@ -8,7 +8,7 @@ import { USERNAME_REGEX, isReservedUsername } from '@/lib/account/identity'
 const STEPS = ['name', 'formats', 'rate', 'recs'] as const
 export type Step = (typeof STEPS)[number]
 /**
- * Fase 8.2 («Llegar», bandera WELCOME_RATE_FIRST): la primera pantalla ya es
+ * Fase 8.2 («Llegar»; En0j quitó su bandera): la primera pantalla ya es
  * puntuar, así la primera obra entra antes de pedir nada. Los formatos pasan
  * a ser un filtro opcional dentro de ese paso. En0f (A13): tras puntuar van
  * las recomendaciones («Ver mis recomendaciones» lleva a ellas) y el nombre,
@@ -22,10 +22,10 @@ const TERMS_ONLY_STEPS: readonly Step[] = ['name']
  * Orden de los pasos. Puntuar primero no se aplica si falta la casilla de
  * edad y términos (alta con Google): esa va siempre lo primero.
  */
-export function initialSteps(rateFirst: boolean, needsTerms: boolean, termsOnly = false): readonly Step[] {
+export function initialSteps(needsTerms: boolean, termsOnly = false): readonly Step[] {
   // En0a: cuenta ya con onboarding a la que solo le falta la casilla.
   if (termsOnly) return TERMS_ONLY_STEPS
-  return rateFirst && !needsTerms ? RATE_FIRST_STEPS : STEPS
+  return needsTerms ? STEPS : RATE_FIRST_STEPS
 }
 
 /** Espera antes de guardar una nota: las flechas cambian la nota de una en una. */
