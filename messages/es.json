@@ -110,6 +110,7 @@
     "inAppGoogleNote": "Desde aquí Google no funciona. Usa tu correo o abre KULTURA en Safari o Chrome.",
     "resetLinkInvalidTitle": "Este enlace no sirve",
     "resendReady": "Ya puedes reenviar el correo.",
+    "loading": "Cargando…",
     "emailPlaceholder": "tucorreo@ejemplo.com"
   },
   "onboarding": {

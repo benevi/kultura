@@ -78,6 +78,7 @@ const ALLOWED: Record<string, [number, string]> = {
   // ── «Sala»: custom properties de la paleta de la obra y ajuste del rótulo ──
   "src/components/sala/SalaDialog.tsx": [1, "workPaletteVars(palette)"],
   "src/components/sala/SalaPoster.tsx": [2, "workPaletteVars(palette) y suelo/tope del rótulo"],
+  "src/components/auth/sala/SalaAuthShell.tsx": [1, "objectPosition del encuadre de la imagen de la semana (En1)"],
   "src/components/sala/SalaPosterImage.tsx": [3, "objectPosition del encuadre y escala de la pieza"],
   "src/components/sala/SalaStage.tsx": [1, "custom properties del escenario"],
   "src/components/sala/SalaTitle.tsx": [1, "salaTitleVars del rótulo e interlineado compuesto"],

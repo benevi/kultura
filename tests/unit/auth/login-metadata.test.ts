@@ -12,6 +12,7 @@ vi.mock("next-intl/server", () => ({
   },
 }));
 vi.mock("@/app/[locale]/login/LoginPage", () => ({ LoginPage: () => null }));
+vi.mock("@/components/auth/sala/SalaLoginPage", () => ({ SalaLoginPage: () => null }));
 vi.mock("@/app/[locale]/reset-password/ResetPasswordForm", () => ({ ResetPasswordForm: () => null }));
 
 import { generateMetadata as loginMetadata } from "@/app/[locale]/login/page";
