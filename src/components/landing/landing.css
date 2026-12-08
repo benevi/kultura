@@ -364,6 +364,8 @@ html:has(.kl.is-sala) { background: #171614; }
 }
 /* Pie: el tono del panel, sin línea (biblia §1). */
 .kl.is-sala .kl-foot { background: var(--surface); }
+/* El pie tiene otro tono: «Crear cuenta» del final no se pega a él. */
+.kl.is-sala .kl-closing { padding-bottom: clamp(72px, 10vh, 120px); }
 .kl.is-sala .kl-foot-sala-row { margin-bottom: clamp(64px, 12vh, 160px); }
 .kl.is-sala .kl-fword { color: var(--ink); }
 /* Colores forzados: las marcas de la comparativa se ven (el fondo lo cambiaría el sistema por Canvas). */
