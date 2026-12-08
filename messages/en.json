@@ -138,6 +138,7 @@
     "namePlaceholder": "e.g. moviebuff_92",
     "nameHint": "3-20 characters: letters, numbers and _. You can change it in Settings.",
     "nameHintGenerated": "Right now you're {current}. Leave it empty to keep it; you can change it in Settings.",
+    "nameCounter": "{max, plural, one {{count, number} of # character} other {{count, number} of # characters}}",
     "nameInvalid": "Letters, numbers and underscores only (3-20 characters).",
     "nameReserved": "That name is reserved. Try another one.",
     "nameTaken": "Someone already has that name. Try another one.",

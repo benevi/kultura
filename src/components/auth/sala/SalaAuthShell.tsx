@@ -80,8 +80,31 @@ interface SalaAuthShellProps {
   children: ReactNode
 }
 
-export async function SalaAuthShell({ locale, backLabel, image, children }: SalaAuthShellProps) {
+/**
+ * El pie de la entrada en «Sala»: enlaces legales (LSSI art. 10) y la
+ * atribución de los catálogos. Lo comparten el login, el reset y la bienvenida.
+ */
+export async function renderSalaAuthFooter(locale: string) {
   const tl = await getTranslations('legal')
+  return (
+    <footer data-sala-footer="" className="bg-sala-panel pb-6 pt-4 text-sala-ink-secondary">
+      <nav aria-label={tl('nav.label')} className="px-sala-margin">
+        <ul className="-mx-2 flex flex-wrap items-center">
+          {legalFooterLinks(tl).map((l) => (
+            <li key={l.key}>
+              <a href={`/${locale}${l.href}`} className={SALA_FOOTER_LINK}>
+                <SalaFooterText>{l.text}</SalaFooterText>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {await renderDataAttribution('px-sala-margin pt-2 sala-type-small', { sala: true })}
+    </footer>
+  )
+}
+
+export async function SalaAuthShell({ locale, backLabel, image, children }: SalaAuthShellProps) {
   return (
     <div
       data-theme="dark"
@@ -102,20 +125,7 @@ export async function SalaAuthShell({ locale, backLabel, image, children }: Sala
         <main id="main" className="w-full max-w-md flex-1 self-center px-sala-margin pb-12 pt-6 lg:self-start">
           {children}
         </main>
-        <footer data-sala-footer="" className="bg-sala-panel pb-6 pt-4 text-sala-ink-secondary">
-          <nav aria-label={tl('nav.label')} className="px-sala-margin">
-            <ul className="-mx-2 flex flex-wrap items-center">
-              {legalFooterLinks(tl).map((l) => (
-                <li key={l.key}>
-                  <a href={`/${locale}${l.href}`} className={SALA_FOOTER_LINK}>
-                    <SalaFooterText>{l.text}</SalaFooterText>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          {await renderDataAttribution('px-sala-margin pt-2 sala-type-small', { sala: true })}
-        </footer>
+        {await renderSalaAuthFooter(locale)}
       </div>
       {image}
     </div>

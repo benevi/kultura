@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   }),
   stats: vi.fn(),
   recent: vi.fn(),
+  sala: false,
 }))
 
 vi.mock('next/navigation', () => ({
@@ -47,6 +48,12 @@ vi.mock('@/lib/library/queries', () => ({ getRecentLibraryByStatus: h.recent }))
 vi.mock('@/lib/social/friends', () => ({ getFriendshipStatus: async () => 'none' }))
 vi.mock('@/i18n/navigation', () => ({ Link: () => null }))
 vi.mock('@/app/[locale]/welcome/WelcomeFlow', () => ({ WelcomeFlow: () => null }))
+vi.mock('@/lib/flags/sala', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/flags/sala')>()),
+  salaEntradaEnabled: async () => h.sala,
+}))
+vi.mock('@/components/welcome/sala/SalaWelcomeShell', () => ({ SalaWelcomeShell: () => null }))
+vi.mock('@/components/welcome/sala/SalaWelcomeFlow', () => ({ SalaWelcomeFlow: () => null }))
 
 function single(data: unknown, error: unknown = null) {
   const c: Record<string, unknown> = {}
@@ -147,6 +154,32 @@ describe('/welcome', () => {
     h.user = { ...NEW_USER, user_metadata: { terms_accepted: true } }
     const { WelcomeFlow } = await import('@/app/[locale]/welcome/WelcomeFlow')
     expect(findProps(await page(), WelcomeFlow)).toMatchObject({ needsTerms: true, termsOnly: false })
+  })
+
+  // En3: SALA_ENTRADA apagada, la página de hoy; encendida, el armazón de «Sala».
+  it('SALA_ENTRADA apagada: la página de hoy, sin nada de «Sala»', async () => {
+    const { SalaWelcomeShell } = await import('@/components/welcome/sala/SalaWelcomeShell')
+    const { SalaWelcomeFlow } = await import('@/components/welcome/sala/SalaWelcomeFlow')
+    const tree = await page()
+    expect((tree as ReactElement).type).toBe('div')
+    expect(findProps(tree, SalaWelcomeShell)).toBeNull()
+    expect(findProps(tree, SalaWelcomeFlow)).toBeNull()
+  })
+
+  it('SALA_ENTRADA encendida: `SalaWelcomeFlow` dentro de `SalaWelcomeShell`, con las mismas props', async () => {
+    h.sala = true
+    try {
+      const { WelcomeFlow } = await import('@/app/[locale]/welcome/WelcomeFlow')
+      const { SalaWelcomeShell } = await import('@/components/welcome/sala/SalaWelcomeShell')
+      const { SalaWelcomeFlow } = await import('@/components/welcome/sala/SalaWelcomeFlow')
+      const tree = (await page()) as ReactElement<{ locale: string }>
+      expect(tree.type).toBe(SalaWelcomeShell)
+      expect(tree.props.locale).toBe('es')
+      expect(findProps(tree, WelcomeFlow)).toBeNull()
+      expect(findProps(tree, SalaWelcomeFlow)).toMatchObject({ next: '/es/home', needsTerms: true, suggestChange: true, userId: 'u1' })
+    } finally {
+      h.sala = false
+    }
   })
 
   it('alta por email (términos en el alta): no vuelve a pedirlos', async () => {

@@ -138,6 +138,7 @@
     "namePlaceholder": "p. ej. cinefila_92",
     "nameHint": "3-20 caracteres: letras, números y _. Podrás cambiarlo en Ajustes.",
     "nameHintGenerated": "Ahora mismo eres {current}. Déjalo vacío para seguir así; podrás cambiarlo en Ajustes.",
+    "nameCounter": "{max, plural, one {{count, number} de # carácter} other {{count, number} de # caracteres}}",
     "nameInvalid": "Solo letras, números y guion bajo (3-20 caracteres).",
     "nameReserved": "Ese nombre está reservado. Prueba con otro.",
     "nameTaken": "Ese nombre ya lo tiene otra persona. Prueba con otro.",

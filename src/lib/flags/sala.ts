@@ -193,9 +193,10 @@ export function salaAvisosEnabled(): Promise<boolean> {
 
 /**
  * Entrada en «Sala» (`SALA_ENTRADA`, fase 8.5 En1): `/login` en sus tres
- * modos (entrar, crear cuenta y recuperar) y, desde En2, `/reset-password`.
+ * modos (entrar, crear cuenta y recuperar), desde En2 `/reset-password` y desde
+ * En3 `/welcome`.
  * La misma cookie y la misma lógica que las otras: con `0` la entrada sale
- * como hoy. Las dos páginas ya son dinámicas (`ƒ` en el build), así que en
+ * como hoy. Las tres páginas ya son dinámicas (`ƒ` en el build), así que en
  * `prueba` leer la cookie no cambia nada. La landing no la lee: seguirá estática (En5, solo con `1`).
  */
 export function salaEntradaEnabled(): Promise<boolean> {

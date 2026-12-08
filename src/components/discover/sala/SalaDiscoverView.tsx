@@ -32,7 +32,7 @@ import "@/styles/sala/tokens.css";
 import "@/styles/sala/fonts.css";
 import "@/styles/sala/title.css";
 
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import type { MediaItem } from "@/types/media";
 import type { DiscoverResult } from "@/lib/api/discover";
@@ -40,7 +40,7 @@ import { TYPE_ORDER, type DiscoverType } from "@/lib/discover/type-filters";
 import { googleBooksVolumeId } from "@/lib/media/google-books";
 import { cn } from "@/lib/utils/index";
 import type { FilterGroup } from "@/components/ui/FilterBar";
-import { SalaCheckIcon } from "@/components/sala/SalaCheckIcon";
+import { SalaToggleButton } from "@/components/sala/SalaToggleButton";
 import { SalaSelect } from "@/components/sala/SalaSelect";
 import { ELLIPSIS, buildPageWindow } from "@/components/ui/Pagination";
 import { GoogleBooksAttribution } from "@/components/media/GoogleBooksAttribution";
@@ -100,21 +100,6 @@ function DiceIcon() {
       <path d="M3 3h14v14H3z" />
       <path d="M7 7h.01M13 7h.01M10 10h.01M7 13h.01M13 13h.01" strokeWidth="3" />
     </svg>
-  );
-}
-
-/** Un botón que se enciende o se apaga: `SalaButton` con `aria-pressed` (como B2). */
-function Toggle({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <SalaButton
-      variant={pressed ? "primary" : "secondary"}
-      aria-pressed={pressed}
-      onClick={onClick}
-      icon={pressed ? <SalaCheckIcon /> : undefined}
-      className="px-4"
-    >
-      {children}
-    </SalaButton>
   );
 }
 
@@ -229,9 +214,9 @@ function View(props: ViewProps) {
         </p>
         <div className="flex flex-wrap gap-2">
           {TYPE_ORDER.map((tp) => (
-            <Toggle key={tp} pressed={tp === type} onClick={() => onTypeChange(tp)}>
+            <SalaToggleButton key={tp} pressed={tp === type} onClick={() => onTypeChange(tp)}>
               {tF(tp)}
-            </Toggle>
+            </SalaToggleButton>
           ))}
         </div>
       </div>
