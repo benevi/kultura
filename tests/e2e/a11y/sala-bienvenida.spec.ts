@@ -4,12 +4,14 @@
  * Y · nombre», a la vista también a 320), nombre con la casilla (alta con
  * Google) y formatos con los botones de Descubrir. axe sobre la página entera,
  * foco al `h1` de cada paso, objetivos de 24 px o más y 320 px. Puntuar y las
- * recomendaciones llegan en En4.
+ * recomendaciones (En4): rejilla de obras, estrellas con una sola parada
+ * (flechas, Inicio y Fin), nota «★ n», contador `status`, importar después.
  */
 import { test, expect, type Page } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
 import es from "../../../messages/es.json";
 import en from "../../../messages/en.json";
+import { STARTER_RATE_COUNT } from "../../../src/lib/recommendations/starter-titles";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { USER_ID } = require("./fixtures.cjs");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -209,13 +211,138 @@ test("en escritorio (1440), axe en el nombre", async ({ page }) => {
   await expectNoBlockingViolations(page, "bienvenida sala a 1440");
 });
 
-test("puntuar primero (términos aceptados): «Paso 1 de 3 · Tus notas» y «Saltar»", async ({ page }) => {
+async function openRate(page: Page) {
   await newAccount({ terms: true });
   await open(page, "/es/welcome");
   await expect(page.locator("[data-sala-welcome]")).toHaveCount(1);
-  await expect(progress(page)).toHaveText(stepLine(es, 1, 3, "rate"));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(es.onboarding.rateTitle);
-  await expect(page.getByRole("button", { name: es.onboarding.skipAll })).toBeVisible();
+  const heading = page.getByRole("heading", { level: 1, name: es.onboarding.rateTitle });
+  await expect(heading).toBeVisible();
+  return heading;
+}
+
+const firstStars = (page: Page) => page.locator("[data-sala-rate-stars]").first();
+
+test.describe("puntuar (En4)", () => {
+  test("puntuar primero: «Paso 1 de 3 · Tus notas», rejilla de obras, contador `status`, importar después y axe", async ({ page }) => {
+    await openRate(page);
+    await expect(progress(page)).toHaveText(stepLine(es, 1, 3, "rate"));
+    await expect(page.getByRole("button", { name: es.onboarding.skipAll })).toBeVisible();
+    const list = page.getByRole("list", { name: es.onboarding.rateTitle });
+    await expect(list.getByRole("listitem")).toHaveCount(STARTER_RATE_COUNT);
+    await expect(page.locator("[data-sala-rate-count]")).toHaveAttribute("role", "status");
+    // «¿Vienes de otra app?» va después de las obras.
+    const after = await page.evaluate(() => {
+      const l = document.querySelector("[data-sala-list]")!;
+      const i = document.querySelector("[data-sala-welcome-import]")!;
+      return !!(l.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(after).toBe(true);
+    const next = page.getByRole("button", { name: es.onboarding.toRecommendations });
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    await expectNoBlockingViolations(page, "bienvenida sala, puntuar");
+  });
+
+  test("estrellas: una sola parada; flechas, Inicio y Fin cambian `aria-checked`; la nota se ve «★ n»", async ({ page }) => {
+    await openRate(page);
+    const group = firstStars(page);
+    const radios = group.getByRole("radio");
+    await expect(radios).toHaveCount(5);
+    await expect(group.locator('[tabindex="0"]')).toHaveCount(1);
+    await radios.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(radios.nth(0)).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(radios.nth(1)).toHaveAttribute("aria-checked", "true");
+    await expect(radios.nth(1)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(radios.nth(4)).toHaveAttribute("aria-checked", "true");
+    await expect(radios.nth(4)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(radios.nth(0)).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(radios.nth(3)).toHaveAttribute("aria-checked", "true");
+    await expect(group.locator('[tabindex="0"]')).toHaveCount(1);
+    const tile = page.locator("[data-sala-rate-tile]").first();
+    await expect(tile.locator("[data-sala-rate-score]")).toHaveText("★ 4");
+    await expect(page.locator("[data-sala-rate-count]")).toHaveText("1 de 3 notas");
+    // Tab sale del grupo: la siguiente parada ya no es una estrella de este título.
+    await page.keyboard.press("Tab");
+    const inside = await group.evaluate((g) => g.contains(document.activeElement));
+    expect(inside).toBe(false);
+    await expectNoBlockingViolations(page, "bienvenida sala, puntuar con nota");
+  });
+
+  test("tres notas habilitan «Ver mis recomendaciones»; recomendaciones con foco al `h1` y axe", async ({ page }) => {
+    await openRate(page);
+    const groups = page.locator("[data-sala-rate-stars]");
+    for (let i = 0; i < 3; i++) await groups.nth(i).getByRole("radio").nth(3).click();
+    const next = page.getByRole("button", { name: es.onboarding.toRecommendations });
+    await expect(next).not.toHaveAttribute("aria-disabled", "true");
+    await next.click();
+    const heading = page.getByRole("heading", { level: 1, name: es.onboarding.recsTitle });
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveAccessibleDescription(stepDescription(es, 2, 3, "recs"));
+    await expect(progress(page)).toHaveText(stepLine(es, 2, 3, "recs"));
+    await expectNoBlockingViolations(page, "bienvenida sala, recomendaciones");
+    await page.getByRole("button", { name: es.onboarding.back }).click();
+    await expect(page.getByRole("heading", { level: 1, name: es.onboarding.rateTitle })).toBeFocused();
+  });
+
+  test("«¿Vienes de otra app?» abierto: importador compacto (sin «Cómo sacarlo»), axe y 320 px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await openRate(page);
+    const panel = page.getByRole("region", { name: es.import.welcome.title });
+    const toggle = panel.getByRole("button", { name: es.import.welcome.open });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.getByRole("button", { name: es.import.chooseFile })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: es.import.howTo })).toHaveCount(0);
+    await expectNoHorizontalScroll(page, 320);
+    await expectNoBlockingViolations(page, "bienvenida sala, importar abierto");
+  });
+
+  test("en inglés: puntuar con sus textos y axe", async ({ page }) => {
+    await newAccount({ terms: true });
+    await open(page, "/en/welcome");
+    await expect(page.getByRole("heading", { level: 1, name: en.onboarding.rateTitle })).toBeVisible();
+    await expect(progress(page)).toHaveText(stepLine(en, 1, 3, "rate"));
+    await expect(firstStars(page).getByRole("radio").first()).toHaveAccessibleName("1 star");
+    await expectNoBlockingViolations(page, "bienvenida sala, puntuar en inglés");
+  });
+
+  test("estrellas, botones y enlaces miden 24 px o más (2.5.8)", async ({ page }) => {
+    await openRate(page);
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("header button, main button, footer nav a")]
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { el: `${el.tagName} ${el.textContent?.trim() || el.getAttribute("aria-label") || el.id}`, w: r.width, h: r.height };
+        })
+        .filter((x) => x.w < 24 || x.h < 24)
+    );
+    expect(small).toEqual([]);
+  });
+
+  test("a 320 px, sin desplazamiento lateral en puntuar ni en recomendaciones", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await openRate(page);
+    await expect(progress(page)).toBeVisible();
+    await expectNoHorizontalScroll(page, 320);
+    await page.getByRole("button", { name: es.onboarding.skipStep }).click();
+    await expect(page.getByRole("heading", { level: 1, name: es.onboarding.recsTitle })).toBeFocused();
+    await expectNoHorizontalScroll(page, 320);
+  });
+
+  test("en escritorio (1440), axe en puntuar y en recomendaciones", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openRate(page);
+    await expectNoBlockingViolations(page, "bienvenida sala, puntuar a 1440");
+    await page.getByRole("button", { name: es.onboarding.skipStep }).click();
+    await expect(page.getByRole("heading", { level: 1, name: es.onboarding.recsTitle })).toBeFocused();
+    await expectNoBlockingViolations(page, "bienvenida sala, recomendaciones a 1440");
+  });
 });
 
 test("sin la cookie de prueba, la bienvenida de hoy", async ({ page }) => {

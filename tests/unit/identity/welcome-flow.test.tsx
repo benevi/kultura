@@ -36,6 +36,10 @@ vi.mock('@/components/media/PosterImage', () => ({ PosterImage: () => null }))
 vi.mock('@/components/home/AiRecommendations', () => ({
   AiRecommendations: () => <section aria-label="ai-recs-stub" />,
 }))
+// En4: en «Sala», el «Para ti» de Inicio (`SalaHomeForYou`).
+vi.mock('@/components/home/sala/SalaHomeForYou', () => ({
+  SalaHomeForYou: () => <section aria-label="ai-recs-stub" />,
+}))
 
 import { WelcomeFlow } from '@/app/[locale]/welcome/WelcomeFlow'
 import { SalaWelcomeFlow } from '@/components/welcome/sala/SalaWelcomeFlow'
@@ -125,11 +129,17 @@ describe.each(SKINS)('WelcomeFlow (%s)', (_name, sala) => {
     const groups = screen.getAllByRole('radiogroup')
     expect(groups).toHaveLength(STARTER_RATE_COUNT)
     const next = screen.getByRole('button', { name: 'toRecommendations' })
-    expect(next).toBeDisabled()
+    // Hoy, `disabled`; en «Sala», `aria-disabled` (conserva el foco, A16) y no avanza.
+    if (sala) {
+      expect(next).toHaveAttribute('aria-disabled', 'true')
+      fireEvent.click(next)
+      expect(screen.getByRole('heading', { name: 'rateTitle' })).toBeInTheDocument()
+    } else expect(next).toBeDisabled()
     for (const group of groups.slice(0, 3)) {
       fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":4}' }))
     }
     expect(next).toBeEnabled()
+    expect(next).not.toHaveAttribute('aria-disabled')
     fireEvent.click(next)
     await screen.findByRole('heading', { name: 'recsTitle' })
     const rated = calls('/api/library')

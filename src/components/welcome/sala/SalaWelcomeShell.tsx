@@ -9,6 +9,7 @@
 
 import type { ReactNode } from 'react'
 import { SalaChromeAssets } from '@/components/layout/sala/SalaChromeAssets'
+import { SalaWelcomeAssets } from './SalaWelcomeAssets'
 import { renderSalaAuthFooter } from '@/components/auth/sala/SalaAuthShell'
 
 export async function SalaWelcomeShell({ locale, children }: { locale: string; children: ReactNode }) {
@@ -20,6 +21,7 @@ export async function SalaWelcomeShell({ locale, children }: { locale: string; c
       className="flex min-h-dvh flex-col bg-sala-background font-sala-text text-sala-ink"
     >
       <SalaChromeAssets />
+      <SalaWelcomeAssets />
       {children}
       {await renderSalaAuthFooter(locale)}
     </div>

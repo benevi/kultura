@@ -225,6 +225,9 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
     //   `loading.tsx`, igual.
     // - `SalaConversation` (fase 8.5, C3): una conversación, igual; y
     //   `SalaConversationSkeleton`, su esqueleto.
+    // - `SalaWelcomeTitleStyles` (fase 8.5, En4): `title.css` para la rejilla
+    //   de puntuar de la bienvenida, por `next/dynamic` desde el armazón de
+    //   «Sala», que solo se pinta con la bandera `SALA_ENTRADA` encendida.
     expect(importers.sort()).toEqual([
       "src/components/chat/sala/SalaChat.tsx",
       "src/components/chat/sala/SalaChatSkeleton.tsx",
@@ -258,6 +261,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/settings/sala/SalaSettings.tsx",
       "src/components/settings/sala/SalaSettingsSkeleton.tsx",
       "src/components/settings/sala/import/SalaImport.tsx",
+      "src/components/welcome/sala/SalaWelcomeTitleStyles.tsx",
     ]);
   });
 });

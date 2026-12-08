@@ -38,6 +38,10 @@ vi.mock('@/components/media/PosterImage', () => ({ PosterImage: () => null }))
 vi.mock('@/components/home/AiRecommendations', () => ({
   AiRecommendations: () => <section aria-label="ai-recs-stub" />,
 }))
+// En4: en «Sala», el «Para ti» de Inicio (`SalaHomeForYou`).
+vi.mock('@/components/home/sala/SalaHomeForYou', () => ({
+  SalaHomeForYou: () => <section aria-label="ai-recs-stub" />,
+}))
 
 import { SalaWelcomeFlow } from '@/components/welcome/sala/SalaWelcomeFlow'
 import { WELCOME_FORMATS } from '@/app/[locale]/welcome/FormatChips'
