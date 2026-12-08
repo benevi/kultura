@@ -10,6 +10,8 @@ import { sceneColors } from "@/lib/landing/scene-color";
 import { LandingMotion } from "./LandingMotion";
 import { LandingFooter, type LandingFooterCopy } from "./LandingFooter";
 import { LandingSalaHeader } from "./LandingSalaHeader";
+import { LandingWord } from "./LandingWord";
+import { SalaLogo } from "@/components/sala/SalaLogo";
 import { CONTENIDO, TEXTO, salaButtonClasses } from "@/components/sala/sala-button-classes";
 import { CLASES as SALA_LINK, TEXTO_SUELTO } from "@/components/sala/sala-link-classes";
 import { cn } from "@/lib/utils/index";
@@ -134,7 +136,8 @@ function salaLabel(text: string) {
  * `sala` (En5a, `SALA_ENTRADA=1`): la misma página alineada con «Sala»:
  * tintas y fondo, esquinas rectas (también las que pinta WebGL, `--kl-cut`),
  * foco de 3 px, botones, cabecera y pie (estos dos ya con el texto de «Sala»).
- * La tipografía del resto y la palabra como logo llegan en En5b.
+ * En5b: la palabra del hero y la del pie son el trazado del logo D1, el texto
+ * va en Instrument Sans y los `h2` en Anybody (todo en `landing.css`).
  */
 export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingScenes; copy: LandingCopy; base: string; sala?: boolean }) {
   const { locale } = copy;
@@ -178,7 +181,12 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
       }}
     >
       <div className="kl-intro" aria-hidden="true">
+        {sala ? (
+          // En5b: el destello lleva el logotipo entero (bloque + palabra).
+          <span><SalaLogo height={24} /></span>
+        ) : (
         <span className="kl-display">KULTURA</span>
+        )}
       </div>
       <LandingMotion scenes={heroScenes} />
 
@@ -214,10 +222,19 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
           <canvas className="kl-bg" aria-hidden="true" />
           {/* A39: la promesa va dentro del `h1` para quien usa lector; a la
               vista ya está en el párrafo de abajo (que el lector se salta). */}
+          {sala ? (
+            // En5b ([Q4]): la palabra del logo D1 en trazado (sin fuente);
+            // el lector lee el texto, igual que hoy.
+            <h1 className="kl-word" id="kl-h1">
+              <LandingWord />
+              <span className="kl-sr">KULTURA: {copy.hero.lead}</span>
+            </h1>
+          ) : (
           <h1 className="kl-word kl-display" id="kl-h1">
             <span>KULTURA</span>
             <span className="kl-sr">: {copy.hero.lead}</span>
           </h1>
+          )}
           <canvas className="kl-fg" aria-hidden="true" />
           <div className="kl-hero-foot">
             <div>

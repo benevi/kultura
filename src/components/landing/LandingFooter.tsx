@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SALA_FOOTER_LINK, SalaFooterLogo, SalaFooterText } from "@/components/layout/sala/SalaFooterParts";
+import { LandingWord } from "./LandingWord";
 
 export interface LandingFooterCopy {
   /** Nombre de la `nav` del pie. */
@@ -43,8 +44,9 @@ export function LandingFooter({ copy, base, bigWord = false, sala = false }: { c
           </nav>
         </div>
         {bigWord && (
-          <div className="kl-fword kl-display" aria-hidden="true" data-reveal="">
-            KULTURA
+          // En5b: la misma palabra del logo que abre la portada.
+          <div className="kl-fword" aria-hidden="true" data-reveal="">
+            <LandingWord />
           </div>
         )}
         <div className="kl-legal">

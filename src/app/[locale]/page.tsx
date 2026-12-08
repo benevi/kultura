@@ -158,7 +158,8 @@ export default async function HomePage({ params }: Props) {
   };
 
   return (
-    <div className={kulturaDisplay.variable}>
+    // En5b: con «Sala» la portada no usa `kulturaDisplay` (la palabra es un trazado).
+    <div className={sala ? undefined : kulturaDisplay.variable}>
       <Landing scenes={scenes} copy={copy} base={`/${locale}`} sala={sala} />
       <script
         type="application/ld+json"

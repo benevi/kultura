@@ -1,10 +1,12 @@
 /**
- * Fase 8.5 En5a: la portada en «Sala» (`SALA_ENTRADA=1`). La portada es
+ * Fase 8.5 En5a y En5b: la portada en «Sala» (`SALA_ENTRADA=1`). La portada es
  * estática y no lee la cookie de prueba ([Q3]): con `prueba` (`env.cjs`, el
  * CI) sale la de hoy y este spec solo comprueba eso; con la red arrancada con
  * `SALA_ENTRADA=1` comprueba la de «Sala» (axe en es y en, cabecera encima de
  * la imagen, foco de 3 px sin recortes, contraste del botón de la escena,
- * objetivos de 24 px o más, 320 px y teclado). `pages.spec.ts` pasa axe,
+ * objetivos de 24 px o más, 320 px y teclado; En5b: la palabra es el trazado
+ * del logo, texto en Instrument Sans, `h2` en Anybody y nada por debajo de
+ * 14 px). `pages.spec.ts` pasa axe,
  * reflow y Tab en la portada con cualquiera de las dos.
  */
 import { test, expect } from "@playwright/test";
@@ -106,6 +108,36 @@ test.describe("con SALA_ENTRADA=1", () => {
     expect(small).toEqual([]);
   });
 
+  test("tipografía (En5b): la palabra es el logo a lo ancho, texto en Instrument Sans, `h2` en Anybody, nada por debajo de 14 px", async ({ page }) => {
+    await open(page, "/es");
+    const info = await page.evaluate(() => {
+      const kl = document.querySelector(".kl.is-sala")!;
+      const word = document.querySelector(".kl-word svg")!.getBoundingClientRect();
+      const fam = (sel: string) => getComputedStyle(document.querySelector(sel)!).fontFamily;
+      // Texto visible (hojas con texto propio) por debajo de 14 px. Fuera la
+      // atribución de datos: es el componente común de los pies de «Sala»
+      // (12 px en todas partes), no de la portada.
+      const small = [...kl.querySelectorAll<HTMLElement>("*")]
+        .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()))
+        .filter((el) => el.getClientRects().length > 0 && !el.closest(".kl-sr, [aria-hidden=true], .kl-legal > :not(p:first-child)"))
+        .filter((el) => parseFloat(getComputedStyle(el).fontSize) < 14)
+        .map((el) => `${el.tagName}.${el.className}: ${getComputedStyle(el).fontSize}`);
+      return {
+        word: word.width / window.innerWidth,
+        body: fam(".kl-lead"),
+        h2: [...document.querySelectorAll(".kl h2")].map((h) => getComputedStyle(h).fontFamily),
+        h3: fam(".kl-card h3"),
+        small,
+      };
+    });
+    expect(info.word).toBeGreaterThan(0.9);
+    expect(info.body).toMatch(/^"?Instrument Sans/);
+    expect(info.h3).toMatch(/^"?Instrument Sans/);
+    expect(info.h2.length).toBeGreaterThan(0);
+    for (const f of info.h2) expect(f).toMatch(/^"?Anybody/);
+    expect(info.small).toEqual([]);
+  });
+
   test("teclado: cada parada se ve y tiene foco", async ({ page }) => {
     await open(page, "/es");
     const stops = await walkTab(page, 14);
@@ -126,7 +158,7 @@ test.describe("con SALA_ENTRADA=1, a 320 px", () => {
       expect((await a.boundingBox())!.height).toBeLessThanOrEqual(52);
     }
     const bottom = await header.evaluate((el) => el.getBoundingClientRect().bottom - 36);
-    const word = await page.locator(".kl-word span:not(.kl-sr)").evaluate((el) => el.getBoundingClientRect().top);
+    const word = await page.locator(".kl-word svg").evaluate((el) => el.getBoundingClientRect().top);
     expect(word, "la palabra empieza bajo la parte opaca del velo").toBeGreaterThanOrEqual(bottom);
     await expect(header.getByRole("link", { name: es.landing.hero.cta })).toBeVisible();
     await expectNoHorizontalScroll(page, 320);
