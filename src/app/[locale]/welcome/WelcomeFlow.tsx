@@ -35,12 +35,6 @@ interface WelcomeFlowProps {
   /** Alta con Google: falta la casilla de edad y términos (SEG-7). */
   needsTerms: boolean
   /**
-   * Bandera WELCOME_RATE_FIRST (la lee el servidor). No se aplica si falta la
-   * casilla de edad y términos (alta con Google): esa va siempre lo primero,
-   * con el orden de siempre.
-   */
-  rateFirst?: boolean
-  /**
    * En0a: la cuenta ya hizo el onboarding y solo le falta aceptar los términos
    * (anterior a la casilla, o alta con Google que salió sin marcarla). Solo se
    * pinta la casilla, sin saltar ni progreso, con «Cerrar sesión» como salida.
@@ -52,11 +46,11 @@ interface WelcomeFlowProps {
   userId?: string | null
 }
 
-export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon = null, suggestChange, needsTerms, rateFirst = false, termsOnly = false, importMessages = null, userId = null }: WelcomeFlowProps) {
+export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon = null, suggestChange, needsTerms, termsOnly = false, importMessages = null, userId = null }: WelcomeFlowProps) {
   const t = useTranslations('onboarding')
   const router = useRouter()
 
-  const { steps, step, setStep, stepIndex, isFirstStep, goNext, goBack, headingRef } = useWelcomeSteps(rateFirst, needsTerms, termsOnly)
+  const { steps, step, setStep, stepIndex, isFirstStep, goNext, goBack, headingRef } = useWelcomeSteps(needsTerms, termsOnly)
   const isLastStep = stepIndex === steps.length - 1
   // Puntuar primero (En0f): el nombre cierra el recorrido y su botón termina.
   const nameLast = !termsOnly && steps[steps.length - 1] === 'name'

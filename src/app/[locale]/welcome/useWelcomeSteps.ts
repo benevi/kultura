@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { initialSteps, type Step } from './welcome-steps'
 
 /** Paso actual del onboarding, avance y retroceso, y el foco al título de cada paso. */
-export function useWelcomeSteps(rateFirst: boolean, needsTerms: boolean, termsOnly = false) {
+export function useWelcomeSteps(needsTerms: boolean, termsOnly = false) {
   // El orden se fija al entrar: no cambia a mitad del recorrido.
-  const [steps] = useState<readonly Step[]>(() => initialSteps(rateFirst, needsTerms, termsOnly))
+  const [steps] = useState<readonly Step[]>(() => initialSteps(needsTerms, termsOnly))
   const [step, setStep] = useState<Step>(steps[0])
   const stepIndex = steps.indexOf(step)
   const isFirstStep = stepIndex === 0

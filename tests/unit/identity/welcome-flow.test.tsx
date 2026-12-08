@@ -63,6 +63,16 @@ function renderFlow(props: Partial<Parameters<typeof WelcomeFlow>[0]> = {}) {
   )
 }
 
+/** Orden de siempre (solo con la casilla pendiente): se marca para poder seguir. */
+const checkTerms = () => fireEvent.click(screen.getByRole('checkbox'))
+
+/** Puntuar primero: sin notas, «Saltar paso» y «Continuar» llevan al nombre (el último). */
+async function toNameLast() {
+  fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'continue' }))
+  await screen.findByRole('heading', { name: 'nameTitle' })
+}
+
 // jsdom no implementa scrollTo: cada paso nuevo lo llama.
 beforeEach(() => {
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
@@ -117,16 +127,19 @@ describe('WelcomeFlow', () => {
     expect(calls('/api/settings').pop()).toEqual({ onboarding_done: true })
   })
 
-  it('con el nombre vacío y los términos ya aceptados no llama a la API', async () => {
+  it('con el nombre vacío y los términos ya aceptados, al terminar solo se marca el final', async () => {
     renderFlow({ needsTerms: false })
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    await screen.findByRole('heading', { name: 'formatsTitle' })
+    await toNameLast()
     expect(global.fetch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'finish' }))
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
+    expect(calls('/api/settings')).toEqual([{ onboarding_done: true }])
   })
 
   it('nombre cogido → error en el campo y se queda en el paso', async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'conflict', message: 'username_taken' } }), { status: 409 }))
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepe_00' } })
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     expect(await screen.findByText('nameTaken')).toBeInTheDocument()
@@ -134,7 +147,8 @@ describe('WelcomeFlow', () => {
   })
 
   it('nombre reservado → error sin llamar a la API', () => {
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'admin' } })
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     expect(screen.getByText('nameReserved')).toBeInTheDocument()
@@ -194,8 +208,6 @@ describe('WelcomeFlow', () => {
 
   it('una nota que no se guarda se descuenta y se avisa', async () => {
     renderFlow({ needsTerms: false })
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'continueAll' }))
     await screen.findByRole('heading', { name: 'rateTitle' })
     global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 502 }))
     const [group] = screen.getAllByRole('radiogroup')
@@ -206,8 +218,6 @@ describe('WelcomeFlow', () => {
 
   it('las estrellas se manejan con flechas (un tope de Tab por título)', async () => {
     renderFlow({ needsTerms: false })
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'continueAll' }))
     const [group] = await screen.findAllByRole('radiogroup')
     const stars = within(group).getAllByRole('radio')
     expect(stars.filter((s) => s.tabIndex === 0)).toHaveLength(1)
@@ -220,15 +230,16 @@ describe('WelcomeFlow', () => {
   })
 })
 
-// Fase 8.2 («Llegar», bandera WELCOME_RATE_FIRST): puntuar es la primera pantalla.
-describe('WelcomeFlow con rateFirst', () => {
+// Fase 8.2 («Llegar»; En0j quitó su bandera): con la casilla ya aceptada,
+// puntuar es la primera pantalla.
+describe('WelcomeFlow: puntuar primero', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     global.fetch = vi.fn().mockImplementation(async () => ok())
   })
 
   it('empieza por puntuar: la primera obra se guarda sin pasar por nombre ni formatos', async () => {
-    renderFlow({ needsTerms: false, rateFirst: true })
+    renderFlow({ needsTerms: false })
 
     // Primera pantalla: puntuar, sin «Atrás», en 3 pasos.
     expect(screen.getByRole('heading', { name: 'rateTitle' })).toBeInTheDocument()
@@ -263,17 +274,20 @@ describe('WelcomeFlow con rateFirst', () => {
     expect(calls('/api/settings')).toEqual([{ username: 'cinefila_92', avatar_icon: 'fox', onboarding_done: true }])
   })
 
-  // A12: «Saltar» no pierde lo escrito en el paso del nombre.
+  // A12: «Saltar» no pierde lo escrito en el paso del nombre (el nombre va
+  // primero solo en el orden de siempre, con la casilla pendiente).
   it('saltar con un nombre escrito lo guarda junto con el final', async () => {
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepa_lee' } })
     fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
     await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
-    expect(calls('/api/settings')).toEqual([{ username: 'pepa_lee', onboarding_done: true }])
+    expect(calls('/api/settings')).toEqual([{ username: 'pepa_lee', accept_terms: true, onboarding_done: true }])
   })
 
   it('saltar con un nombre que no vale vuelve al campo con su error, sin perderlo', async () => {
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'a b' } })
     fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
     expect(await screen.findByText('nameInvalid')).toBeInTheDocument()
@@ -284,7 +298,8 @@ describe('WelcomeFlow con rateFirst', () => {
 
   it('saltar con un nombre cogido vuelve al nombre con el error', async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'conflict', message: 'username_taken' } }), { status: 409 }))
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepa_lee' } })
     fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
     expect(await screen.findByText('nameTaken')).toBeInTheDocument()
@@ -293,7 +308,7 @@ describe('WelcomeFlow con rateFirst', () => {
 
   it('si no se puede guardar el final, lo dice y deja seguir igualmente', async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 500 }))
-    renderFlow({ needsTerms: false, rateFirst: true, next: '/es/u/benevi' })
+    renderFlow({ needsTerms: false, next: '/es/u/benevi' })
     fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('finishError')
     expect(h.replace).not.toHaveBeenCalled()
@@ -303,20 +318,21 @@ describe('WelcomeFlow con rateFirst', () => {
 
   it('tras un fallo al terminar, reintentar vuelve a enviar el nombre escrito', async () => {
     global.fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 500 })).mockImplementation(async () => ok())
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepa_lee' } })
     fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('finishError')
     fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
     await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
     expect(calls('/api/settings')).toEqual([
-      { username: 'pepa_lee', onboarding_done: true },
-      { username: 'pepa_lee', onboarding_done: true },
+      { username: 'pepa_lee', accept_terms: true, onboarding_done: true },
+      { username: 'pepa_lee', accept_terms: true, onboarding_done: true },
     ])
   })
 
   it('con puntuar primero, en el último paso (nombre) no hay «Saltar»: su botón ya termina', async () => {
-    renderFlow({ needsTerms: false, rateFirst: true })
+    renderFlow({ needsTerms: false })
     fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
     fireEvent.click(await screen.findByRole('button', { name: 'continue' }))
     await screen.findByRole('heading', { name: 'nameTitle' })
@@ -326,14 +342,15 @@ describe('WelcomeFlow con rateFirst', () => {
 
   it('el personaje que ya tiene la cuenta sale elegido y, si no cambia, no se envía', async () => {
     renderFlow({ needsTerms: false, currentAvatarIcon: 'owl' })
+    await toNameLast()
     expect(screen.getByRole('radio', { name: 'characters.owl' })).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'finish' }))
     await waitFor(() => expect(h.replace).toHaveBeenCalled())
     expect(calls('/api/settings')).toEqual([{ onboarding_done: true }])
   })
 
   it('los formatos son un filtro dentro de puntuar: elegir uno pone sus títulos primero', () => {
-    renderFlow({ needsTerms: false, rateFirst: true })
+    renderFlow({ needsTerms: false })
     const games = screen.getByRole('button', { name: /formats\.game/ })
     fireEvent.click(games)
     expect(games).toHaveAttribute('aria-pressed', 'true')
@@ -344,12 +361,13 @@ describe('WelcomeFlow con rateFirst', () => {
   })
 
   it('initialSteps: con la casilla pendiente, puntuar primero no se aplica', () => {
-    expect(initialSteps(true, true)).toEqual(['name', 'formats', 'rate', 'recs'])
-    expect(initialSteps(true, false)).toEqual(['rate', 'recs', 'name'])
+    expect(initialSteps(true)).toEqual(['name', 'formats', 'rate', 'recs'])
+    expect(initialSteps(false)).toEqual(['rate', 'recs', 'name'])
+    expect(initialSteps(false, true)).toEqual(['name'])
   })
 
   it('si falta la casilla de edad y términos (alta con Google), el orden es el de siempre', () => {
-    renderFlow({ needsTerms: true, rateFirst: true })
+    renderFlow({ needsTerms: true })
     expect(screen.getByRole('heading', { name: 'nameTitle' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
     expect(screen.getByText('stepOf:{"current":1,"total":4}')).toBeInTheDocument()
@@ -387,7 +405,9 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     global.fetch = vi.fn().mockImplementation(async () => ok())
   })
 
+  /** Orden de siempre (casilla pendiente): nombre → formatos → puntuar. */
   async function toRateStep() {
+    checkTerms()
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     fireEvent.click(await screen.findByRole('button', { name: 'continueAll' }))
     await screen.findByRole('heading', { name: 'rateTitle' })
@@ -395,10 +415,10 @@ describe('WelcomeFlow: caracterización (C12)', () => {
 
   it('el foco va al título de cada paso nuevo, nunca al cargar', async () => {
     renderFlow({ needsTerms: false })
-    expect(screen.getByRole('heading', { name: 'nameTitle' })).not.toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'rateTitle' })).not.toHaveFocus()
     expect(window.scrollTo).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    const heading = await screen.findByRole('heading', { name: 'formatsTitle' })
+    fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
+    const heading = await screen.findByRole('heading', { name: 'recsTitle' })
     expect(heading).toHaveFocus()
     expect(heading).toHaveAttribute('id', 'welcome-heading')
     expect(heading).toHaveAttribute('tabindex', '-1')
@@ -408,28 +428,29 @@ describe('WelcomeFlow: caracterización (C12)', () => {
   it('progreso: «paso X de N» y aria-current en el paso actual', async () => {
     renderFlow({ needsTerms: false })
     const nav = screen.getByRole('navigation', { name: 'progressLabel' })
-    expect(within(nav).getByText('stepOf:{"current":1,"total":4}')).toBeInTheDocument()
+    expect(within(nav).getByText('stepOf:{"current":1,"total":3}')).toBeInTheDocument()
     let items = within(nav).getAllByRole('listitem')
-    expect(items).toHaveLength(4)
+    expect(items).toHaveLength(3)
     expect(items[0]).toHaveAttribute('aria-current', 'step')
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    await screen.findByRole('heading', { name: 'formatsTitle' })
-    expect(within(nav).getByText('stepOf:{"current":2,"total":4}')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
+    await screen.findByRole('heading', { name: 'recsTitle' })
+    expect(within(nav).getByText('stepOf:{"current":2,"total":3}')).toBeInTheDocument()
     items = within(nav).getAllByRole('listitem')
     expect(items[0]).not.toHaveAttribute('aria-current')
     expect(items[1]).toHaveAttribute('aria-current', 'step')
   })
 
   it('el saludo y la falta de «Atrás» solo en el primer paso; «Atrás» conserva lo escrito', async () => {
-    renderFlow({ needsTerms: false, suggestChange: false, currentUsername: 'pepa' })
+    renderFlow({ suggestChange: false, currentUsername: 'pepa' })
     expect(screen.getByText('welcomeBadge')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'back' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('nameLabel')).toHaveValue('pepa')
     expect(screen.getByText('nameHint')).toBeInTheDocument()
-    // Sin cambios en el nombre: avanza sin llamar a la API.
+    // Sin cambios en el nombre: solo se guarda la casilla.
+    checkTerms()
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     await screen.findByRole('heading', { name: 'formatsTitle' })
-    expect(global.fetch).not.toHaveBeenCalled()
+    expect(calls('/api/settings')).toEqual([{ accept_terms: true }])
     fireEvent.click(screen.getByRole('button', { name: /formats\.anime/ }))
     expect(screen.getByRole('button', { name: 'continue' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'back' }))
@@ -441,13 +462,14 @@ describe('WelcomeFlow: caracterización (C12)', () => {
   })
 
   it('con nombre generado, el campo empieza vacío y la pista enseña el actual', () => {
-    renderFlow({ needsTerms: false })
+    renderFlow()
     expect(screen.getByLabelText('nameLabel')).toHaveValue('')
     expect(screen.getByText('nameHintGenerated:{"current":"u_3f9a1c"}')).toBeInTheDocument()
   })
 
   it('nombre con formato inválido → error, foco en el campo y sin API; escribir lo borra', () => {
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     const input = screen.getByLabelText('nameLabel')
     fireEvent.change(input, { target: { value: 'a b' } })
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
@@ -461,7 +483,8 @@ describe('WelcomeFlow: caracterización (C12)', () => {
 
   it('invalid_input del servidor → nameInvalid en el campo', async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'invalid_input', message: 'x' } }), { status: 400 }))
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepe_01' } })
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     expect(await screen.findByText('nameInvalid')).toBeInTheDocument()
@@ -470,7 +493,8 @@ describe('WelcomeFlow: caracterización (C12)', () => {
 
   it('conflict con username_reserved del servidor → nameReserved', async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'conflict', message: 'username_reserved' } }), { status: 409 }))
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepe_02' } })
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     expect(await screen.findByText('nameReserved')).toBeInTheDocument()
@@ -478,7 +502,8 @@ describe('WelcomeFlow: caracterización (C12)', () => {
 
   it('otro fallo al guardar el nombre → aviso (role=alert) y se queda en el paso', async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 500 }))
-    renderFlow({ needsTerms: false })
+    renderFlow()
+    checkTerms()
     fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'pepe_03' } })
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('saveError')
@@ -493,7 +518,6 @@ describe('WelcomeFlow: caracterización (C12)', () => {
 
   it('puntuar: contador accesible, pista del mínimo y «Saltar paso» que guarda lo pendiente', async () => {
     renderFlow({ needsTerms: false })
-    await toRateStep()
     expect(screen.getByRole('status')).toHaveTextContent(`rateProgress:{"count":0,"min":${STARTER_MIN_RATINGS}}`)
     const next = screen.getByRole('button', { name: 'toRecommendations' })
     expect(next).toHaveAttribute('aria-describedby', 'rate-min-hint')
@@ -515,7 +539,6 @@ describe('WelcomeFlow: caracterización (C12)', () => {
 
   it('con el mínimo de notas: estado «listo», sin «Saltar paso» y el cuerpo de recomendaciones con notas', async () => {
     renderFlow({ needsTerms: false })
-    await toRateStep()
     for (const group of screen.getAllByRole('radiogroup').slice(0, STARTER_MIN_RATINGS)) {
       fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":4}' }))
     }
@@ -533,24 +556,21 @@ describe('WelcomeFlow: caracterización (C12)', () => {
   })
 
   // «Saltar todo» con una nota aún en el debounce: se guarda antes de terminar.
-  for (const rateFirst of [false, true]) {
-    it(`saltar todo guarda la nota pendiente antes de terminar${rateFirst ? ' (rateFirst)' : ''}`, async () => {
-      renderFlow({ needsTerms: false, rateFirst })
-      if (!rateFirst) await toRateStep()
-      const [group] = screen.getAllByRole('radiogroup')
-      fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":4}' }))
-      expect(calls('/api/library')).toHaveLength(0)
-      fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
-      await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
-      const urls = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.map(([u]) => u)
-      expect(urls).toEqual(['/api/library', '/api/settings'])
-      expect(calls('/api/library')).toEqual([{ mediaId: pickStarterTitles([])[0].id, status: 'completed', score: 4 }])
-      expect(calls('/api/settings')).toEqual([{ onboarding_done: true }])
-    })
-  }
+  it('saltar todo guarda la nota pendiente antes de terminar', async () => {
+    renderFlow({ needsTerms: false })
+    const [group] = screen.getAllByRole('radiogroup')
+    fireEvent.click(within(group).getByRole('radio', { name: 'stars:{"count":4}' }))
+    expect(calls('/api/library')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/es/home'))
+    const urls = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.map(([u]) => u)
+    expect(urls).toEqual(['/api/library', '/api/settings'])
+    expect(calls('/api/library')).toEqual([{ mediaId: pickStarterTitles([])[0].id, status: 'completed', score: 4 }])
+    expect(calls('/api/settings')).toEqual([{ onboarding_done: true }])
+  })
 
   it('en el orden de siempre, puntuar no repite el filtro de formatos', async () => {
-    renderFlow({ needsTerms: false })
+    renderFlow()
     await toRateStep()
     expect(screen.queryByRole('group', { name: 'formatsTitle' })).not.toBeInTheDocument()
   })
