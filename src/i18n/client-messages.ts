@@ -49,6 +49,8 @@ export const REPORT_CLIENT_NAMESPACES = ["report"] as const;
 export const WELCOME_CLIENT_NAMESPACES = [
   "aiRecommendations",
   "auth",
+  // En4: `SalaLink` (importador y «Para ti» de «Sala») usa `common`.
+  "common",
   "discoverFilters.typeBadge",
   "onboarding",
 ] as const;

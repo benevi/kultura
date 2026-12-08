@@ -11,7 +11,6 @@
 
 // El rótulo de los pósteres sin portada (puntuar y «Para ti»). Solo viaja con
 // la bandera: `page.tsx` elige esta vista.
-import '@/styles/sala/title.css'
 import { useWelcomeFlow, type WelcomeFlowProps } from '@/app/[locale]/welcome/useWelcomeFlow'
 import { cn } from '@/lib/utils/index'
 import { SalaFinishNotice } from './SalaFinishNotice'
