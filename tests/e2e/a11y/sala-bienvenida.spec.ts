@@ -49,6 +49,12 @@ const stepLine = (msgs: typeof es, current: number, total: number, step: keyof t
     `^${escape(msgs.onboarding.stepOf.replace("{current}", String(current)).replace("{total}", String(total)))} · .*${escape(msgs.onboarding.steps[step])}$`
   );
 
+/** Lo que oye el lector: «Paso 1 de 4: Tu nombre» (sin el punto medio, que es adorno). */
+const stepDescription = (msgs: typeof es, current: number, total: number, step: keyof typeof es.onboarding.steps) =>
+  new RegExp(
+    `^${escape(msgs.onboarding.stepOf.replace("{current}", String(current)).replace("{total}", String(total)))} ?: ${escape(msgs.onboarding.steps[step])}$`
+  );
+
 const progress = (page: Page) => page.locator("[data-sala-welcome-progress] p");
 
 test.beforeEach(async ({ context, page, baseURL }) => {
@@ -80,7 +86,7 @@ test.describe("nombre con la casilla (alta con Google)", () => {
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toHaveText(es.onboarding.nameTitle);
     // El progreso describe el `h1`: al llegar el foco se oye en qué paso se está.
-    await expect(heading).toHaveAccessibleDescription(stepLine(es, 1, 4, "name"));
+    await expect(heading).toHaveAccessibleDescription(stepDescription(es, 1, 4, "name"));
     await expect(page.getByText(es.onboarding.welcomeBadge)).toBeVisible();
     await expect(progress(page)).toBeVisible();
     await expect(progress(page)).toHaveText(stepLine(es, 1, 4, "name"));
