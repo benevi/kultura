@@ -774,7 +774,7 @@
     "title": "Importar",
     "intro": "Tráete tu historial de Letterboxd, MyAnimeList, Goodreads, IMDb o TV Time en un par de minutos.",
     "keepNote": "Lo que ya tengas en KULTURA no se pisa: solo se añaden los títulos nuevos y las notas o fechas que falten.",
-    "privacy": "El archivo se abre en tu navegador. A KULTURA solo llegan los títulos, notas, fechas y reseñas que se importan.",
+    "privacy": "El archivo se abre en tu navegador. De cada obra, a KULTURA solo llega lo que se importa: título, año, estado, nota, fechas, reseñas y su identificador en el catálogo.",
     "howTo": "Cómo conseguir el archivo",
     "sources": {
       "letterboxd": {
@@ -1755,11 +1755,11 @@
   "landing": {
     "seo": {
       "title": "KULTURA — Tu watchlist de cine, series, anime, manga, juegos, libros y cómics",
-      "description": "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios."
+      "description": "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos."
     },
     "hero": {
       "title": "Tu lista de <movie>cine</movie>, <tv>series</tv>, <anime>anime</anime>, <manga>manga</manga>, <game>juegos</game>, <book>libros</book> y <comic>cómics</comic>",
-      "sub": "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios.",
+      "sub": "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos.",
       "cta": "Crear cuenta",
       "demo": "Ver la demo",
       "lead": "Tu lista de cine, series, anime, manga, videojuegos, libros y cómics.",
@@ -1807,6 +1807,15 @@
         }
       }
     },
+    "day": {
+      "title": "Un día cualquiera",
+      "lines": {
+        "series": "La serie de anoche.",
+        "manga": "El manga del metro.",
+        "game": "La partida del domingo.",
+        "book": "El libro que no sueltas."
+      }
+    },
     "compare": {
       "title": "La alternativa a Letterboxd, Trakt y MyAnimeList",
       "sub": "Todos tus formatos en una sola app, con las mismas personas.",
@@ -1817,6 +1826,10 @@
     },
     "faq": {
       "title": "Preguntas",
+      "import": {
+        "q": "¿Puedo traer lo que tengo en otra app?",
+        "a": "Sí. En Ajustes, «Importar desde otras apps» lee la exportación de Letterboxd, MyAnimeList, Goodreads, IMDb o TV Time (beta). El archivo se abre en tu navegador: de cada obra, a KULTURA solo llega lo que se importa (título, año, estado, nota, fechas, reseñas y su identificador en el catálogo)."
+      },
       "what": {
         "q": "¿Qué puedo apuntar?",
         "a": "Películas, series, anime, manga, videojuegos, libros y cómics. Buscas el título, le pones un estado (pendiente, en curso, completado o abandonado) y, si quieres, una nota."

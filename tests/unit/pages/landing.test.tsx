@@ -192,7 +192,7 @@ describe("Landing · metadatos (D-11, SEO-6)", () => {
       absolute: "KULTURA — Tu watchlist de cine, series, anime, manga, juegos, libros y cómics",
     });
     expect(meta.description).toBe(
-      "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios."
+      "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos."
     );
     expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
     expect(meta.openGraph).toMatchObject({
