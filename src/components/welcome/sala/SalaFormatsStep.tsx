@@ -1,6 +1,6 @@
 'use client'
 
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaToggleButton } from '@/components/sala/SalaToggleButton'
@@ -9,8 +9,12 @@ import type { MediaType } from '@/types/media'
 
 interface SalaFormatsStepProps {
   headingRef: RefObject<HTMLHeadingElement | null>
+  /** El progreso, que describe el `h1`. */
+  describedBy?: string
   formats: MediaType[]
   onFormatsChange: (next: MediaType[]) => void
+  /** Fallo al terminar (se saltó desde aquí): encima de los botones. */
+  finishNotice?: ReactNode
   onBack: () => void
   onNext: () => void
 }
@@ -19,11 +23,11 @@ interface SalaFormatsStepProps {
  * Paso «formatos» en «Sala» (En3): los botones de formato de Descubrir (D1),
  * con su icono y, encendidos, la marca. Sin tarjeta.
  */
-export function SalaFormatsStep({ headingRef, formats, onFormatsChange, onBack, onNext }: SalaFormatsStepProps) {
+export function SalaFormatsStep({ headingRef, describedBy, formats, onFormatsChange, finishNotice = null, onBack, onNext }: SalaFormatsStepProps) {
   const t = useTranslations('onboarding')
   return (
     <section aria-labelledby="welcome-heading" data-sala-welcome-step="formats" className="w-full max-w-2xl">
-      <h1 id="welcome-heading" ref={headingRef} tabIndex={-1} className="sala-type-heading outline-none [overflow-wrap:anywhere]">
+      <h1 id="welcome-heading" ref={headingRef} tabIndex={-1} aria-describedby={describedBy} className="sala-type-heading outline-none [overflow-wrap:anywhere]">
         {t('formatsTitle')}
       </h1>
       <p className="mt-3 sala-type-text text-sala-ink-secondary">{t('formatsBody')}</p>
@@ -43,6 +47,8 @@ export function SalaFormatsStep({ headingRef, formats, onFormatsChange, onBack, 
           )
         })}
       </div>
+
+      {finishNotice ? <div className="mt-8">{finishNotice}</div> : null}
 
       <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SalaButton variant="secondary" onClick={onBack}>

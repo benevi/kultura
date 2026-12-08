@@ -5,6 +5,13 @@ import { cn } from '@/lib/utils/index'
 import { SalaLogo } from '@/components/sala/SalaLogo'
 import { CLASES, TEXTO_SUELTO } from '@/components/sala/sala-link-classes'
 
+/** «Saltar» en espera: atenuado y sin la marca del puntero ni de la pulsación. */
+const EN_ESPERA_SUELTO = cn(
+  'cursor-progress opacity-60',
+  '[&>span]:sala-hover:bg-transparent [&>span]:sala-hover:text-sala-accent [&>span]:sala-hover:decoration-current',
+  '[&>span]:sala-pressed:bg-transparent [&>span]:sala-pressed:text-sala-accent [&>span]:sala-pressed:decoration-current'
+)
+
 interface SalaWelcomeHeaderProps {
   /** «Saltar e ir a mi inicio»; sin él, solo el logo. */
   onSkip?: () => void
@@ -28,7 +35,7 @@ export function SalaWelcomeHeader({ onSkip, finishing = false }: SalaWelcomeHead
           onClick={finishing ? undefined : onSkip}
           // A16: `aria-disabled` y no `disabled`: el foco no cae a `body`.
           aria-disabled={finishing || undefined}
-          className={cn(CLASES.standalone, finishing && 'cursor-progress opacity-60')}
+          className={cn(CLASES.standalone, finishing && EN_ESPERA_SUELTO)}
         >
           <span className={TEXTO_SUELTO}>{t('skipAll')}</span>
         </button>

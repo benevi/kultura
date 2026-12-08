@@ -53,6 +53,7 @@ vi.mock('@/lib/flags/sala', async (importOriginal) => ({
   salaEntradaEnabled: async () => h.sala,
 }))
 vi.mock('@/components/welcome/sala/SalaWelcomeShell', () => ({ SalaWelcomeShell: () => null }))
+vi.mock('@/components/welcome/sala/SalaWelcomeFlow', () => ({ SalaWelcomeFlow: () => null }))
 
 function single(data: unknown, error: unknown = null) {
   const c: Record<string, unknown> = {}
@@ -156,24 +157,26 @@ describe('/welcome', () => {
   })
 
   // En3: SALA_ENTRADA apagada, la página de hoy; encendida, el armazón de «Sala».
-  it('SALA_ENTRADA apagada: la página de hoy, sin `sala`', async () => {
-    const { WelcomeFlow } = await import('@/app/[locale]/welcome/WelcomeFlow')
+  it('SALA_ENTRADA apagada: la página de hoy, sin nada de «Sala»', async () => {
     const { SalaWelcomeShell } = await import('@/components/welcome/sala/SalaWelcomeShell')
+    const { SalaWelcomeFlow } = await import('@/components/welcome/sala/SalaWelcomeFlow')
     const tree = await page()
     expect((tree as ReactElement).type).toBe('div')
     expect(findProps(tree, SalaWelcomeShell)).toBeNull()
-    expect(findProps(tree, WelcomeFlow)?.sala).toBeUndefined()
+    expect(findProps(tree, SalaWelcomeFlow)).toBeNull()
   })
 
-  it('SALA_ENTRADA encendida: dentro de `SalaWelcomeShell`, con `sala`', async () => {
+  it('SALA_ENTRADA encendida: `SalaWelcomeFlow` dentro de `SalaWelcomeShell`, con las mismas props', async () => {
     h.sala = true
     try {
       const { WelcomeFlow } = await import('@/app/[locale]/welcome/WelcomeFlow')
       const { SalaWelcomeShell } = await import('@/components/welcome/sala/SalaWelcomeShell')
+      const { SalaWelcomeFlow } = await import('@/components/welcome/sala/SalaWelcomeFlow')
       const tree = (await page()) as ReactElement<{ locale: string }>
       expect(tree.type).toBe(SalaWelcomeShell)
       expect(tree.props.locale).toBe('es')
-      expect(findProps(tree, WelcomeFlow)).toMatchObject({ sala: true, needsTerms: true })
+      expect(findProps(tree, WelcomeFlow)).toBeNull()
+      expect(findProps(tree, SalaWelcomeFlow)).toMatchObject({ next: '/es/home', needsTerms: true, suggestChange: true, userId: 'u1' })
     } finally {
       h.sala = false
     }

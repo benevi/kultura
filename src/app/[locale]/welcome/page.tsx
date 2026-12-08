@@ -23,6 +23,7 @@ import { GENERATED_USERNAME_REGEX } from '@/lib/account/identity'
 import { hasAcceptedTerms, readAccountState } from '@/lib/account/account-state'
 import { AUTH_PAGE, renderAuthFooter } from '@/components/legal/AuthFooter'
 import { SalaWelcomeShell } from '@/components/welcome/sala/SalaWelcomeShell'
+import { SalaWelcomeFlow } from '@/components/welcome/sala/SalaWelcomeFlow'
 import { salaEntradaEnabled } from '@/lib/flags/sala'
 import { WelcomeFlow } from './WelcomeFlow'
 
@@ -73,10 +74,12 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
 
   // En3 (fase 8.5): en «Sala» detrás de SALA_ENTRADA. Apagada, la página de
   // hoy sin un cambio.
+  // La vista se elige aquí: con la bandera apagada no viaja el JS de «Sala».
   const sala = await salaEntradaEnabled()
+  const Flow = sala ? SalaWelcomeFlow : WelcomeFlow
   const flow = (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <WelcomeFlow
+      <Flow
         locale={locale === 'en' ? 'en' : 'es'}
         next={finish}
         currentUsername={currentUsername}
@@ -93,7 +96,6 @@ export default async function WelcomePage({ params, searchParams }: WelcomeProps
         // paso los envuelve en su propio <ImportMessages>).
         userId={user.id}
         importMessages={((all as Record<string, unknown>).import as AbstractIntlMessages | undefined) ?? null}
-        sala={sala || undefined}
       />
     </NextIntlClientProvider>
   )

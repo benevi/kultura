@@ -17,6 +17,8 @@ const NAME_MAX = 20
 interface SalaNameStepProps {
   form: NameForm
   headingRef: RefObject<HTMLHeadingElement | null>
+  /** El progreso, que describe el `h1`. */
+  describedBy?: string
   isFirstStep: boolean
   /** Último paso (puntuar primero): su botón termina el onboarding. */
   isLast?: boolean
@@ -40,7 +42,7 @@ interface SalaNameStepProps {
  * personaje opcional (Q12) y, si entró con Google, la casilla de edad y
  * términos con la primera capa. La misma lógica que `NameStep` (`useNameForm`).
  */
-export function SalaNameStep({ form, headingRef, isFirstStep, isLast = false, finishing = false, finishNotice = null, suggestChange, onBack, termsOnly = false, onSignOut, signingOut = false, signOutFailed = '' }: SalaNameStepProps) {
+export function SalaNameStep({ form, headingRef, describedBy, isFirstStep, isLast = false, finishing = false, finishNotice = null, suggestChange, onBack, termsOnly = false, onSignOut, signingOut = false, signOutFailed = '' }: SalaNameStepProps) {
   const tAuth = useTranslations('auth')
   const t = useTranslations('onboarding')
   const {
@@ -73,7 +75,7 @@ export function SalaNameStep({ form, headingRef, isFirstStep, isLast = false, fi
     <section aria-labelledby="welcome-heading" data-sala-welcome-step="name" className="w-full max-w-md">
       {/* «Ya estás dentro» en el primer paso (A13); aquí, si el nombre lo es. */}
       {isFirstStep && !termsOnly ? <p className="mb-2 sala-type-label text-sala-ink-secondary">{t('welcomeBadge')}</p> : null}
-      <h1 id="welcome-heading" ref={headingRef} tabIndex={-1} className="sala-type-heading outline-none [overflow-wrap:anywhere]">
+      <h1 id="welcome-heading" ref={headingRef} tabIndex={-1} aria-describedby={describedBy} className="sala-type-heading outline-none [overflow-wrap:anywhere]">
         {termsOnly ? t('termsOnlyTitle') : t('nameTitle')}
       </h1>
       <p className="mt-3 sala-type-text text-sala-ink-secondary">{termsOnly ? t('termsOnlyBody') : t('nameBody')}</p>
@@ -104,7 +106,9 @@ export function SalaNameStep({ form, headingRef, isFirstStep, isLast = false, fi
             hint={t('characterHint')}
             name="welcome-avatar-icon"
             value={avatarIcon}
-            onChange={changeAvatarIcon}
+            // Guardando, lo elegido ya va en la petición: no se cambia a medias
+            // (sin `disabled`, que dejaría el foco en `body`, A16).
+            onChange={busy ? () => undefined : changeAvatarIcon}
             noneLabel={tAuth('chooseCharacterNone')}
             iconLabel={(key) => tAuth(`characters.${key}`)}
           />

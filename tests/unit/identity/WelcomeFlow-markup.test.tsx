@@ -91,6 +91,16 @@ describe('WelcomeFlow de hoy (SALA_ENTRADA apagada)', () => {
     expect(container.innerHTML).toMatchSnapshot()
   })
 
+  it('fallo al terminar desde las recomendaciones', async () => {
+    const { container } = renderFlow({ needsTerms: false })
+    fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
+    await screen.findByRole('heading', { name: 'recsTitle' })
+    global.fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ success: false, error: { code: 'internal', message: 'x' } }), { status: 500 }))
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    await screen.findByText('finishError')
+    expect(container.innerHTML).toMatchSnapshot()
+  })
+
   it('fallo al terminar', async () => {
     global.fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ success: false, error: { code: 'internal', message: 'x' } }), { status: 500 }))
     const { container } = renderFlow({ needsTerms: false })

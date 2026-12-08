@@ -12,11 +12,14 @@ import type { Step } from '@/app/[locale]/welcome/welcome-steps'
  * `SalaCheckIcon`; el actual, en tinta; lo que falta, en `sala-border`. No es
  * un `nav`: no tiene enlaces.
  */
+/** El texto del progreso: describe el `h1` de cada paso. */
+export const SALA_WELCOME_PROGRESS_ID = 'welcome-progress'
+
 export function SalaWelcomeProgress({ steps, current }: { steps: readonly Step[]; current: number }) {
   const t = useTranslations('onboarding')
   return (
     <div data-sala-welcome-progress="" className="flex flex-col gap-3">
-      <p className="sala-type-label">
+      <p id={SALA_WELCOME_PROGRESS_ID} className="sala-type-label">
         {t('stepOf', { current: current + 1, total: steps.length })}
         <span aria-hidden="true"> · </span>
         <span className="sr-only">: </span>

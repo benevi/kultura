@@ -36,9 +36,18 @@ async function newAccount({ terms }: { terms: boolean }) {
   expect(res.status).toBe(204);
 }
 
-/** «Paso 1 de 4 · Tu nombre», tal y como se ve. */
+/** Escapa lo que tiene significado en una expresión regular. */
+const SPECIAL = new Set([...".*+?^${}()|[]/", String.fromCharCode(92)]);
+const escape = (text: string) => [...text].map((c) => (SPECIAL.has(c) ? String.fromCharCode(92) + c : c)).join("");
+
+/**
+ * «Paso 1 de 4 · Tu nombre». El punto medio es adorno (el lector oye «: » en
+ * su lugar, en un `sr-only`): se compara lo que se ve a los lados.
+ */
 const stepLine = (msgs: typeof es, current: number, total: number, step: keyof typeof es.onboarding.steps) =>
-  `${msgs.onboarding.stepOf.replace("{current}", String(current)).replace("{total}", String(total))} · ${msgs.onboarding.steps[step]}`;
+  new RegExp(
+    `^${escape(msgs.onboarding.stepOf.replace("{current}", String(current)).replace("{total}", String(total)))} · .*${escape(msgs.onboarding.steps[step])}$`
+  );
 
 const progress = (page: Page) => page.locator("[data-sala-welcome-progress] p");
 
@@ -68,7 +77,10 @@ async function toFormats(page: Page) {
 test.describe("nombre con la casilla (alta con Google)", () => {
   test("cabecera, progreso a la vista sin `nav`, pie con atribución y axe", async ({ page }) => {
     await openName(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(es.onboarding.nameTitle);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText(es.onboarding.nameTitle);
+    // El progreso describe el `h1`: al llegar el foco se oye en qué paso se está.
+    await expect(heading).toHaveAccessibleDescription(stepLine(es, 1, 4, "name"));
     await expect(page.getByText(es.onboarding.welcomeBadge)).toBeVisible();
     await expect(progress(page)).toBeVisible();
     await expect(progress(page)).toHaveText(stepLine(es, 1, 4, "name"));
@@ -137,6 +149,14 @@ test.describe("formatos", () => {
     await anime.click();
     await expect(anime).toHaveAttribute("aria-pressed", "true");
     await expect(anime.locator("svg")).toHaveCount(2);
+    // Con el teclado: Espacio y Enter lo encienden y lo apagan.
+    const manga = group.getByRole("button", { name: es.onboarding.formats.manga });
+    await manga.focus();
+    await page.keyboard.press("Space");
+    await expect(manga).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Enter");
+    await expect(manga).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: es.onboarding.continue, exact: true })).toBeVisible();
     await expectNoBlockingViolations(page, "bienvenida sala, formatos");
 
     await page.getByRole("button", { name: es.onboarding.back }).click();
@@ -158,6 +178,23 @@ test.describe("a 320 px", () => {
     await expect(progress(page)).toHaveText(stepLine(es, 2, 4, "formats"));
     await expectNoHorizontalScroll(page, 320);
   });
+});
+
+test("solo la casilla (En0a): sin progreso ni «Saltar», foco al `h1`, «Cerrar sesión» y axe", async ({ page }) => {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/account_state?user_id=eq.${USER_ID}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ terms_accepted_at: null, terms_version: null }),
+  });
+  expect(res.status).toBe(204);
+  await open(page, "/es/welcome");
+  await expect(page.locator("[data-sala-welcome]")).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1, name: es.onboarding.termsOnlyTitle })).toBeFocused();
+  await expect(page.locator("[data-sala-welcome-progress]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: es.onboarding.skipAll })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: es.auth.signOut })).toBeVisible();
+  await expect(page.getByLabel(es.onboarding.nameLabel)).toHaveCount(0);
+  await expectNoBlockingViolations(page, "bienvenida sala, solo la casilla");
 });
 
 test("en escritorio (1440), axe en el nombre", async ({ page }) => {

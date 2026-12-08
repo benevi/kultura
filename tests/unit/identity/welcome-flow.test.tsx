@@ -38,6 +38,7 @@ vi.mock('@/components/home/AiRecommendations', () => ({
 }))
 
 import { WelcomeFlow } from '@/app/[locale]/welcome/WelcomeFlow'
+import { SalaWelcomeFlow } from '@/components/welcome/sala/SalaWelcomeFlow'
 import { initialSteps } from '@/app/[locale]/welcome/welcome-steps'
 import { STARTER_MIN_RATINGS, STARTER_RATE_COUNT, STARTER_TITLES, pickStarterTitles } from '@/lib/recommendations/starter-titles'
 import { MIN_LIBRARY_ITEMS } from '@/lib/claude/recommendations'
@@ -58,14 +59,14 @@ const SKINS = [
 ] as const
 
 function renderFlow(props: Partial<Parameters<typeof WelcomeFlow>[0]> = {}) {
+  const Flow = skin.sala ? SalaWelcomeFlow : WelcomeFlow
   return render(
-    <WelcomeFlow
+    <Flow
       locale="es"
       next="/es/home"
       currentUsername="u_3f9a1c"
       suggestChange
       needsTerms
-      sala={skin.sala || undefined}
       {...props}
     />
   )

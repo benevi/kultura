@@ -39,13 +39,13 @@ vi.mock('@/components/home/AiRecommendations', () => ({
   AiRecommendations: () => <section aria-label="ai-recs-stub" />,
 }))
 
-import { WelcomeFlow } from '@/app/[locale]/welcome/WelcomeFlow'
+import { SalaWelcomeFlow } from '@/components/welcome/sala/SalaWelcomeFlow'
 import { WELCOME_FORMATS } from '@/app/[locale]/welcome/FormatChips'
 
-type Props = Parameters<typeof WelcomeFlow>[0]
+type Props = Parameters<typeof SalaWelcomeFlow>[0]
 
 function renderSala(props: Partial<Props> = {}) {
-  return render(<WelcomeFlow locale="es" next="/es/home" currentUsername="u_3f9a1c" suggestChange needsTerms sala {...props} />)
+  return render(<SalaWelcomeFlow locale="es" next="/es/home" currentUsername="u_3f9a1c" suggestChange needsTerms {...props} />)
 }
 
 const progress = () => document.querySelector('[data-sala-welcome-progress]') as HTMLElement
@@ -148,9 +148,35 @@ describe('bienvenida en «Sala»: formatos', () => {
     return screen.findByRole('heading', { level: 1, name: 'formatsTitle' })
   }
 
-  it('el foco va al `h1` del paso nuevo', async () => {
+  it('el foco va al `h1` del paso nuevo, que lleva el progreso como descripción', async () => {
     const heading = await toFormats()
     await waitFor(() => expect(heading).toHaveFocus())
+    expect(heading).toHaveAccessibleDescription(/stepOf:\{"current":2,"total":4\}.*steps\.formats/)
+  })
+
+  it('el personaje no cambia mientras se guarda el nombre', async () => {
+    let release: (r: Response) => void = () => undefined
+    global.fetch = vi.fn().mockImplementation(() => new Promise<Response>((r) => (release = r)))
+    renderSala()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('radio', { name: 'characters.robot' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('radio', { name: 'characters.cat' }))
+    expect(screen.getByRole('radio', { name: 'characters.robot' })).toBeChecked()
+    release(new Response(JSON.stringify({ data: null, success: true }), { status: 200 }))
+    await screen.findByRole('heading', { name: 'formatsTitle' })
+  })
+
+  it('fallo al terminar saltando desde formatos: el aviso, encima de sus botones', async () => {
+    await toFormats()
+    global.fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ success: false, error: { code: 'internal', message: 'x' } }), { status: 500 }))
+    fireEvent.click(screen.getByRole('button', { name: 'skipAll' }))
+    const notice = (await screen.findByText('finishError')).closest('[data-sala-notice]') as HTMLElement
+    const step = document.querySelector('[data-sala-welcome-step="formats"]') as HTMLElement
+    expect(step).toContainElement(notice)
+    const back = screen.getByRole('button', { name: 'back' })
+    expect(notice.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('los botones de Descubrir: `aria-pressed`, icono y, encendido, la marca', async () => {
