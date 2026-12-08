@@ -8,7 +8,8 @@ import { SalaChromeAssets } from "@/components/layout/sala/SalaChromeAssets";
  *
  * - Enlaces `<a>` del servidor (REN-9): la portada no carga el JS de la
  *   cabecera con sesión. Las clases salen de `sala-button-classes` (0 KB).
- * - «Entrar» y «Crear cuenta» siempre; «Qué hay dentro» y «Preguntas», desde
+ * - «Entrar» y «Crear cuenta» siempre («Crear cuenta» en secundario: el
+ *   relleno es del botón del hero, con el color de la escena; En5b); «Qué hay dentro» y «Preguntas», desde
  *   861 px, como hoy.
  * - Sobre la imagen, un velo del fondo de «Sala» (`.kl-top-sala`) que es
  *   opaco donde va el texto: la tinta no depende de la portada de la semana.
@@ -46,7 +47,8 @@ export function LandingSalaHeader({
         <a href={`${home}/login?mode=login`} className={salaButtonClasses("quiet", compact)}>
           {label(copy.login)}
         </a>
-        <a href={`${home}/login?mode=register`} className={salaButtonClasses("primary", compact)}>
+        {/* En5b: secundario (contorno) para no competir con el relleno del hero. */}
+        <a href={`${home}/login?mode=register`} className={salaButtonClasses("secondary", compact)}>
           {label(signUp)}
         </a>
       </nav>

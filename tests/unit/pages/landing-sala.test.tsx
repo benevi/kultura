@@ -1,10 +1,12 @@
 // ============================================================
-// KULTURA — Portada en «Sala» (fase 8.5 En5a, SALA_ENTRADA=1).
+// KULTURA — Portada en «Sala» (fase 8.5 En5a y En5b, SALA_ENTRADA=1).
 //
 // Con `1` (y solo con `1`: la portada no lee la cookie, [Q3]) la misma página
 // alineada con «Sala»: tema oscuro, cabecera pública de «Sala» encima de la
 // imagen con «Entrar» y «Crear cuenta», botones de «Sala» (el de la portada
 // con el color de la escena), demo como enlace suelto y el pie de «Sala».
+// En5b: la palabra del hero y del pie es el trazado del logo D1, sin
+// `kulturaDisplay`; «Crear cuenta» de la cabecera en secundario.
 // Lo de hoy (bandera sin `1`) lo fija `Landing-markup.test.tsx`.
 // ============================================================
 
@@ -52,6 +54,8 @@ vi.mock("@/components/layout/sala/SalaChromeAssets", () => ({ SalaChromeAssets: 
 
 import HomePage from "@/app/[locale]/page";
 import { salaEntradaForAll } from "@/lib/flags/sala";
+import { SALA_WORD_BOX } from "@/lib/brand/sala-logo";
+import { salaButtonClasses } from "@/components/sala/sala-button-classes";
 import { render, screen, within } from "@testing-library/react";
 
 async function renderPage(locale: "es" | "en" = "es") {
@@ -107,6 +111,9 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     expect(within(hero).getByRole("link", { name: es.landing.hero.cta })).toHaveClass("kl-scene-btn");
     // A5: el color de la escena y su tinta siguen en el HTML.
     expect((container.querySelector(".kl") as HTMLElement).style.getPropertyValue("--scene-btn")).not.toBe("");
+    // En5b: un solo relleno arriba (el del hero); la cabecera, en contorno.
+    const header = container.querySelector("[data-sala-header]") as HTMLElement;
+    expect(within(header).getByRole("link", { name: es.landing.hero.cta }).className).toBe(salaButtonClasses("secondary", "px-3 sm:px-6"));
     const faq = container.querySelector("#preguntas")!;
     expect(faq.compareDocumentPosition(ctas[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -125,6 +132,24 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`KULTURA: ${es.landing.hero.lead}`);
     expect([...container.querySelectorAll("main > section")].map((s) => s.id)).toEqual(["", "dentro", "funciona", "comparativa", "preguntas"]);
+  });
+
+  it("la palabra del hero y del pie es el trazado del logo, sin texto visible ni `kulturaDisplay` (En5b)", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage();
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).not.toHaveClass("kl-display");
+    const word = h1.querySelector("svg[data-landing-word]")!;
+    expect(word).toHaveAttribute("aria-hidden", "true");
+    const b = SALA_WORD_BOX;
+    expect(word).toHaveAttribute("viewBox", `${b.x} ${b.y} ${b.width} ${b.height}`);
+    // El único texto del h1 es el del lector.
+    expect([...h1.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)).toHaveLength(0);
+    expect(h1.querySelector(".kl-sr")?.textContent).toBe(`KULTURA: ${es.landing.hero.lead}`);
+    expect(container.querySelector(".kl-fword svg[data-landing-word]")).not.toBeNull();
+    expect(container.querySelector(".kl-intro [data-sala-logo]")).not.toBeNull();
+    expect(container.querySelector(".font-landing")).toBeNull();
+    expect(container.querySelector(".kl-display:not(h2):not(h3):not(th)")).toBeNull();
   });
 
   it("pie de «Sala»: logo, legales del idioma, el otro idioma y la atribución en «Sala»", async () => {
