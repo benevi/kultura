@@ -100,7 +100,9 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     # 1-12: en master ya tardaba 19-24 min y con «Miembros» (G5) pasó de 25.
-    timeout-minutes: 35
+    # 8-12: con la entrada «Sala» (En3-En5) son 1018 tests en un worker; a los
+    # 35 min se cortaba hacia el 909. Si vuelve a acercarse, partir en shards.
+    timeout-minutes: 50
 
     steps:
       - name: Checkout
