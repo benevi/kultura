@@ -169,7 +169,16 @@ function afterPaint(fn: () => void): () => void {
 // Hook
 // ---------------------------------------------------------------------------
 
-export function useAuthFlow(locale: string) {
+export interface AuthFlowOptions {
+  /**
+   * Al cambiar de modo, conservar el correo escrito (WCAG 3.3.7): de «Entrar»
+   * a «¿Olvidaste tu contraseña?» es el mismo proceso. Solo la entrada en
+   * «Sala» (En1); la de hoy lo borra, como siempre.
+   */
+  keepEmail?: boolean;
+}
+
+export function useAuthFlow(locale: string, { keepEmail = false }: AuthFlowOptions = {}) {
   const tAuth = useTranslations("auth");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -303,10 +312,10 @@ export function useAuthFlow(locale: string) {
   useEffect(() => {
     if (prevMode.current === mode) return;
     prevMode.current = mode;
-    setForm(EMPTY_FORM);
+    setForm(keepEmail ? (prev) => ({ ...EMPTY_FORM, email: prev.email }) : EMPTY_FORM);
     setSent(null);
     setResent(false);
-  }, [mode]);
+  }, [mode, keepEmail]);
 
   // Cuenta atrás del reenvío.
   useEffect(() => {
