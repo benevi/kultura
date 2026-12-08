@@ -8,6 +8,7 @@ import { getLandingMedia } from "@/lib/landing/media";
 import { buildLandingScenes } from "@/lib/landing/scenes";
 import { faqJsonLd, faqKeys, type FaqItem } from "@/lib/landing/faq";
 import { env } from "@/lib/env.server";
+import { salaEntradaForAll } from "@/lib/flags/sala";
 import { siteUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 
@@ -74,6 +75,8 @@ export default async function HomePage({ params }: Props) {
   const scenes = buildLandingScenes(media);
   // E-DEMO: el botón solo existe si la cuenta demo está configurada.
   const demo = env.DEMO_USER_EMAIL ? t("hero.demo") : undefined;
+  // En5a: la portada en «Sala» solo con SALA_ENTRADA=1 (sigue estática, [Q3]).
+  const sala = salaEntradaForAll();
 
   const faq: FaqItem[] = faqKeys(Boolean(demo)).map((key) => ({
     key,
@@ -132,7 +135,7 @@ export default async function HomePage({ params }: Props) {
       links: legalFooterLinks(tl),
       otherLocale: { href: `/${other}`, text: t("footer.otherLocale"), lang: other },
     },
-    attribution: await renderDataAttribution(),
+    attribution: await (sala ? renderDataAttribution("", { sala: true }) : renderDataAttribution()),
     typeLabel: Object.fromEntries(COMPARE_FORMATS.map((f) => [f, tm(f)])),
   };
 
@@ -156,7 +159,7 @@ export default async function HomePage({ params }: Props) {
 
   return (
     <div className={kulturaDisplay.variable}>
-      <Landing scenes={scenes} copy={copy} base={`/${locale}`} />
+      <Landing scenes={scenes} copy={copy} base={`/${locale}`} sala={sala} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}

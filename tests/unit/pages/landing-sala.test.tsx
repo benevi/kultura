@@ -1,0 +1,141 @@
+// ============================================================
+// KULTURA — Portada en «Sala» (fase 8.5 En5a, SALA_ENTRADA=1).
+//
+// Con `1` (y solo con `1`: la portada no lee la cookie, [Q3]) la misma página
+// alineada con «Sala»: tema oscuro, cabecera pública de «Sala» encima de la
+// imagen con «Entrar» y «Crear cuenta», botones de «Sala» (el de la portada
+// con el color de la escena), demo como enlace suelto y el pie de «Sala».
+// Lo de hoy (bandera sin `1`) lo fija `Landing-markup.test.tsx`.
+// ============================================================
+
+import { describe, it, expect, vi, afterEach } from "vitest";
+import type { ReactElement } from "react";
+import es from "../../../messages/es.json";
+import en from "../../../messages/en.json";
+
+const { intl } = vi.hoisted(() => ({ intl: { locale: "es" as "es" | "en" } }));
+
+function lookup(messages: Record<string, unknown>, ns: string, key: string): unknown {
+  return [ns, ...key.split(".")].reduce<unknown>(
+    (acc, k) => (acc && typeof acc === "object" ? (acc as Record<string, unknown>)[k] : undefined),
+    messages
+  );
+}
+
+vi.mock("next-intl/server", () => ({
+  getLocale: vi.fn(async () => intl.locale),
+  setRequestLocale: vi.fn(),
+  getTranslations: vi.fn(async (arg: string | { locale: string; namespace: string }) => {
+    const ns = typeof arg === "string" ? arg : arg.namespace;
+    const loc = typeof arg === "string" ? intl.locale : arg.locale;
+    const messages = (loc === "en" ? en : es) as unknown as Record<string, unknown>;
+    const t = (key: string, vars?: Record<string, string | number>) => {
+      const raw = lookup(messages, ns, key);
+      if (typeof raw !== "string") return `${ns}.${key}`;
+      return raw.replace(/\{(\w+)\}/g, (_, v: string) => String(vars?.[v] ?? `{${v}}`));
+    };
+    t.raw = (key: string) => lookup(messages, ns, key);
+    return t;
+  }),
+}));
+vi.mock("@/lib/env.server", () => ({
+  env: new Proxy({}, { get: (_t, prop) => (prop === "DEMO_USER_EMAIL" ? "demo@example.com" : undefined) }),
+}));
+// Sin imágenes de la semana: todo sale del respaldo fijo (estable).
+vi.mock("@/lib/landing/media", () => ({ getLandingMedia: vi.fn(async () => []) }));
+vi.mock("@/app/fonts", () => ({ kulturaDisplay: { variable: "font-landing" } }));
+vi.mock("@/components/legal/DataAttribution", () => ({
+  renderDataAttribution: async (...args: unknown[]) => <p data-stub="attr" data-args={JSON.stringify(args)} />,
+}));
+vi.mock("@/components/landing/LandingMotion", () => ({ LandingMotion: () => <canvas data-stub="motion" /> }));
+vi.mock("@/components/layout/sala/SalaChromeAssets", () => ({ SalaChromeAssets: () => <i data-stub="sala-assets" /> }));
+
+import HomePage from "@/app/[locale]/page";
+import { salaEntradaForAll } from "@/lib/flags/sala";
+import { render, screen, within } from "@testing-library/react";
+
+async function renderPage(locale: "es" | "en" = "es") {
+  intl.locale = locale;
+  return render((await HomePage({ params: Promise.resolve({ locale }) })) as ReactElement);
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("salaEntradaForAll", () => {
+  it.each([
+    [undefined, false],
+    ["0", false],
+    ["prueba", false],
+    ["1", true],
+    [" 1 ", true],
+  ])("SALA_ENTRADA=%s → %s", (value, expected) => {
+    if (value !== undefined) vi.stubEnv("SALA_ENTRADA", value);
+    expect(salaEntradaForAll()).toBe(expected);
+  });
+});
+
+describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
+  it("tema oscuro, la cabecera de «Sala» con «Entrar» y «Crear cuenta», y nada de la cabecera de hoy", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage();
+    const root = container.querySelector(".kl")!;
+    expect(root).toHaveClass("is-sala");
+    expect(root).toHaveAttribute("data-theme", "dark");
+    expect(container.querySelector(".kl-top, .kl-brand, .kl-btn, .kl-link")).toBeNull();
+    const header = container.querySelector("[data-sala-header]") as HTMLElement;
+    // Símbolo (< 400 px) y logotipo: los dos dentro del enlace a la portada.
+    for (const logo of within(header).getAllByRole("img", { name: "Kultura" })) expect(logo.closest("a")).toHaveAttribute("href", "/es");
+    const nav = within(header).getByRole("navigation", { name: es.landing.nav.label });
+    expect(within(nav).getByRole("link", { name: es.landing.nav.login })).toHaveAttribute("href", "/es/login?mode=login");
+    expect(within(nav).getByRole("link", { name: es.landing.hero.cta })).toHaveAttribute("href", "/es/login?mode=register");
+    expect(within(nav).getByRole("link", { name: es.landing.nav.features })).toHaveAttribute("href", "#dentro");
+    expect(within(nav).getByRole("link", { name: es.landing.faq.title })).toHaveAttribute("href", "#preguntas");
+  });
+
+  it("«Crear cuenta» con botones de «Sala»: arriba, en la portada (color de la escena) y tras las preguntas", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage();
+    const ctas = screen.getAllByRole("link", { name: es.landing.hero.cta });
+    expect(ctas).toHaveLength(3);
+    for (const cta of ctas) {
+      expect(cta).toHaveAttribute("href", "/es/login?mode=register");
+      expect(cta.className).toMatch(/min-h-sala-target/);
+    }
+    const hero = container.querySelector(".kl-stage") as HTMLElement;
+    expect(within(hero).getByRole("link", { name: es.landing.hero.cta })).toHaveClass("kl-scene-btn");
+    // A5: el color de la escena y su tinta siguen en el HTML.
+    expect((container.querySelector(".kl") as HTMLElement).style.getPropertyValue("--scene-btn")).not.toBe("");
+    const faq = container.querySelector("#preguntas")!;
+    expect(faq.compareDocumentPosition(ctas[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("la demo sigue siendo un formulario POST, con el enlace suelto de «Sala»", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    await renderPage();
+    const demo = screen.getByRole("button", { name: es.landing.hero.demo });
+    expect(demo.closest("form")).toHaveAttribute("action", "/api/auth/demo");
+    expect(demo.closest("form")).toHaveAttribute("method", "post");
+    expect(demo.className).toMatch(/min-h-sala-target/);
+  });
+
+  it("el `h1` y las secciones no cambian", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`KULTURA: ${es.landing.hero.lead}`);
+    expect([...container.querySelectorAll("main > section")].map((s) => s.id)).toEqual(["", "dentro", "funciona", "comparativa", "preguntas"]);
+  });
+
+  it("pie de «Sala»: logo, legales del idioma, el otro idioma y la atribución en «Sala»", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage("en");
+    const footer = container.querySelector("[data-sala-footer]") as HTMLElement;
+    expect(within(footer).getByRole("img", { name: "Kultura" })).toBeInTheDocument();
+    const nav = within(footer).getByRole("navigation", { name: en.nav.footerNav });
+    const links = within(nav).getAllByRole("link");
+    expect(links.every((a) => a.getAttribute("href")!.startsWith("/en/") || a.getAttribute("href") === "/es")).toBe(true);
+    expect(within(nav).getByRole("link", { name: en.landing.footer.otherLocale })).toHaveAttribute("lang", "es");
+    expect(footer.querySelector('[data-stub="attr"]')).toHaveAttribute("data-args", JSON.stringify(["", { sala: true }]));
+  });
+});

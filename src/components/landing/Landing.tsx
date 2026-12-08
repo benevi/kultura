@@ -9,6 +9,10 @@ import type { HeroScene } from "./engine";
 import { sceneColors } from "@/lib/landing/scene-color";
 import { LandingMotion } from "./LandingMotion";
 import { LandingFooter, type LandingFooterCopy } from "./LandingFooter";
+import { LandingSalaHeader } from "./LandingSalaHeader";
+import { CONTENIDO, TEXTO, salaButtonClasses } from "@/components/sala/sala-button-classes";
+import { CLASES as SALA_LINK, TEXTO_SUELTO } from "@/components/sala/sala-link-classes";
+import { cn } from "@/lib/utils/index";
 import "./landing.css";
 
 /** Las siete columnas de la comparativa, en orden. */
@@ -116,8 +120,23 @@ function Win({
   );
 }
 
-/** Portada pública (rediseño v2): toda la página en HTML del servidor + una isla WebGL. */
-export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: LandingCopy; base: string }) {
+/** Texto de un botón de «Sala» (enlace con aspecto de botón). */
+function salaLabel(text: string) {
+  return (
+    <span className={CONTENIDO}>
+      <span className={TEXTO}>{text}</span>
+    </span>
+  );
+}
+
+/**
+ * Portada pública (rediseño v2): toda la página en HTML del servidor + una isla WebGL.
+ * `sala` (En5a, `SALA_ENTRADA=1`): la misma página alineada con «Sala»:
+ * tintas y fondo, esquinas rectas (también las que pinta WebGL, `--kl-cut`),
+ * foco de 3 px, botones, cabecera y pie (estos dos ya con el texto de «Sala»).
+ * La tipografía del resto y la palabra como logo llegan en En5b.
+ */
+export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingScenes; copy: LandingCopy; base: string; sala?: boolean }) {
   const { locale } = copy;
   const heroScenes: HeroScene[] = scenes.hero.map((m) => ({
     image: m.image,
@@ -149,7 +168,9 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
 
   return (
     <div
-      className="kl"
+      className={sala ? "kl is-sala" : "kl"}
+      // Siempre en oscuro ([Q16]): los tokens de «Sala» de este tema.
+      data-theme={sala ? "dark" : undefined}
       style={{
         ["--scene" as string]: first.accent,
         ["--scene-btn" as string]: btn.bg,
@@ -161,6 +182,9 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
       </div>
       <LandingMotion scenes={heroScenes} />
 
+      {sala ? (
+        <LandingSalaHeader home={href("")} copy={copy.nav} signUp={copy.hero.cta} />
+      ) : (
       <header className="kl-top">
         <a className="kl-brand kl-display" href={href("")}>
           KULTURA
@@ -171,6 +195,7 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
           <a href={href("/login?mode=login")}>{copy.nav.login}</a>
         </nav>
       </header>
+      )}
 
       <main className="kl-main" id="main">
         <section className="kl-stage" aria-labelledby="kl-h1">
@@ -198,16 +223,29 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
             <div>
               <p className="kl-lead kl-sub" aria-hidden="true">{copy.hero.lead}</p>
               <div className="kl-actions">
+                {sala ? (
+                  // El color de la escena (A5, ≥ 4,5:1) sobre el botón de «Sala» (`.kl-scene-btn`).
+                  <a className={salaButtonClasses("primary", "kl-scene-btn")} href={href("/login?mode=register")}>
+                    {salaLabel(copy.hero.cta)}
+                  </a>
+                ) : (
                 <a className="kl-btn is-scene" href={href("/login?mode=register")}>
                   {copy.hero.cta}
                 </a>
+                )}
                 {copy.hero.demo && (
                   // E-DEMO: formulario POST (cambia la sesión; un GET lo dispararía una precarga).
                   <form action="/api/auth/demo" method="post">
                     <input type="hidden" name="locale" value={locale} />
+                    {sala ? (
+                      <button type="submit" className={cn(SALA_LINK.standalone, "text-sala-ink")}>
+                        <span className={TEXTO_SUELTO}>{copy.hero.demo}</span>
+                      </button>
+                    ) : (
                     <button type="submit" className="kl-link">
                       {copy.hero.demo}
                     </button>
+                    )}
                   </form>
                 )}
               </div>
@@ -379,13 +417,19 @@ export function Landing({ scenes, copy, base }: { scenes: LandingScenes; copy: L
         {/* A33: tras las preguntas, la misma acción que arriba. En tinta sobre
             fondo (no con el color de la escena), que siempre pasa el contraste. */}
         <div className="kl-closing kl-actions" data-reveal="">
+          {sala ? (
+            <a className={salaButtonClasses("primary")} href={href("/login?mode=register")}>
+              {salaLabel(copy.hero.cta)}
+            </a>
+          ) : (
           <a className="kl-btn" href={href("/login?mode=register")}>
             {copy.hero.cta}
           </a>
+          )}
         </div>
       </main>
 
-      <LandingFooter copy={{ ...copy.footer, attribution: copy.attribution }} base={base} bigWord />
+      <LandingFooter copy={{ ...copy.footer, attribution: copy.attribution }} base={base} bigWord sala={sala} />
     </div>
   );
 }
