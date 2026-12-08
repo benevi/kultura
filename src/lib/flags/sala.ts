@@ -221,3 +221,12 @@ export function salaMarcaEnabled(): Promise<boolean> {
 export function salaMarcaForAll(): boolean {
   return salaFlagMode(process.env.SALA_MARCA) === "on";
 }
+
+/**
+ * `SALA_ENTRADA` para la portada (fase 8.5 En5, [Q3]): solo con `1`, sin leer
+ * cookies, para que siga estática y en el CDN (un HTML por idioma). Con
+ * `prueba` la portada sale como hoy; se revisa con capturas y un preview.
+ */
+export function salaEntradaForAll(): boolean {
+  return salaFlagMode(process.env.SALA_ENTRADA) === "on";
+}
