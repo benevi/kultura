@@ -45,6 +45,7 @@ vi.mock("next/navigation", () => ({
 import { GET as callback } from "@/app/api/auth/callback/route";
 import { ResetPasswordForm } from "@/app/[locale]/reset-password/ResetPasswordForm";
 import { LoginPage } from "@/app/[locale]/login/LoginPage";
+import { SalaResetPasswordForm } from "@/components/auth/sala/SalaResetPasswordForm";
 
 function typeIn(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -97,16 +98,23 @@ describe("recuperar la contraseña de principio a fin", () => {
   });
 });
 
-describe("pantalla de contraseña nueva", () => {
+// La de hoy y la de «Sala» (En2) comparten la lógica (`useResetPassword`):
+// los mismos casos para las dos pieles.
+describe.each([
+  ["de hoy", ResetPasswordForm, false],
+  ["en «Sala»", SalaResetPasswordForm, true],
+] as const)("pantalla de contraseña nueva %s", (_piel, ResetPasswordForm, sala) => {
   it("sin sesión → el enlace no sirve y se ofrece pedir otro", async () => {
     render(<ResetPasswordForm locale="es" />);
     expect(await screen.findByText("resetLinkInvalid")).toBeInTheDocument();
-    // A39: en la región de estado (no una alarma) y con el foco en el título.
-    expect(screen.getByText("resetLinkInvalid")).toHaveAttribute("role", "status");
+    // A39: no es una alarma y el foco va al título. Hoy, en la región de
+    // estado; en «Sala», como descripción del título que recibe el foco.
+    if (!sala) expect(screen.getByText("resetLinkInvalid")).toHaveAttribute("role", "status");
     expect(screen.queryByRole("alert")).toBeNull();
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading).toHaveTextContent("resetLinkInvalidTitle");
     await waitFor(() => expect(heading).toHaveFocus());
+    if (sala) expect(heading).toHaveAccessibleDescription("resetLinkInvalid");
     expect(screen.getByRole("link", { name: "requestNewLink" })).toHaveAttribute(
       "href",
       "/login?mode=reset"
@@ -148,6 +156,19 @@ describe("pantalla de contraseña nueva", () => {
     fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
     expect(await screen.findByText("passwordUpdatedOthersOpen")).toBeInTheDocument();
     expect(screen.queryByText("passwordUpdated")).not.toBeInTheDocument();
+  });
+
+  it("si la sesión caduca al guardar, «el enlace no sirve» con el foco en el título", async () => {
+    h.fake.openSessionFor("user@example.com");
+    render(<ResetPasswordForm locale="es" />);
+    await screen.findByLabelText("newPassword");
+    h.fake.auth.updateUser.mockResolvedValueOnce({ data: {}, error: { message: "x", code: "session_expired" } } as never);
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    const heading = await screen.findByRole("heading", { level: 1, name: "resetLinkInvalidTitle" });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.queryByLabelText("newPassword")).not.toBeInTheDocument();
   });
 
   it("la misma contraseña de antes se explica", async () => {
@@ -278,5 +299,31 @@ describe("pantalla de contraseña nueva", () => {
     render(<ResetPasswordForm locale="es" />);
     expect(await screen.findByText("demoNoPassword")).toBeInTheDocument();
     expect(screen.queryByLabelText("newPassword")).not.toBeInTheDocument();
+    if (sala) {
+      const heading = screen.getByRole("heading", { level: 1, name: "demoNoPasswordTitle" });
+      await waitFor(() => expect(heading).toHaveFocus());
+      expect(heading).toHaveAccessibleDescription("demoNoPassword");
+      expect(screen.getByRole("link", { name: "createAccount" })).toHaveAttribute("href", "/login?mode=register");
+    }
+  });
+});
+
+describe("contraseña nueva en «Sala»: el final", () => {
+  it("título «Contraseña cambiada» con el foco y el detalle como descripción", async () => {
+    h.fake.openSessionFor("user@example.com");
+    render(<SalaResetPasswordForm locale="es" />);
+    await screen.findByLabelText("newPassword");
+    typeIn("newPassword", "new-password-1");
+    typeIn("repeatPassword", "new-password-1");
+    fireEvent.click(screen.getByRole("button", { name: "savePassword" }));
+    const heading = await screen.findByRole("heading", { level: 1, name: "passwordChangedTitle" });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(heading).toHaveAccessibleDescription("passwordUpdated");
+  });
+
+  it("mientras comprueba el enlace, el título de siempre y una región de estado ya montada", () => {
+    render(<SalaResetPasswordForm locale="es" />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("newPasswordTitle");
+    expect(screen.getByRole("status")).toHaveTextContent("checkingLink");
   });
 });
