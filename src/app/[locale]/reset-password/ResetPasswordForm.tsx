@@ -1,108 +1,53 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
 import { KInput } from "@/components/ui/KInput";
 import { Logo } from "@/components/layout/Logo";
-import { isDemoUser } from "@/lib/demo";
-import { getAuthErrorKeyFromError } from "@/lib/utils/auth-errors";
-import { resolveAuthNext } from "@/lib/utils/safe-redirect";
+import { useResetPassword } from "@/hooks/useResetPassword";
 import { AuthShell } from "../login/AuthShell";
-import { getSupabase } from "@/lib/supabase/lazy";
 import { PasswordField } from "../login/PasswordField";
 import { AuthError } from "../login/AuthError";
-
-type Status = "checking" | "ready" | "invalid" | "demo" | "done";
-/** Qué pasó con las demás sesiones al terminar (A8). */
-type Others = "closed" | "open" | "kept";
-
 
 interface ResetPasswordFormProps {
   locale: string;
 }
 
 /**
- * Pantalla "Elige una contraseña nueva" (R1).
- *
- * Necesita una sesión: la deja el canje del enlace de recuperación en
- * `/api/auth/callback`, o es la del usuario que viene de Ajustes. También
- * escucha `PASSWORD_RECOVERY`, por si el enlace llega en formato implícito
- * (`#access_token=…`) y la sesión aparece después de montar.
- *
- * Sin sesión → "el enlace ya no sirve" con un botón para pedir otro.
- * La cuenta demo no puede cambiarla (la comparte todo el mundo).
- *
- * Q10: con «Secure password change» activado en Supabase, una sesión de más
- * de 24 h no basta: `updateUser` responde `reauthentication_needed`, se pide
- * un código por correo (`reauthenticate()`) y se reintenta con él (`nonce`).
- * Con el ajuste apagado, o con la sesión recién abierta por el enlace de
- * recuperación, ese paso no aparece.
- *
- * A8: cerrar la sesión en los demás dispositivos es una casilla, marcada de
- * entrada; si se desmarca, el final lo dice.
+ * Pantalla "Elige una contraseña nueva" (R1). La lógica (sesión, Q10, A8)
+ * vive en `useResetPassword` (En2), que comparte con la de «Sala».
  */
 export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
   const tAuth = useTranslations("auth");
-  const tErrors = useTranslations("errors");
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const dest = resolveAuthNext(searchParams.get("next"), locale);
-
-  const [status, setStatus] = useState<Status>("checking");
-  const [password, setPassword] = useState("");
-  const [repeat, setRepeat] = useState("");
-  const [signOutOthers, setSignOutOthers] = useState(true);
-  const [others, setOthers] = useState<Others>("closed");
-  const [needsCode, setNeedsCode] = useState(false);
-  const [code, setCode] = useState("");
-  const [codeResent, setCodeResent] = useState(false);
-  const [sendingCode, setSendingCode] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ password?: string; repeat?: string; code?: string }>({});
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [email, setEmail] = useState("");
-
-  const passwordRef = useRef<HTMLInputElement>(null);
-  const repeatRef = useRef<HTMLInputElement>(null);
-  const codeRef = useRef<HTMLInputElement>(null);
+  const {
+    status,
+    password,
+    setPassword,
+    repeat,
+    setRepeat,
+    signOutOthers,
+    setSignOutOthers,
+    needsCode,
+    code,
+    setCode,
+    codeResent,
+    sendingCode,
+    fieldErrors,
+    error,
+    saving,
+    email,
+    passwordRef,
+    repeatRef,
+    codeRef,
+    doneText,
+    handleSubmit,
+    resendCode,
+    finish,
+  } = useResetPassword(locale);
   const doneRef = useRef<HTMLParagraphElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let unsubscribe: (() => void) | undefined;
-
-    void (async () => {
-      const supabase = await getSupabase();
-      if (cancelled) return;
-      const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-        if ((event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") && session) {
-          setStatus((prev) =>
-            prev === "done" ? prev : isDemoUser(session.user) ? "demo" : "ready"
-          );
-        }
-      });
-      unsubscribe = () => listener.subscription.unsubscribe();
-
-      const { data } = await supabase.auth.getSession();
-      if (cancelled) return;
-      const session = data.session;
-      setEmail(session?.user?.email ?? "");
-      setStatus((prev) => {
-        if (prev !== "checking") return prev;
-        if (!session) return "invalid";
-        return isDemoUser(session.user) ? "demo" : "ready";
-      });
-    })();
-
-    return () => {
-      cancelled = true;
-      unsubscribe?.();
-    };
-  }, []);
 
   // A39: el enlace caducado (o la cuenta demo) no es una alarma: se dice en la
   // región de estado y el foco va al título, que es donde empieza lo que hay
@@ -112,11 +57,6 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
     else if (status === "invalid" || status === "demo") headingRef.current?.focus();
   }, [status]);
 
-  // Q10: al pedir el código, el foco va a su campo, que lee la explicación.
-  useEffect(() => {
-    if (needsCode) codeRef.current?.focus();
-  }, [needsCode]);
-
   const statusText =
     status === "checking"
       ? tAuth("checkingLink")
@@ -125,103 +65,6 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
         : status === "demo"
           ? tAuth("demoNoPassword")
           : "";
-
-  function validate(): boolean {
-    const errors: typeof fieldErrors = {};
-    if (password.length < 8) errors.password = tErrors("passwordTooShort");
-    else if (password !== repeat) errors.repeat = tErrors("passwordMismatch");
-    else if (needsCode && code.trim() === "") errors.code = tErrors("codeRequired");
-    setFieldErrors(errors);
-    setError(null);
-    setCodeResent(false);
-    if (errors.password) passwordRef.current?.focus();
-    else if (errors.repeat) repeatRef.current?.focus();
-    else if (errors.code) codeRef.current?.focus();
-    return Object.keys(errors).length === 0;
-  }
-
-  function errorText(key: ReturnType<typeof getAuthErrorKeyFromError>): string {
-    return key === "somethingWentWrong" ? tErrors("authGeneric") : tErrors(key);
-  }
-
-  /** Q10: pide (o vuelve a pedir) el código de confirmación por correo. */
-  async function sendCode(): Promise<boolean> {
-    const supabase = await getSupabase();
-    const { error: reauthError } = await supabase.auth.reauthenticate();
-    if (reauthError) {
-      setError(errorText(getAuthErrorKeyFromError(reauthError)));
-      return false;
-    }
-    return true;
-  }
-
-  async function resendCode() {
-    // Cada `reauthenticate()` invalida el código anterior: no se pide otro
-    // mientras se guarda con el que está escrito.
-    if (sendingCode || saving) return;
-    setSendingCode(true);
-    setError(null);
-    setCodeResent(false);
-    setFieldErrors((prev) => ({ ...prev, code: undefined }));
-    const ok = await sendCode();
-    setSendingCode(false);
-    setCodeResent(ok);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (status !== "ready" || sendingCode || !validate()) return;
-    setSaving(true);
-
-    const supabase = await getSupabase();
-    const { error: updateError } = await supabase.auth.updateUser(
-      needsCode ? { password, nonce: code.trim() } : { password }
-    );
-
-    if (updateError) {
-      const key = getAuthErrorKeyFromError(updateError);
-      if (key === "sessionExpired") {
-        setSaving(false);
-        setStatus("invalid");
-        return;
-      }
-      if (key === "reauthNeeded" && !needsCode) {
-        // Q10: la sesión no es reciente y Supabase pide confirmar que es la
-        // persona: código por correo y, al volver a guardar, se manda con él.
-        const sent = await sendCode();
-        setSaving(false);
-        if (sent) setNeedsCode(true);
-        return;
-      }
-      setSaving(false);
-      if (needsCode && (key === "reauthCodeInvalid" || key === "reauthNeeded")) {
-        setFieldErrors({ code: tErrors("reauthCodeInvalid") });
-        codeRef.current?.focus();
-        return;
-      }
-      setError(errorText(key));
-      return;
-    }
-
-    // Quien recupera una contraseña puede estar echando a alguien que la
-    // conocía: por eso la casilla viene marcada (A8). Un fallo aquí no deshace
-    // el cambio, pero se dice (A38): no se promete lo que no ha pasado.
-    if (signOutOthers) {
-      const { error: othersError } = await supabase.auth
-        .signOut({ scope: "others" })
-        .catch((e: unknown) => ({ error: e }));
-      setOthers(othersError ? "open" : "closed");
-    } else {
-      setOthers("kept");
-    }
-
-    setSaving(false);
-    setPassword("");
-    setRepeat("");
-    setCode("");
-    setNeedsCode(false);
-    setStatus("done");
-  }
 
   return (
     <AuthShell backLabel={tAuth("backHome")}>
@@ -272,13 +115,9 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
             role="status"
             className="font-body text-sm text-text-secondary outline-none"
           >
-            {others === "closed"
-              ? tAuth("passwordUpdated")
-              : others === "open"
-                ? tAuth("passwordUpdatedOthersOpen")
-                : tAuth("passwordUpdatedKeptOthers")}
+            {doneText}
           </p>
-          <KButton size="lg" className="w-full" onClick={() => router.replace(dest)}>
+          <KButton size="lg" className="w-full" onClick={finish}>
             {tAuth("continue")}
           </KButton>
         </div>
@@ -381,10 +220,7 @@ export function ResetPasswordForm({ locale }: ResetPasswordFormProps) {
                 maxLength={10}
                 label={tAuth("reauthCode")}
                 value={code}
-                onChange={(e) => {
-                  setCode(e.target.value);
-                  if (fieldErrors.code) setFieldErrors((prev) => ({ ...prev, code: undefined }));
-                }}
+                onChange={(e) => setCode(e.target.value)}
                 error={fieldErrors.code}
                 aria-required="true"
                 aria-invalid={fieldErrors.code ? true : undefined}

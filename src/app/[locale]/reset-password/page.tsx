@@ -2,6 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AUTH_PAGE, renderAuthFooter } from "@/components/legal/AuthFooter";
+import { SalaAuthShell } from "@/components/auth/sala/SalaAuthShell";
+import { EntradaImage } from "@/components/auth/sala/EntradaImage";
+import { SalaResetPasswordForm } from "@/components/auth/sala/SalaResetPasswordForm";
+import { salaEntradaEnabled } from "@/lib/flags/sala";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
 interface ResetPasswordRouteProps {
@@ -28,6 +32,28 @@ export async function generateMetadata({ params }: ResetPasswordRouteProps): Pro
  */
 export default async function ResetPasswordRoute({ params }: ResetPasswordRouteProps) {
   const { locale } = await params;
+
+  // En2 (fase 8.5): en «Sala» detrás de SALA_ENTRADA, con el mismo armazón
+  // que /login. Apagada, la página de hoy sin un cambio.
+  if (await salaEntradaEnabled()) {
+    const t = await getTranslations("auth");
+    return (
+      <SalaAuthShell
+        locale={locale}
+        backLabel={t("backHome")}
+        image={
+          <Suspense fallback={null}>
+            <EntradaImage />
+          </Suspense>
+        }
+      >
+        <Suspense>
+          <SalaResetPasswordForm locale={locale} />
+        </Suspense>
+      </SalaAuthShell>
+    );
+  }
+
   return (
     <div className={AUTH_PAGE}>
       <Suspense>
