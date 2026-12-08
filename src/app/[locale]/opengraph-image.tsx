@@ -8,7 +8,7 @@ import en from "../../../messages/en.json";
 /**
  * Tarjeta que se ve al compartir el enlace (WhatsApp, X, Discord...).
  * D-11: la misma promesa que el h1 de la landing, con cada formato en su color
- * (como se ilumina en el hero) y "Gratis y sin anuncios" debajo. El
+ * (como se ilumina en el hero) y el subtítulo debajo (En6a: ya sin «gratis»). El
  * rasterizador de next/og no entiende OKLCH, así que los colores salen de la
  * tabla hex exacta del sistema de diseño (`lib/og/brand`).
  */
@@ -76,17 +76,11 @@ function titleWords(title: ReturnType<typeof parseTitle>): Segment[][] {
   return words;
 }
 
-/** Lema corto bajo el titular: la última frase del subtítulo ("Gratis y sin anuncios."). */
-function tail(sub: string): string {
-  const parts = sub.split(". ").filter(Boolean);
-  return parts[parts.length - 1] ?? sub;
-}
-
 export default async function Image({ params }: { params: Params | Promise<Params> }) {
   const locale = (await params).locale === "en" ? "en" : "es";
   const t = await getTranslations({ locale, namespace: "landing" });
   const title = parseTitle(t.raw("hero.title") as string);
-  const lema = tail(t("hero.sub"));
+  const lema = t("hero.sub");
   const words = titleWords(title);
   const glyphs = words.flatMap((w) => w.map((seg) => seg.text)).join("") + lema;
   const fonts = (

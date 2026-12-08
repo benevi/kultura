@@ -27,7 +27,7 @@ describe("copia confirmada de D-11", () => {
       "Tu lista de cine, series, anime, manga, juegos, libros y cómics"
     );
     expect(es.landing.hero.sub).toBe(
-      "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios."
+      "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos."
     );
     expect(es.landing.hero.cta).toBe("Crear cuenta");
     expect(es.landing.hero.demo).toBe("Ver la demo");
@@ -47,6 +47,23 @@ describe("copia confirmada de D-11", () => {
     for (const m of [es, en]) {
       expect(m.landing.seo.description).toBe(m.landing.hero.sub);
     }
+  });
+
+  it("En6a: la portada no promete «gratis» ni «sin anuncios» (por si un día hay freemium)", () => {
+    for (const m of [es, en]) {
+      const all = JSON.stringify(m.landing);
+      expect(all).not.toMatch(/gratis|gratuit|anuncio|\bfree\b|\bads?\b|ad-free/i);
+    }
+  });
+
+  it("En6a: «Un día cualquiera», cuatro frases cortas (< 8 palabras) en los dos idiomas", () => {
+    for (const m of [es, en]) {
+      const lines = Object.values(m.landing.day.lines);
+      expect(Object.keys(m.landing.day.lines)).toEqual(["series", "manga", "game", "book"]);
+      for (const l of lines) expect(l.split(/\s+/).length).toBeLessThan(8);
+    }
+    expect(es.landing.day.title).toBe("Un día cualquiera");
+    expect(en.landing.day.title).toBe("Any given day");
   });
 
   it("los siete formatos están marcados en el titular, en los dos idiomas", () => {

@@ -152,6 +152,19 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     expect(container.querySelector(".kl-display:not(h2):not(h3):not(th)")).toBeNull();
   });
 
+  it("preguntas (En6a): entra la de importar, la primera; sale «¿Qué puedo apuntar?»; el JSON-LD repite lo visible y no lleva precio", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage();
+    const faq = container.querySelector("#preguntas") as HTMLElement;
+    const qs = [...faq.querySelectorAll("summary")].map((s) => s.textContent!.trim());
+    expect(qs).toEqual([es.landing.faq.import.q, es.landing.faq.privacy.q, es.landing.faq.demo.q, es.landing.faq.data.q, es.landing.faq.ai.q]);
+    const ld = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
+    const app = ld["@graph"].find((n: { "@type": string }) => n["@type"] === "WebApplication");
+    expect(app).not.toHaveProperty("offers");
+    const page = ld["@graph"].find((n: { "@type": string }) => n["@type"] === "FAQPage");
+    expect(page.mainEntity.map((q: { name: string }) => q.name)).toEqual(qs);
+  });
+
   it("pie de «Sala»: logo, legales del idioma, el otro idioma y la atribución en «Sala»", async () => {
     vi.stubEnv("SALA_ENTRADA", "1");
     const { container } = await renderPage("en");

@@ -7,7 +7,13 @@
 
 /** Orden de las preguntas. `demo` solo existe si la cuenta demo está configurada. */
 export const FAQ_KEYS = ["what", "demo", "privacy", "data", "ai"] as const;
-export type FaqKey = (typeof FAQ_KEYS)[number];
+/**
+ * Con «Sala» (`SALA_ENTRADA=1`, En6a): entra «¿Puedo traer lo que tengo en
+ * otra app?» la primera y sale «¿Qué puedo apuntar?», que repite el hero y
+ * «Lo que hay dentro» (textos v2).
+ */
+export const FAQ_KEYS_SALA = ["import", "privacy", "demo", "data", "ai"] as const;
+export type FaqKey = (typeof FAQ_KEYS)[number] | (typeof FAQ_KEYS_SALA)[number];
 
 export interface FaqItem {
   key: FaqKey;
@@ -16,8 +22,9 @@ export interface FaqItem {
 }
 
 /** Preguntas visibles: todas salvo la demo cuando no hay demo. */
-export function faqKeys(hasDemo: boolean): FaqKey[] {
-  return FAQ_KEYS.filter((k) => hasDemo || k !== "demo");
+export function faqKeys(hasDemo: boolean, sala = false): FaqKey[] {
+  const keys: readonly FaqKey[] = sala ? FAQ_KEYS_SALA : FAQ_KEYS;
+  return keys.filter((k) => hasDemo || k !== "demo");
 }
 
 /** Marcado `FAQPage` de schema.org con las mismas preguntas y respuestas. */

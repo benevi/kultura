@@ -78,7 +78,7 @@ export default async function HomePage({ params }: Props) {
   // En5a: la portada en «Sala» solo con SALA_ENTRADA=1 (sigue estática, [Q3]).
   const sala = salaEntradaForAll();
 
-  const faq: FaqItem[] = faqKeys(Boolean(demo)).map((key) => ({
+  const faq: FaqItem[] = faqKeys(Boolean(demo), sala).map((key) => ({
     key,
     q: t(`faq.${key}.q`),
     a: t(`faq.${key}.a`),
@@ -151,7 +151,7 @@ export default async function HomePage({ params }: Props) {
         applicationCategory: "EntertainmentApplication",
         operatingSystem: "Web",
         inLanguage: locale,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+        // En6a: sin `offers` (precio 0): la portada ya no promete «gratis».
       },
       faqJsonLd(faq),
     ],
