@@ -82,6 +82,16 @@ function isSoftware(gl: WebGLRenderingContext): boolean {
  */
 export const CUT_BAND: [number, number] = [0.27, 0.6];
 const MAX_UNSURE = 0.15;
+/**
+ * Chaflán de las ventanas que pinta WebGL, en px CSS: `--kl-cut` de la raíz
+ * (`landing.css`: 18 hoy, 0 con «Sala», En5a, esquinas rectas). Sin la
+ * variable, 18, el de siempre.
+ */
+export function windowCut(root: Element): number {
+  const v = parseFloat(getComputedStyle(root).getPropertyValue("--kl-cut"));
+  return Number.isFinite(v) && v >= 0 ? v : 18;
+}
+
 export function cutThreshold(px: Uint8ClampedArray, w: number, h: number, th: number): number | null {
   const v: number[] = [];
   for (let y = Math.round(h * CUT_BAND[0]); y < Math.round(h * CUT_BAND[1]); y++) {
@@ -407,6 +417,7 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
 
   /* ---------- ventanas: un solo lienzo fijo ---------- */
   const glC = root.querySelector<HTMLCanvasElement>("canvas.kl-gl");
+  const winCut = windowCut(root);
   const P = glC ? makeGL(glC, true, pics) : null;
   const wins: Win[] = winEls.map((el) => ({
     el, k: el.dataset.img!, b: null, mix: 0,
@@ -488,7 +499,7 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
         -w.sy * amp * 0.7 + (RM ? 0 : cy * 0.018),
       ];
       P.draw({
-        a: w.k, b: w.b, mix: w.mix, off: o, zoom: 1.04 + (w.hover ? 0.02 : 0), cut: 18 * DPR,
+        a: w.k, b: w.b, mix: w.mix, off: o, zoom: 1.04 + (w.hover ? 0.02 : 0), cut: winCut * DPR,
         x: Math.round(r.left * DPR), y: Math.round((innerHeight - r.bottom) * DPR),
         w: Math.round(r.width * DPR), h: Math.round(r.height * DPR), fa: [w.fx, w.fy], fb: [w.fx, w.fy],
       });

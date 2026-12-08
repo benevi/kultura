@@ -39,6 +39,8 @@ test.describe("con SALA_ENTRADA=1", () => {
     const header = page.locator(HEADER);
     await expect(header.getByRole("link", { name: es.landing.nav.login })).toBeVisible();
     await expect(header.getByRole("link", { name: es.landing.hero.cta })).toBeVisible();
+    // Las ventanas que pinta WebGL, también rectas.
+    expect(await page.locator(".kl").evaluate((el) => getComputedStyle(el).getPropertyValue("--kl-cut").trim())).toBe("0");
     // Encima de la imagen: la cabecera no empuja la portada.
     const top = await page.locator(".kl-stage").evaluate((el) => el.getBoundingClientRect().top);
     expect(top).toBe(0);
@@ -52,9 +54,13 @@ test.describe("con SALA_ENTRADA=1", () => {
     await expectNoBlockingViolations(page, "portada sala en");
   });
 
-  test("«Crear cuenta» de la portada: color de la escena con contraste ≥ 4,5:1, foco de 3 px sin `clip-path` encima", async ({ page }) => {
+  test("«Crear cuenta» de la portada: color de cada escena con contraste ≥ 4,5:1, foco de 3 px sin `clip-path` encima", async ({ page }) => {
     await open(page, "/es");
     const cta = page.locator(".kl-stage .kl-scene-btn");
+    const segs = page.locator(".kl-segs button[data-i]");
+    const n = Math.max(1, await segs.count());
+    for (let i = 0; i < n; i++) {
+    if (i > 0) await segs.nth(i).click();
     await cta.focus();
     const info = await cta.evaluate((el) => {
       const lum = (c: string) => {
@@ -68,16 +74,17 @@ test.describe("con SALA_ENTRADA=1", () => {
       for (let n: Element | null = el; n; n = n.parentElement) if (getComputedStyle(n).clipPath !== "none") clipped = true;
       return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), outline: s.outlineWidth, style: s.outlineStyle, clipped };
     });
-    expect(info.ratio).toBeGreaterThanOrEqual(4.5);
+    expect(info.ratio, `escena ${i}`).toBeGreaterThanOrEqual(4.5);
     expect(info.style).not.toBe("none");
     expect(parseFloat(info.outline)).toBeGreaterThanOrEqual(3);
     expect(info.clipped).toBe(false);
+    }
   });
 
   test("esquinas rectas: ninguna ventana ni marca con `clip-path`", async ({ page }) => {
     await open(page, "/es");
     const clipped = await page.evaluate(
-      () => [...document.querySelectorAll(".kl-win, .kl-dot, .kl-btn, .kl-link")].filter((el) => getComputedStyle(el).clipPath !== "none").length
+      () => [...document.querySelectorAll(".kl-win, .kl-dot, .kl-scene-btn, [data-sala-header] a, .kl-closing a")].filter((el) => getComputedStyle(el).clipPath !== "none").length
     );
     expect(clipped).toBe(0);
   });
@@ -108,11 +115,16 @@ test.describe("con SALA_ENTRADA=1, a 320 px", () => {
   test.skip(!ON, "la portada solo cambia con SALA_ENTRADA=1");
   test.use({ viewport: { width: 320, height: 720 } });
 
-  test("cabecera con el símbolo, «Entrar» y «Crear cuenta» en una línea, sin desplazamiento lateral", async ({ page }) => {
+  test("cabecera con el símbolo, «Entrar» y «Crear cuenta» en una línea, la palabra debajo, sin desplazamiento lateral", async ({ page }) => {
     await open(page, "/es");
     const header = page.locator(HEADER);
-    const h = await header.evaluate((el) => el.getBoundingClientRect().height);
-    expect(h).toBeLessThan(110);
+    // Una línea por botón: 48 px de caja (52 con margen de redondeo).
+    for (const a of await header.locator("a:visible").all()) {
+      expect((await a.boundingBox())!.height).toBeLessThanOrEqual(52);
+    }
+    const bottom = await header.evaluate((el) => el.getBoundingClientRect().bottom - 36);
+    const word = await page.locator(".kl-word span:not(.kl-sr)").evaluate((el) => el.getBoundingClientRect().top);
+    expect(word, "la palabra empieza bajo la parte opaca del velo").toBeGreaterThanOrEqual(bottom);
     await expect(header.getByRole("link", { name: es.landing.hero.cta })).toBeVisible();
     await expectNoHorizontalScroll(page, 320);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

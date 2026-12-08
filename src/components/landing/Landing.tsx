@@ -132,8 +132,9 @@ function salaLabel(text: string) {
 /**
  * Portada pública (rediseño v2): toda la página en HTML del servidor + una isla WebGL.
  * `sala` (En5a, `SALA_ENTRADA=1`): la misma página alineada con «Sala»:
- * tintas y fondo, esquinas rectas, foco de 3 px, botones, cabecera y pie. La
- * tipografía y la palabra como logo llegan en En5b.
+ * tintas y fondo, esquinas rectas (también las que pinta WebGL, `--kl-cut`),
+ * foco de 3 px, botones, cabecera y pie (estos dos ya con el texto de «Sala»).
+ * La tipografía del resto y la palabra como logo llegan en En5b.
  */
 export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingScenes; copy: LandingCopy; base: string; sala?: boolean }) {
   const { locale } = copy;

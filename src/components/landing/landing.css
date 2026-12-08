@@ -21,6 +21,8 @@
   --step-head: clamp(2.75rem, 1.2rem + 5.4vw, 7rem);
   --m: clamp(16px, 2.2vw, 32px);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  /* Chaflán de las ventanas que pinta WebGL (px; lo lee `windowCut` del motor). */
+  --kl-cut: 18;
   position: relative;
   isolation: isolate;
   min-height: 100vh;
@@ -246,7 +248,8 @@ body:has(.kl)::before { display: none; }
 .kl-flinks a:hover { color: var(--ink); }
 .kl-fword { font-size: calc((100vw - 2 * var(--m)) / 3.24); line-height: 0.8; margin-left: -0.02em; white-space: nowrap; }
 .kl-legal { margin-top: 20px; font-size: 13px; color: var(--muted); max-width: 110ch; }
-.kl-legal :where(p, span, a) { color: inherit; font-size: inherit; }
+/* Sin «Sala»: la atribución en el gris del pie. Con «Sala» sus enlaces traen su color (En5a). */
+:where(.kl:not(.is-sala)) .kl-legal :where(p, span, a) { color: inherit; font-size: inherit; }
 
 /* Mini-landings de cuña (F1, `/series` y `/anime`): texto y una ventana, sin WebGL. */
 .kl-wedge-hero {
@@ -314,12 +317,15 @@ html:has(.kl.is-sala) { background: #171614; }
   --ink: var(--sala-ink, #f2f0eb);
   --muted: var(--sala-ink-secondary, #b2b1ae);
   --line: var(--sala-panel, #252422);
+  --kl-cut: 0;
 }
 /* Foco de «Sala»: 3 px de tinta a 3 px (sin chaflán que lo recorte, A6). */
 .kl.is-sala :focus-visible { outline: var(--sala-focus-width, 3px) solid var(--sala-focus, #f2f0eb); outline-offset: var(--sala-focus-offset, 3px); }
 .kl.is-sala .kl-rail:focus-visible { outline-offset: -3px; }
 @supports selector(:has(*)) {
   .kl.is-sala .kl-hold-wrap:has(.kl-holdable:focus-visible) { outline: var(--sala-focus-width, 3px) solid var(--sala-focus, #f2f0eb); outline-offset: var(--sala-focus-offset, 3px); }
+  /* Un solo anillo: el del envoltorio. */
+  .kl.is-sala .kl-holdable:focus-visible { outline: none; }
 }
 /* Esquinas rectas: fuera el chaflán de ventanas y marcas. */
 .kl.is-sala .kl-win, .kl.is-sala .kl-dot { clip-path: none; }
@@ -328,13 +334,19 @@ html:has(.kl.is-sala) { background: #171614; }
   position: absolute; top: 0; left: 0; right: 0; z-index: 5;
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   padding: 12px var(--m) 36px;
-  background: linear-gradient(to bottom, rgba(23, 22, 20, 0.88) 0, rgba(23, 22, 20, 0.88) 64%, rgba(23, 22, 20, 0) 100%);
+  /* Opaco hasta el final del contenido (mida lo que mida, también a 200 %), y se desvanece en el relleno de abajo. */
+  background: linear-gradient(to bottom, rgba(23, 22, 20, 0.88) 0, rgba(23, 22, 20, 0.88) calc(100% - 36px), rgba(23, 22, 20, 0) 100%);
+}
+/* Debajo de 861 px la palabra va bajo la cabecera, que ahora es más alta (velo de 96 px). */
+@media (max-width: 860px) {
+  .kl.is-sala .kl-word { top: calc(104px + 9vw); }
 }
 @media (forced-colors: active) { .kl-top-sala { background: Canvas; } }
 /* «Crear cuenta» de la portada: el botón de «Sala» con el color de la escena
    (A5: fondo y tinta por contraste, los pone el servidor y el motor). Al
    pasar el puntero y al pulsar, la tinta de «Sala», como todos. */
-.kl.is-sala .kl-scene-btn { background-color: var(--scene-btn); color: var(--scene-ink); border-color: transparent; }
+/* Sin transición de color: al cambiar de escena, fondo y tinta pasarían a la vez por grises parecidos. */
+.kl.is-sala .kl-scene-btn { background-color: var(--scene-btn); color: var(--scene-ink); border-color: transparent; transition-property: none; }
 @media (hover: hover) {
   .kl.is-sala .kl-scene-btn:hover { background-color: var(--ink); color: var(--bg); border-color: var(--ink); }
 }
@@ -354,6 +366,11 @@ html:has(.kl.is-sala) { background: #171614; }
 .kl.is-sala .kl-foot { background: var(--surface); }
 .kl.is-sala .kl-foot-sala-row { margin-bottom: clamp(64px, 12vh, 160px); }
 .kl.is-sala .kl-fword { color: var(--ink); }
+/* Colores forzados: las marcas de la comparativa se ven (el fondo lo cambiaría el sistema por Canvas). */
+@media (forced-colors: active) {
+  .kl.is-sala .kl-dot { background: CanvasText; forced-color-adjust: none; }
+  .kl.is-sala .kl-no { background: GrayText; forced-color-adjust: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html:has(.kl) { scroll-behavior: auto; }

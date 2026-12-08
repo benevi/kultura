@@ -67,9 +67,14 @@ afterEach(() => {
 
 describe.each([undefined, "0", "prueba"])("portada con SALA_ENTRADA=%s: la de hoy", (flag) => {
   it.each(["es", "en"] as const)("%s", async (locale) => {
-    if (flag !== undefined) vi.stubEnv("SALA_ENTRADA", flag);
-    const html = await markup(locale);
-    expect(html).not.toMatch(/sala-/);
-    expect(html).toMatchSnapshot(`portada-${locale}`);
+    const today = await markup(locale);
+    if (flag === undefined) {
+      expect(today).not.toMatch(/sala-/);
+      expect(today).toMatchSnapshot(`portada-${locale}`);
+      return;
+    }
+    // Con 0 o prueba, byte a byte la de sin bandera (una sola instantánea por idioma).
+    vi.stubEnv("SALA_ENTRADA", flag);
+    expect(await markup(locale)).toBe(today);
   });
 });

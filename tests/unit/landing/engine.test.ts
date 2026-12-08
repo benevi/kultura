@@ -5,7 +5,7 @@
 // ============================================================
 
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { cutThreshold, startLanding, type HeroScene } from "@/components/landing/engine";
+import { cutThreshold, startLanding, windowCut, type HeroScene } from "@/components/landing/engine";
 import { contrast } from "@/lib/landing/scene-color";
 
 const scene = (n: number): HeroScene => ({
@@ -171,5 +171,20 @@ describe("umbral de la capa delantera", () => {
 
   it("solo cuenta la franja del nombre (27-60 % del alto)", () => {
     expect(cutThreshold(depth((x, y) => (y >= 3 && y < 6 ? (x < 2 ? 0.9 : 0.05) : 0.41)), 10, 10, 0.4)).toBe(0.4);
+  });
+});
+
+describe("windowCut (En5a)", () => {
+  it("lee --kl-cut de la raíz: 18 hoy, 0 con «Sala», 18 sin variable", () => {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    expect(windowCut(el)).toBe(18);
+    el.style.setProperty("--kl-cut", "0");
+    expect(windowCut(el)).toBe(0);
+    el.style.setProperty("--kl-cut", "18");
+    expect(windowCut(el)).toBe(18);
+    el.style.setProperty("--kl-cut", "x");
+    expect(windowCut(el)).toBe(18);
+    el.remove();
   });
 });
