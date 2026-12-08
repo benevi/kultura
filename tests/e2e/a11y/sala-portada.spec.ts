@@ -1,0 +1,122 @@
+/**
+ * Fase 8.5 En5a: la portada en «Sala» (`SALA_ENTRADA=1`). La portada es
+ * estática y no lee la cookie de prueba ([Q3]): con `prueba` (`env.cjs`, el
+ * CI) sale la de hoy y este spec solo comprueba eso; con la red arrancada con
+ * `SALA_ENTRADA=1` comprueba la de «Sala» (axe en es y en, cabecera encima de
+ * la imagen, foco de 3 px sin recortes, contraste del botón de la escena,
+ * objetivos de 24 px o más, 320 px y teclado). `pages.spec.ts` pasa axe,
+ * reflow y Tab en la portada con cualquiera de las dos.
+ */
+import { test, expect } from "@playwright/test";
+import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, walkTab } from "./helpers";
+import es from "../../../messages/es.json";
+import en from "../../../messages/en.json";
+
+const ON = process.env.SALA_ENTRADA === "1";
+const HEADER = "[data-sala-header]";
+
+test.beforeEach(async ({ context }) => {
+  await isolateNetwork(context);
+});
+
+test("sin SALA_ENTRADA=1, la portada de hoy aunque haya cookie de prueba", async ({ page, baseURL }) => {
+  test.skip(ON, "con SALA_ENTRADA=1 la ven todos");
+  await page.context().addCookies([
+    { name: "kultura_sala_prueba", value: "1", domain: new URL(baseURL!).hostname, path: "/", httpOnly: true, sameSite: "Lax" },
+  ]);
+  await open(page, "/es");
+  await expect(page.locator(".kl")).toHaveCount(1);
+  await expect(page.locator(".kl.is-sala")).toHaveCount(0);
+  await expect(page.locator(HEADER)).toHaveCount(0);
+});
+
+test.describe("con SALA_ENTRADA=1", () => {
+  test.skip(!ON, "la portada solo cambia con SALA_ENTRADA=1");
+
+  test("cabecera de «Sala» encima de la imagen, pie de «Sala» y axe (es)", async ({ page }) => {
+    await open(page, "/es");
+    await expect(page.locator(".kl.is-sala")).toHaveCount(1);
+    const header = page.locator(HEADER);
+    await expect(header.getByRole("link", { name: es.landing.nav.login })).toBeVisible();
+    await expect(header.getByRole("link", { name: es.landing.hero.cta })).toBeVisible();
+    // Encima de la imagen: la cabecera no empuja la portada.
+    const top = await page.locator(".kl-stage").evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBe(0);
+    await expect(page.locator("[data-sala-footer]")).toHaveCount(1);
+    await expectNoBlockingViolations(page, "portada sala es");
+  });
+
+  test("en inglés, con sus textos, y axe", async ({ page }) => {
+    await open(page, "/en");
+    await expect(page.locator(HEADER).getByRole("link", { name: en.landing.nav.login })).toBeVisible();
+    await expectNoBlockingViolations(page, "portada sala en");
+  });
+
+  test("«Crear cuenta» de la portada: color de la escena con contraste ≥ 4,5:1, foco de 3 px sin `clip-path` encima", async ({ page }) => {
+    await open(page, "/es");
+    const cta = page.locator(".kl-stage .kl-scene-btn");
+    await cta.focus();
+    const info = await cta.evaluate((el) => {
+      const lum = (c: string) => {
+        const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const s = getComputedStyle(el);
+      const a = lum(s.backgroundColor);
+      const b = lum(s.color);
+      let clipped = false;
+      for (let n: Element | null = el; n; n = n.parentElement) if (getComputedStyle(n).clipPath !== "none") clipped = true;
+      return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), outline: s.outlineWidth, style: s.outlineStyle, clipped };
+    });
+    expect(info.ratio).toBeGreaterThanOrEqual(4.5);
+    expect(info.style).not.toBe("none");
+    expect(parseFloat(info.outline)).toBeGreaterThanOrEqual(3);
+    expect(info.clipped).toBe(false);
+  });
+
+  test("esquinas rectas: ninguna ventana ni marca con `clip-path`", async ({ page }) => {
+    await open(page, "/es");
+    const clipped = await page.evaluate(
+      () => [...document.querySelectorAll(".kl-win, .kl-dot, .kl-btn, .kl-link")].filter((el) => getComputedStyle(el).clipPath !== "none").length
+    );
+    expect(clipped).toBe(0);
+  });
+
+  test("botones y enlaces de la cabecera, la portada y el pie miden 24 px o más (2.5.8)", async ({ page }) => {
+    await open(page, "/es");
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-sala-header] a, .kl-hero-foot a, .kl-hero-foot button, [data-sala-footer] nav a")]
+        .filter((el) => el.offsetParent !== null)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { el: el.textContent?.trim() || el.getAttribute("aria-label"), w: r.width, h: r.height };
+        })
+        .filter((x) => x.w < 24 || x.h < 24)
+    );
+    expect(small).toEqual([]);
+  });
+
+  test("teclado: cada parada se ve y tiene foco", async ({ page }) => {
+    await open(page, "/es");
+    const stops = await walkTab(page, 14);
+    expect(stops.some((s) => s.name.includes(es.landing.hero.cta))).toBe(true);
+    expect(stops.filter((s) => !s.visible || !s.indicator)).toEqual([]);
+  });
+});
+
+test.describe("con SALA_ENTRADA=1, a 320 px", () => {
+  test.skip(!ON, "la portada solo cambia con SALA_ENTRADA=1");
+  test.use({ viewport: { width: 320, height: 720 } });
+
+  test("cabecera con el símbolo, «Entrar» y «Crear cuenta» en una línea, sin desplazamiento lateral", async ({ page }) => {
+    await open(page, "/es");
+    const header = page.locator(HEADER);
+    const h = await header.evaluate((el) => el.getBoundingClientRect().height);
+    expect(h).toBeLessThan(110);
+    await expect(header.getByRole("link", { name: es.landing.hero.cta })).toBeVisible();
+    await expectNoHorizontalScroll(page, 320);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expectNoHorizontalScroll(page, 320);
+  });
+});
+
