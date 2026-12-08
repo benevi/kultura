@@ -35,7 +35,6 @@ export const PENDING_WIRING: Record<string, string> = {
 /** Grupos de claves con el mismo texto a propósito, con el motivo. */
 const SAME_TEXT_DIFFERENT_ROLE: { keys: string[]; why: string }[] = [
   { keys: ["media_detail.steamFree", "media_detail.watchType.free"], why: "precio de Steam y tipo de oferta en streaming" },
-  { keys: ["legal.privacy.updated", "legal.terms.updated"], why: "fecha de cada documento: coinciden cuando cambian el mismo día (En0h)" },
   { keys: ["share.og.genericAlt", "share.page.genericMetaTitle"], why: "alt de la imagen y <title> de la página" },
   { keys: ["library.counters.inProgress", "library.status.in_progress"], why: "contador de la barra y estado del selector" },
   { keys: ["diary.title", "diary.viewDiary"], why: "título de la sección y pestaña de la vista" },

@@ -11,6 +11,10 @@ workflow_dispatch). Pasos:
      suavizado para que los bordes no se rompan al moverse, y control de
      calidad automático: umbral de la capa delantera (Otsu), foco del encuadre
      y si el nombre puede ir «entre capas» sin quedar tapado.
+     «Un día cualquiera» (`step`) lleva un formato fijo por posición: serie,
+     manga, juego y libro. El libro solo vale de Open Library (Google Books no
+     permite copias ni derivados) y no pasa por el modelo: se guarda un mapa
+     plano.
   3. Sube imagen y mapa al bucket «landing» y escribe `landing_media` de la
      semana. Solo si la semana nueva está completa la activa (y desactiva la
      anterior): si falla algo, la landing sigue con la semana pasada.
@@ -29,6 +33,7 @@ import re
 import sys
 import time
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 import numpy as np
 import requests
@@ -37,12 +42,15 @@ from PIL import Image
 UA = {"User-Agent": "KULTURA-landing-media/1.0 (+https://kulturaapp.vercel.app)"}
 HERO_COUNT = 3          # escenas de la portada
 FEATURE_COUNT = 4       # «Lo que hay dentro»
-STEP_COUNT = 3          # «Así funciona»
+STEP_FORMATS = ("tv", "manga", "game", "book")  # «Un día cualquiera»: un formato fijo por posición
+STEP_COUNT = len(STEP_FORMATS)
+STEP_MAX_W = 1280       # solo en el bucket; el respaldo de public/ se queda en 640 px (repo público)
+BOOK_COVER_HOST = "covers.openlibrary.org"  # Google Books prohíbe copias y derivados (legal §1)
 KEEP_WEEKS = 5
 FG_MIN, FG_MAX = 0.05, 0.45   # parte de la imagen que puede quedar delante
 FG_LAYER_MIN = 0.20           # por debajo, el efecto de capas apenas se nota
 MIN_WIDTH = 400               # portadas más pequeñas se ven borrosas
-EXCLUDED_FORMATS = {"book"}   # portadas de libro: casi todo texto, sin profundidad
+EXCLUDED_FORMATS = {"book"}   # portadas de libro: casi todo texto, sin profundidad (salvo en step-3)
 TEXT_MAX_WORDS = 0            # cualquier rótulo legible: el recorte lo partiría en dos
 WORD_BAND = (0.30, 0.62)      # franja vertical donde va el nombre
 WORD_BAND_MAX = 0.5           # como mucho la mitad de esa franja tapada
@@ -154,6 +162,12 @@ def hires(url: str) -> str:
     return re.sub(r"(uploads\.mangadex\.org/covers/.+)\.(?:256|512)\.jpg$", r"\1", url)
 
 
+def ol_original(url: str) -> str:
+    """El archivo original de una portada de Open Library: la «-L» nunca pasa
+    de 500 px de alto, así que casi ninguna llega a MIN_WIDTH."""
+    return re.sub(r"(covers\.openlibrary\.org/b/\w+/[^/]+?)-[SML]\.jpg$", r"\1.jpg", url)
+
+
 def too_flat(rgb: np.ndarray) -> bool:
     """Casi todo fondo blanco liso (p. ej. algunas carátulas de Steam)."""
     g = np.asarray(Image.fromarray(rgb).convert("L").resize((128, 192)), float)
@@ -186,15 +200,26 @@ def text_words(rgb: np.ndarray) -> int:
     return len(found)
 
 
-def reject_reason(rgb: np.ndarray, portrait: bool) -> str | None:
+def reject_reason(rgb: np.ndarray, portrait: bool, book: bool = False) -> str | None:
     if portrait and rgb.shape[1] < MIN_WIDTH:
         return f"pequeña ({rgb.shape[1]} px)"
+    if book:  # la portada va entera y sin capas: el texto y el fondo liso no estorban
+        return None
     if too_flat(rgb):
         return "fondo liso"
     n = text_words(rgb)
     if n > TEXT_MAX_WORDS:
         return f"texto ({n} palabras)"
     return None
+
+
+def is_open_library(url: str) -> bool:
+    return (urlparse(url).hostname or "").lower() == BOOK_COVER_HOST
+
+
+def flat_analysis(rgb: np.ndarray) -> Analysis:
+    """El libro no tiene profundidad: sin capas y con el foco en el centro."""
+    return Analysis(1.0, 0.0, (0.5, 0.5), False, accent_of(rgb))
 
 
 def numeric_id(p: "Pick") -> str | None:
@@ -239,6 +264,20 @@ def unique_by_url(items: list[Pick]) -> list[Pick]:
         seen_title.add(key_t)
         out.append(it)
     return out
+
+
+def fmt_of(p: Pick) -> str:
+    return p.format or p.media_type
+
+
+def allowed_urls(p: Pick, urls: list[str]) -> list[str]:
+    """De un libro solo se baja la portada de Open Library, nunca otra."""
+    return [u for u in urls if is_open_library(u)] if fmt_of(p) == "book" else urls
+
+
+def step_candidates(pool: list[Pick], fmt: str) -> list[Pick]:
+    """Candidatas de una posición de «Un día cualquiera», en el orden del pool."""
+    return [p for p in pool if fmt_of(p) == fmt and allowed_urls(p, [hires(p.url)])]
 
 
 def choose_scenes(cands: list[tuple[Pick, Analysis]], count: int) -> list[tuple[Pick, Analysis]]:
@@ -367,12 +406,14 @@ def main() -> int:
         urls: list[str] = []
         if p.portrait and tmdb and p.media_type in ("movie", "tv") and numeric_id(p):
             urls.append(tmdb_textless_poster(tmdb, p.media_type, numeric_id(p)) or "")
+        if fmt_of(p) == "book":
+            urls.append(ol_original(p.url))
         if p.portrait and p.format == "game":
             urls.append(steam_portrait(p.title) or "")
         urls.append(hires(p.url))
         if hires(p.url) != p.url:
             urls.append(p.url)
-        return [u for i, u in enumerate(urls) if u and u not in urls[:i]]
+        return allowed_urls(p, [u for i, u in enumerate(urls) if u and u not in urls[:i]])
 
     def load_ok(p: Pick, max_w: int) -> np.ndarray | None:
         """La primera versión de la imagen que pasa el control de calidad."""
@@ -383,7 +424,7 @@ def main() -> int:
                 continue
             if p.portrait:
                 rgb = to_portrait(rgb)
-            why = reject_reason(rgb, p.portrait)
+            why = reject_reason(rgb, p.portrait, book=fmt_of(p) == "book")
             if why:
                 print(f"  descartada {p.title[:40]} · {why} · {url[:80]}")
                 continue
@@ -391,8 +432,9 @@ def main() -> int:
             return rgb
         return None
 
-    def process(p: Pick, max_w: int):
-        if (p.format or p.media_type) in EXCLUDED_FORMATS:
+    def process(p: Pick, max_w: int, allow_book: bool = False):
+        book = fmt_of(p) == "book"
+        if fmt_of(p) in EXCLUDED_FORMATS and not (allow_book and book):
             return None
         rgb = load_ok(p, max_w)
         if rgb is None:
@@ -401,6 +443,10 @@ def main() -> int:
             if rgb.shape[1] > max_w:
                 im = Image.fromarray(rgb)
                 rgb = np.asarray(im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS))
+        if book:
+            # Mapa plano para cumplir `depth_path not null`: no sale de la portada
+            # ni del modelo (Depth-Anything-V2 es CC BY-NC).
+            return rgb, np.zeros(rgb.shape[:2]), flat_analysis(rgb)
         small = Image.fromarray(rgb)
         small.thumbnail((1024, 1024))
         d = depth_model(small)["predicted_depth"].squeeze().numpy()
@@ -465,19 +511,28 @@ def main() -> int:
                 chosen = True
                 position += 1
 
-    # 3. Funciones y pasos: el resto, mezclando formatos y sin repetir.
+    # 3. «Un día cualquiera» y funciones: el resto, sin repetir. Primero los
+    #    pasos, que piden un formato concreto en cada posición (a 1280 px).
     pool = reserve + [Pick("feature", 0, s["type"], str(s["id"]), s["title"], s["poster"], format=s["type"]) for s in src.get("showcase", [])]
     taken = {u.url for u in used} | {(u.media_type, u.title.lower()) for u in used}
     pool = [p for p in unique_by_url(interleave_by_format(pool)) if p.url not in taken and (p.media_type, p.title.lower()) not in taken]
-    for slot, count in (("feature", FEATURE_COUNT), ("step", STEP_COUNT)):
-        n = 0
-        while n < count and pool:
-            p = pool.pop(0)
-            p.slot, p.position = slot, n
-            res = process(p, 640)
+    for position, fmt in enumerate(STEP_FORMATS):
+        for p in step_candidates(pool, fmt):
+            pool.remove(p)
+            p.slot, p.position = "step", position
+            res = process(p, STEP_MAX_W, allow_book=True)
             if res:
                 emit(p, *res)
-                n += 1
+                break
+    n = 0
+    for p in [q for q in pool if fmt_of(q) not in EXCLUDED_FORMATS]:
+        if n >= FEATURE_COUNT:
+            break
+        p.slot, p.position = "feature", n
+        res = process(p, 640)
+        if res:
+            emit(p, *res)
+            n += 1
 
     # 4. Sin portada o sin rankings, no se activa nada: se queda la semana anterior.
     slots = {r["slot"] for r in rows}

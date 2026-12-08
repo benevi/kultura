@@ -2058,7 +2058,7 @@
     }
   },
   "legal": {
-    "dataSources": "Data from <tmdb>TMDB</tmdb>, <rawg>RAWG</rawg>, Steam, AniList, MangaDex, Open Library, Google Books and <comicvine>Comic Vine</comicvine>.",
+    "dataSources": "Data from <tmdb>TMDB</tmdb>, <rawg>RAWG</rawg>, Steam, AniList, MangaDex, <openlibrary>Open Library</openlibrary>, Google Books and <comicvine>Comic Vine</comicvine>.",
     "tmdbNotice": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
     "justwatchSource": "Streaming availability data:",
     "nav": {
@@ -2075,8 +2075,8 @@
     "privacy": {
       "title": "Privacy Policy",
       "metaDescription": "What data KULTURA processes, why, with which providers, for how long and how to exercise your rights, in plain words.",
-      "updated": "Last updated: 7 December 2026",
-      "version": "Version 2026-12-07.3",
+      "updated": "Last updated: 9 December 2026",
+      "version": "Version 2026-12-09.1",
       "summary": {
         "s1": "KULTURA is made by me, Víctor Franco, as a free personal project with no ads. For anything about your data, write to <mail>{email}</mail>.",
         "s2": "I only process what the app needs to work (your email, your username and what you save and share) and what you turn on, like the weekly email. I don't sell data or run ads.",
@@ -2096,7 +2096,7 @@
           "p1": "It depends on what you use:",
           "list": {
             "account": "<b>Account</b>: email and password (stored encrypted by Supabase; I can't see it) or, if you sign in with Google, your email and the basic profile data Google shares (name and photo, which KULTURA doesn't display). Also your username, avatar, optional bio, language, and the date and version of the terms you accepted.",
-            "library": "<b>Library</b>: saved titles, status, ratings, progress and dates.",
+            "library": "<b>Library</b>: saved titles, status, ratings, progress, dates and, if you use the diary, your entries and reviews. If you import from another app, the file is read in your browser and only what goes into your library is sent.",
             "social": "<b>Social activity</b>: friendships and requests, blocks, private messages, lists, groups and their posts, recommendations between friends and notifications. If you sign up with someone's invite link, you become friends and, with the default visibility, each of you can see the other's library. You can remove the friendship whenever you like.",
             "weekly": "<b>Weekly email</b>, if you turn it on: whether it's on, when you accepted it or unsubscribed and which version of the text you saw, a fingerprint (hash) of the address you confirmed so I can tell if it changes, which weeks I sent it, and when I sent you confirmation links, so I don't send too many.",
             "sent": "<b>What you send me</b>: suggestions and reports. In the <report>report form for people without an account</report>, also the contact email if you choose to leave one.",
@@ -2151,7 +2151,7 @@
             "github": "<b>GitHub</b> (GitHub Inc., USA): stores the backups, which are encrypted before they leave, so GitHub can't read them."
           },
           "p2": "Several are US companies or may access data from there to provide support. These <b>international transfers</b> rely on the EU-US Data Privacy Framework where the company is certified and, in any case, on the European Commission's standard contractual clauses included in their processing terms (Arts. 45 and 46 GDPR).",
-          "p3": "Title information comes from public catalogs: TMDB (with JustWatch data for “Where to watch”), RAWG, Steam, AniList, MangaDex, Open Library, Google Books and Comic Vine. To find the same title in several catalogs (for example, an AniList anime and its TMDB page), KULTURA queries Wikidata. KULTURA's server makes these requests with the search text or the title's public identifier, without your IP or your account. Covers are shown in two ways: many load directly from those catalogs' image servers, which receive your IP as with any website you visit; others go through Vercel's image service, which downloads them, resizes them for your screen and keeps a temporary cached copy, which expires on its own, to serve them faster. In that case the catalog does not receive your IP. Link-sharing images may include the title's cover. For the website's front page, KULTURA also keeps cropped copies of some covers and images, which may come from TMDB, Steam, MangaDex or RAWG, and a depth map made from each one for the 3D effect. They are stored in Supabase in the EU (Frankfurt); when they are renewed, the previous ones are deleted automatically after a few weeks. They contain no data about you.",
+          "p3": "Title information comes from public catalogs: TMDB (with JustWatch data for “Where to watch”), RAWG, Steam, AniList, MangaDex, Open Library, Google Books and Comic Vine. To find the same title in several catalogs (for example, an AniList anime and its TMDB page), KULTURA queries Wikidata. KULTURA's server makes these requests with the search text or the title's public identifier, without your IP or your account. Covers are shown in two ways: many load directly from those catalogs' image servers, which receive your IP as with any website you visit; others go through Vercel's image service, which downloads them, resizes them for your screen and keeps a temporary cached copy, which expires on its own, to serve them faster. In that case the catalog does not receive your IP. Link-sharing images may include the title's cover. For the home page, KULTURA also keeps cropped copies of some covers and images, which may come from TMDB, Steam, MangaDex, RAWG or Open Library, and, for almost all of them, a depth map for the relief effect. Each week's copies are stored with Supabase, in the EU (Frankfurt), and are deleted automatically a few weeks after being replaced; a few fixed ones ship with the website's own files for when the week's copies are missing. They contain no data about you.",
           "p4": "Trailers on some title pages come from YouTube (Google): the trailer loads from youtube-nocookie.com only when you press play; from that moment, Google's policy applies.",
           "p5": "No provider receives data for advertising, and I don't sell or share data with anyone unless the law requires it."
         },

@@ -2058,7 +2058,7 @@
     }
   },
   "legal": {
-    "dataSources": "Datos de <tmdb>TMDB</tmdb>, <rawg>RAWG</rawg>, Steam, AniList, MangaDex, Open Library, Google Books y <comicvine>Comic Vine</comicvine>.",
+    "dataSources": "Datos de <tmdb>TMDB</tmdb>, <rawg>RAWG</rawg>, Steam, AniList, MangaDex, <openlibrary>Open Library</openlibrary>, Google Books y <comicvine>Comic Vine</comicvine>.",
     "tmdbNotice": "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.",
     "justwatchSource": "Datos de disponibilidad en plataformas:",
     "nav": {
@@ -2075,8 +2075,8 @@
     "privacy": {
       "title": "Política de privacidad",
       "metaDescription": "Qué datos trata KULTURA, para qué, con qué proveedores, cuánto tiempo y cómo ejercer tus derechos, explicado sin rodeos.",
-      "updated": "Última actualización: 7 de diciembre de 2026",
-      "version": "Versión 2026-12-07.3",
+      "updated": "Última actualización: 9 de diciembre de 2026",
+      "version": "Versión 2026-12-09.1",
       "summary": {
         "s1": "KULTURA la hago yo, Víctor Franco, como proyecto personal gratuito y sin anuncios. Para cualquier cosa sobre tus datos, escríbeme a <mail>{email}</mail>.",
         "s2": "Solo trato lo necesario para que la app funcione (tu correo, tu nombre de usuario y lo que guardas y compartes) y lo que tú activas, como el resumen semanal por correo. No vendo datos ni hago publicidad.",
@@ -2096,7 +2096,7 @@
           "p1": "Depende de lo que uses:",
           "list": {
             "account": "<b>Cuenta</b>: correo y contraseña (la guarda cifrada Supabase; yo no puedo verla) o, si entras con Google, tu correo y los datos básicos de perfil que comparte Google (nombre y foto, que KULTURA no muestra). También tu nombre de usuario, avatar, biografía opcional, idioma y la fecha y versión de los términos que aceptaste.",
-            "library": "<b>Biblioteca</b>: títulos guardados, estado, notas, progreso y fechas.",
+            "library": "<b>Biblioteca</b>: títulos guardados, estado, notas, progreso, fechas y, si usas el diario, tus apuntes y reseñas. Si importas desde otra app, el archivo se lee en tu navegador y solo llega lo que pasa a tu biblioteca.",
             "social": "<b>Actividad social</b>: amistades y solicitudes, bloqueos, mensajes privados, listas, grupos y sus publicaciones, recomendaciones entre amigos y notificaciones. Si te registras con el enlace de invitación de alguien, quedáis como amigos y, con la visibilidad por defecto, cada uno ve la biblioteca del otro. Puedes quitar la amistad cuando quieras.",
             "weekly": "<b>Resumen semanal por correo</b>, si lo activas: si está activado, cuándo lo aceptaste o te diste de baja y con qué versión del texto, una huella (hash) de la dirección que confirmaste para saber si ha cambiado, qué semanas te lo envié y cuándo te mandé enlaces de confirmación, para no mandar demasiados.",
             "sent": "<b>Lo que me envías</b>: sugerencias y denuncias. En el <report>formulario de denuncia sin cuenta</report>, también el correo de contacto si decides dejarlo.",
@@ -2151,7 +2151,7 @@
             "github": "<b>GitHub</b> (GitHub Inc., EE. UU.): guarda las copias de seguridad, que se cifran antes de salir, así que GitHub no puede leerlas."
           },
           "p2": "Varios son empresas de EE. UU. o pueden acceder desde allí para dar soporte. Esas <b>transferencias internacionales</b> se amparan en el Marco de Privacidad de Datos UE-EE. UU. cuando la empresa está adherida y, en todo caso, en las cláusulas contractuales tipo de la Comisión Europea incluidas en sus condiciones de tratamiento (arts. 45 y 46 RGPD).",
-          "p3": "La información de los títulos sale de catálogos públicos: TMDB (con datos de JustWatch para «Dónde ver»), RAWG, Steam, AniList, MangaDex, Open Library, Google Books y Comic Vine. Para saber que un mismo título está en varios catálogos (por ejemplo, un anime de AniList y su ficha en TMDB) se consulta Wikidata. Las consultas las hace el servidor de KULTURA con el texto de la búsqueda o el identificador público del título, sin tu IP ni tu cuenta. Las portadas se muestran de dos formas: muchas se cargan directamente desde los servidores de imágenes de esos catálogos, que reciben tu IP como al visitar cualquier web; otras pasan por el servicio de imágenes de Vercel, que las descarga, las adapta al tamaño de tu pantalla y guarda una copia temporal en caché, que caduca sola, para servirlas más rápido. En ese caso el catálogo no recibe tu IP. Las imágenes para compartir enlaces pueden incluir la portada del título. Para la portada de la web, KULTURA guarda además copias recortadas de algunas portadas e imágenes, que pueden salir de TMDB, Steam, MangaDex o RAWG, y un mapa de profundidad hecho a partir de cada una para el efecto de relieve. Se guardan en Supabase, en la UE (Fráncfort); cuando se renuevan, las anteriores se borran solas a las pocas semanas. No contienen datos tuyos.",
+          "p3": "La información de los títulos sale de catálogos públicos: TMDB (con datos de JustWatch para «Dónde ver»), RAWG, Steam, AniList, MangaDex, Open Library, Google Books y Comic Vine. Para saber que un mismo título está en varios catálogos (por ejemplo, un anime de AniList y su ficha en TMDB) se consulta Wikidata. Las consultas las hace el servidor de KULTURA con el texto de la búsqueda o el identificador público del título, sin tu IP ni tu cuenta. Las portadas se muestran de dos formas: muchas se cargan directamente desde los servidores de imágenes de esos catálogos, que reciben tu IP como al visitar cualquier web; otras pasan por el servicio de imágenes de Vercel, que las descarga, las adapta al tamaño de tu pantalla y guarda una copia temporal en caché, que caduca sola, para servirlas más rápido. En ese caso el catálogo no recibe tu IP. Las imágenes para compartir enlaces pueden incluir la portada del título. Para la portada de la web, KULTURA guarda además copias recortadas de algunas portadas e imágenes, que pueden salir de TMDB, Steam, MangaDex, RAWG u Open Library, y, de casi todas, un mapa de profundidad para el efecto de relieve. Las de cada semana se guardan en Supabase, en la UE (Fráncfort), y se borran solas a las pocas semanas de renovarse; unas pocas, fijas, van con los archivos de la propia web para cuando falten las de la semana. No contienen datos tuyos.",
           "p4": "Los tráileres de algunas fichas son de YouTube (Google): el tráiler se carga desde youtube-nocookie.com solo cuando pulsas reproducir; a partir de ese momento se aplica la política de Google.",
           "p5": "Ningún proveedor recibe datos para publicidad, y no vendo ni cedo datos a nadie salvo obligación legal."
         },
