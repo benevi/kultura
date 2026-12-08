@@ -5,16 +5,20 @@
 //
 // La misma lógica que la de hoy (`useWelcomeFlow`); cambia lo que se pinta:
 // cabecera con el logo y «Saltar», progreso con texto, nombre y formatos sin
-// tarjeta. Puntuar y las recomendaciones son los de hoy hasta En4. Va dentro
-// de `SalaWelcomeShell` (fondo, tema oscuro y pie), que pone `page.tsx`.
+// tarjeta (En3), y puntuar y las recomendaciones (En4). Va dentro de
+// `SalaWelcomeShell` (fondo, tema oscuro y pie), que pone `page.tsx`.
 // ============================================================
 
-import { RateStep } from '@/app/[locale]/welcome/RateStep'
-import { RecsStep } from '@/app/[locale]/welcome/RecsStep'
+// El rótulo de los pósteres sin portada (puntuar y «Para ti»). Solo viaja con
+// la bandera: `page.tsx` elige esta vista.
+import '@/styles/sala/title.css'
 import { useWelcomeFlow, type WelcomeFlowProps } from '@/app/[locale]/welcome/useWelcomeFlow'
+import { cn } from '@/lib/utils/index'
 import { SalaFinishNotice } from './SalaFinishNotice'
 import { SalaFormatsStep } from './SalaFormatsStep'
 import { SalaNameStep } from './SalaNameStep'
+import { SalaRateStep } from './SalaRateStep'
+import { SalaRecsStep } from './SalaRecsStep'
 import { SalaWelcomeHeader } from './SalaWelcomeHeader'
 import { SalaWelcomeProgress, SALA_WELCOME_PROGRESS_ID } from './SalaWelcomeProgress'
 
@@ -57,7 +61,14 @@ export function SalaWelcomeFlow(props: WelcomeFlowProps) {
       <div className="px-sala-margin pt-4">
         <SalaWelcomeHeader onSkip={showSkip ? finish : undefined} finishing={finishing} />
       </div>
-      <main id="main" className="flex w-full max-w-2xl flex-1 flex-col gap-8 self-center px-sala-margin pb-12 pt-6">
+      {/* Puntuar y recomendaciones son rejillas: más anchas que un formulario. */}
+      <main
+        id="main"
+        className={cn(
+          'flex w-full flex-1 flex-col gap-8 self-center px-sala-margin pb-12 pt-6',
+          step === 'rate' || step === 'recs' ? 'max-w-5xl' : 'max-w-2xl'
+        )}
+      >
         {!termsOnly && <SalaWelcomeProgress steps={steps} current={stepIndex} />}
 
         {step === 'name' && (
@@ -90,12 +101,10 @@ export function SalaWelcomeFlow(props: WelcomeFlowProps) {
           />
         )}
 
-        {/* Puntuar y recomendaciones: los de hoy hasta En4. */}
-        {step === 'rate' && finishNotice}
-
         {step === 'rate' && (
-          <RateStep
+          <SalaRateStep
             headingRef={headingRef}
+            describedBy={progressId}
             locale={locale}
             isFirstStep={isFirstStep}
             showFormatFilter={!steps.includes('formats')}
@@ -105,13 +114,24 @@ export function SalaWelcomeFlow(props: WelcomeFlowProps) {
             ratings={ratings}
             importMessages={importMessages}
             userId={userId}
+            finishNotice={finishNotice}
             onBack={goBack}
             onNext={goNext}
           />
         )}
 
         {step === 'recs' && (
-          <RecsStep headingRef={headingRef} ratings={ratings} isLast={isLastStep} finishing={finishing} finishNotice={finishNotice} onBack={goBack} onNext={goNext} onFinish={finish} />
+          <SalaRecsStep
+            headingRef={headingRef}
+            describedBy={progressId}
+            ratings={ratings}
+            isLast={isLastStep}
+            finishing={finishing}
+            finishNotice={finishNotice}
+            onBack={goBack}
+            onNext={goNext}
+            onFinish={finish}
+          />
         )}
       </main>
     </>

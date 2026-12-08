@@ -133,9 +133,10 @@ function SalaImportHowTo() {
   )
 }
 
-export function SalaImportFlow({ locale, userId, isDemo }: { locale: 'es' | 'en'; userId: string; isDemo: boolean }) {
+/** `onFinished`: lo que queda en la biblioteca al terminar (la bienvenida lo cuenta como notas, F-26). */
+export function SalaImportFlow({ locale, userId, isDemo, onFinished }: { locale: 'es' | 'en'; userId: string; isDemo: boolean; onFinished?: (inLibrary: number) => void }) {
   const t = useImportT()
-  const flow = useImportFlow({ userId, isDemo })
+  const flow = useImportFlow({ userId, isDemo, onFinished })
   const { phase, parsed } = flow
 
   if (isDemo) {
