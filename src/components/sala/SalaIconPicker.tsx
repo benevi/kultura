@@ -55,14 +55,22 @@ export interface SalaIconPickerProps {
   noneLabel: string
   /** Nombre de cada personaje, por su clave. */
   iconLabel: (key: string) => string
+  /** Ayuda bajo el rótulo («Opcional…»): describe el grupo. */
+  hint?: string
   className?: string
 }
 
-export function SalaIconPicker({ legend, name, value, onChange, noneLabel, iconLabel, className }: SalaIconPickerProps) {
+export function SalaIconPicker({ legend, name, value, onChange, noneLabel, iconLabel, hint, className }: SalaIconPickerProps) {
   const current = value ?? NONE
+  const hintId = React.useId()
   return (
-    <fieldset className={cn('m-0 min-w-0 border-0 p-0', className)}>
-      <legend className="mb-3 p-0 sala-type-label">{legend}</legend>
+    <fieldset className={cn('m-0 min-w-0 border-0 p-0', className)} aria-describedby={hint ? hintId : undefined}>
+      <legend className={cn('p-0 sala-type-label', hint ? 'mb-1' : 'mb-3')}>{legend}</legend>
+      {hint ? (
+        <p id={hintId} className="mb-3 sala-type-small text-sala-ink-secondary">
+          {hint}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {[NONE, ...AVATAR_ICON_KEYS].map((key) => {
           const Icon = key === NONE ? null : AVATAR_ICONS[key]

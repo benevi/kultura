@@ -50,6 +50,13 @@ function calls(url: string) {
     .map(([, init]) => JSON.parse((init as RequestInit).body as string))
 }
 
+/** En3: los recorridos valen igual con la bienvenida de hoy y con la de «Sala». */
+const skin = { sala: false }
+const SKINS = [
+  ['hoy', false],
+  ['Sala', true],
+] as const
+
 function renderFlow(props: Partial<Parameters<typeof WelcomeFlow>[0]> = {}) {
   return render(
     <WelcomeFlow
@@ -58,10 +65,15 @@ function renderFlow(props: Partial<Parameters<typeof WelcomeFlow>[0]> = {}) {
       currentUsername="u_3f9a1c"
       suggestChange
       needsTerms
+      sala={skin.sala || undefined}
       {...props}
     />
   )
 }
+
+/** «Paso X de Y»: en «Sala» va seguido del nombre del paso en el mismo párrafo. */
+const stepText = (current: number, total: number) => (_: string, el: Element | null) =>
+  el?.tagName === 'P' && (el.textContent ?? '').startsWith(`stepOf:{"current":${current},"total":${total}}`)
 
 /** Orden de siempre (solo con la casilla pendiente): se marca para poder seguir. */
 const checkTerms = () => fireEvent.click(screen.getByRole('checkbox'))
@@ -78,7 +90,11 @@ beforeEach(() => {
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
 })
 
-describe('WelcomeFlow', () => {
+describe.each(SKINS)('WelcomeFlow (%s)', (_name, sala) => {
+  beforeEach(() => {
+    skin.sala = sala
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     global.fetch = vi.fn().mockImplementation(async () => ok())
@@ -232,7 +248,11 @@ describe('WelcomeFlow', () => {
 
 // Fase 8.2 («Llegar»; En0j quitó su bandera): con la casilla ya aceptada,
 // puntuar es la primera pantalla.
-describe('WelcomeFlow: puntuar primero', () => {
+describe.each(SKINS)('WelcomeFlow: puntuar primero (%s)', (_name, sala) => {
+  beforeEach(() => {
+    skin.sala = sala
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     global.fetch = vi.fn().mockImplementation(async () => ok())
@@ -244,8 +264,9 @@ describe('WelcomeFlow: puntuar primero', () => {
     // Primera pantalla: puntuar, sin «Atrás», en 3 pasos.
     expect(screen.getByRole('heading', { name: 'rateTitle' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'back' })).not.toBeInTheDocument()
-    expect(screen.getByText('stepOf:{"current":1,"total":3}')).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem').filter((li) => li.hasAttribute('aria-current'))).toHaveLength(1)
+    expect(screen.getByText(stepText(1, 3))).toBeInTheDocument()
+    // Hoy, el paso actual lo marca `aria-current`; en «Sala», el texto (los segmentos son adorno).
+    if (!sala) expect(screen.getAllByRole('listitem').filter((li) => li.hasAttribute('aria-current'))).toHaveLength(1)
 
     const groups = screen.getAllByRole('radiogroup')
     expect(groups).toHaveLength(STARTER_RATE_COUNT)
@@ -337,13 +358,16 @@ describe('WelcomeFlow: puntuar primero', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'continue' }))
     await screen.findByRole('heading', { name: 'nameTitle' })
     expect(screen.queryByRole('button', { name: 'skipAll' })).not.toBeInTheDocument()
-    expect(screen.getByRole('radiogroup', { name: 'chooseCharacter' })).toHaveAccessibleDescription('characterHint')
+    // Hoy, un `radiogroup`; en «Sala», el `fieldset` de `SalaIconPicker` (un `group`).
+    expect(screen.getByRole(sala ? 'group' : 'radiogroup', { name: 'chooseCharacter' })).toHaveAccessibleDescription('characterHint')
   })
 
   it('el personaje que ya tiene la cuenta sale elegido y, si no cambia, no se envía', async () => {
     renderFlow({ needsTerms: false, currentAvatarIcon: 'owl' })
     await toNameLast()
-    expect(screen.getByRole('radio', { name: 'characters.owl' })).toHaveAttribute('aria-checked', 'true')
+    const owl = screen.getByRole('radio', { name: 'characters.owl' })
+    if (sala) expect(owl).toBeChecked()
+    else expect(owl).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'finish' }))
     await waitFor(() => expect(h.replace).toHaveBeenCalled())
     expect(calls('/api/settings')).toEqual([{ onboarding_done: true }])
@@ -370,11 +394,15 @@ describe('WelcomeFlow: puntuar primero', () => {
     renderFlow({ needsTerms: true })
     expect(screen.getByRole('heading', { name: 'nameTitle' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
-    expect(screen.getByText('stepOf:{"current":1,"total":4}')).toBeInTheDocument()
+    expect(screen.getByText(stepText(1, 4))).toBeInTheDocument()
   })
 })
 
 describe('títulos para puntuar', () => {
+  beforeEach(() => {
+    skin.sala = false
+  })
+
   it('3 notas = el mínimo con el que Inicio deja de enseñar solo lo popular', () => {
     expect(STARTER_MIN_RATINGS).toBe(MIN_LIBRARY_ITEMS)
   })
@@ -400,6 +428,10 @@ describe('títulos para puntuar', () => {
 // Fase 8.4 (C12): caracterización antes de partir WelcomeFlow en piezas.
 // Fija foco, anuncios, navegación y errores que los tests de arriba no tocan.
 describe('WelcomeFlow: caracterización (C12)', () => {
+  beforeEach(() => {
+    skin.sala = false
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     global.fetch = vi.fn().mockImplementation(async () => ok())

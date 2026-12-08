@@ -22,6 +22,11 @@ import { WelcomeProgress } from './WelcomeProgress'
 import { useNameForm } from './useNameForm'
 import { useStarterRatings } from './useStarterRatings'
 import { useWelcomeSteps } from './useWelcomeSteps'
+import { SalaWelcomeHeader } from '@/components/welcome/sala/SalaWelcomeHeader'
+import { SalaWelcomeProgress } from '@/components/welcome/sala/SalaWelcomeProgress'
+import { SalaNameStep } from '@/components/welcome/sala/SalaNameStep'
+import { SalaFormatsStep } from '@/components/welcome/sala/SalaFormatsStep'
+import { SalaFinishNotice } from '@/components/welcome/sala/SalaFinishNotice'
 
 interface WelcomeFlowProps {
   locale: 'es' | 'en'
@@ -44,9 +49,15 @@ interface WelcomeFlowProps {
   importMessages?: AbstractIntlMessages | null
   /** F-26: cuenta de la sesión, para el avance guardado del importador. */
   userId?: string | null
+  /**
+   * En3 (SALA_ENTRADA): cabecera, progreso, nombre y formatos en «Sala»,
+   * dentro de `SalaWelcomeShell`. Puntuar y recomendaciones siguen como hoy
+   * hasta En4. La lógica es la misma.
+   */
+  sala?: boolean
 }
 
-export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon = null, suggestChange, needsTerms, termsOnly = false, importMessages = null, userId = null }: WelcomeFlowProps) {
+export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon = null, suggestChange, needsTerms, termsOnly = false, importMessages = null, userId = null, sala = false }: WelcomeFlowProps) {
   const t = useTranslations('onboarding')
   const router = useRouter()
 
@@ -161,7 +172,9 @@ export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon =
 
   // A12: el aviso va junto al botón que termina (en el paso que lo tiene);
   // si se saltó desde otro paso, también ahí, encima de sus botones.
-  const finishNotice = finishFailed ? (
+  const finishNotice = !finishFailed ? null : sala ? (
+    <SalaFinishNotice ref={finishNoticeRef} onContinue={() => router.replace(next)} />
+  ) : (
     <div ref={finishNoticeRef}>
       <AuthError
         action={
@@ -173,11 +186,58 @@ export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon =
         {t('finishError')}
       </AuthError>
     </div>
-  ) : null
+  )
 
   // En el último paso, si es el del nombre, su botón ya termina guardando:
   // «Saltar» haría lo mismo y diría lo contrario.
   const showSkip = !termsOnly && !(nameLast && step === 'name')
+
+  // Puntuar y recomendaciones: los de hoy también en «Sala» hasta En4.
+  const rateStep = step === 'rate' && (
+    <RateStep
+      headingRef={headingRef}
+      locale={locale}
+      isFirstStep={isFirstStep}
+      showFormatFilter={!steps.includes('formats')}
+      formats={formats}
+      onFormatsChange={setFormats}
+      titles={titles}
+      ratings={ratings}
+      importMessages={importMessages}
+      userId={userId}
+      onBack={goBack}
+      onNext={goNext}
+    />
+  )
+  const recsStep = step === 'recs' && (
+    <RecsStep headingRef={headingRef} ratings={ratings} isLast={isLastStep} finishing={finishing} finishNotice={finishNotice} onBack={goBack} onNext={goNext} onFinish={finish} />
+  )
+
+  if (sala) {
+    return (
+      <>
+        <div className="px-sala-margin pt-4">
+          <SalaWelcomeHeader onSkip={showSkip ? finish : undefined} finishing={finishing} />
+        </div>
+        <main id="main" className="flex w-full max-w-2xl flex-1 flex-col gap-8 self-center px-sala-margin pb-12 pt-6">
+          {!termsOnly && <SalaWelcomeProgress steps={steps} current={stepIndex} />}
+
+          {step === 'name' && (
+            <SalaNameStep form={nameForm} headingRef={headingRef} isFirstStep={isFirstStep} isLast={nameLast} finishing={finishing} finishNotice={finishNotice} suggestChange={suggestChange} onBack={goBack} termsOnly={termsOnly} onSignOut={signOut} signingOut={signingOut} signOutFailed={signOutFailed} />
+          )}
+
+          {(step === 'formats' || step === 'rate') && finishNotice}
+
+          {step === 'formats' && (
+            <SalaFormatsStep headingRef={headingRef} formats={formats} onFormatsChange={setFormats} onBack={goBack} onNext={goNext} />
+          )}
+
+          {rateStep}
+          {recsStep}
+        </main>
+      </>
+    )
+  }
 
   return (
     <main className="flex-1 bg-surface-base py-6 md:py-10">
@@ -212,26 +272,9 @@ export function WelcomeFlow({ locale, next, currentUsername, currentAvatarIcon =
           <FormatsStep headingRef={headingRef} formats={formats} onFormatsChange={setFormats} onBack={goBack} onNext={goNext} />
         )}
 
-        {step === 'rate' && (
-          <RateStep
-            headingRef={headingRef}
-            locale={locale}
-            isFirstStep={isFirstStep}
-            showFormatFilter={!steps.includes('formats')}
-            formats={formats}
-            onFormatsChange={setFormats}
-            titles={titles}
-            ratings={ratings}
-            importMessages={importMessages}
-            userId={userId}
-            onBack={goBack}
-            onNext={goNext}
-          />
-        )}
+        {rateStep}
 
-        {step === 'recs' && (
-          <RecsStep headingRef={headingRef} ratings={ratings} isLast={isLastStep} finishing={finishing} finishNotice={finishNotice} onBack={goBack} onNext={goNext} onFinish={finish} />
-        )}
+        {recsStep}
       </div>
     </main>
   )

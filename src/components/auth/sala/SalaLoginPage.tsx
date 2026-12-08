@@ -18,25 +18,13 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuthFlow } from "@/hooks/useAuthFlow";
 import { SalaButton } from "@/components/sala/SalaButton";
-import { SalaCheckbox } from "@/components/sala/SalaCheckbox";
 import { SalaInput } from "@/components/sala/SalaInput";
 import { SalaNotice } from "@/components/sala/SalaNotice";
-import { DESHABILITADO } from "@/components/sala/sala-button-classes";
 import { CLASES, TEXTO_SUELTO } from "@/components/sala/sala-link-classes";
 import { cn } from "@/lib/utils/index";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
-
-/**
- * Un botón que no se puede usar ahora pero conserva el foco (`aria-disabled`,
- * A16): el aspecto del deshabilitado de «Sala» también al pasar el puntero y
- * al pulsar, que `SalaButton` solo quita con `disabled`.
- */
-const EN_ESPERA = cn(
-  DESHABILITADO,
-  "sala-hover:border-sala-border sala-hover:bg-transparent sala-hover:text-sala-ink-disabled",
-  "sala-pressed:border-sala-border sala-pressed:bg-transparent sala-pressed:text-sala-ink-disabled",
-  "[&>span:first-child]:sala-pressed:scale-100"
-);
+import { EN_ESPERA } from "./en-espera";
+import { SalaTermsFields } from "./SalaTermsFields";
 
 /** Enlace suelto de «Sala» (el texto va en su `<span>`, que es lo que se marca). */
 function SueltoLink({ href, children }: { href: string; children: React.ReactNode }) {
@@ -97,18 +85,6 @@ export function SalaLoginPage({ locale }: { locale: string }) {
     else if (cooldown > 0) setResendReady(false);
     prevCooldown.current = cooldown;
   }, [cooldown]);
-
-  // A39: quien no ve la pantalla sabe que el enlace abre otra pestaña.
-  const newTab = <span className="sr-only"> {tAuth("newTab")}</span>;
-  const otraPestana = (href: "/terms" | "/privacy") =>
-    function EnlaceOtraPestana(chunks: React.ReactNode) {
-      return (
-        <Link href={href} target="_blank" rel="noopener" className={CLASES.inline}>
-          {chunks}
-          {newTab}
-        </Link>
-      );
-    };
 
   // -------------------------------------------------------------------------
   // «Revisa tu correo»
@@ -277,22 +253,14 @@ export function SalaLoginPage({ locale }: { locale: string }) {
         ) : null}
 
         {mode === "register" ? (
-          <>
-            <SalaCheckbox
-              ref={termsRef}
-              id="terms"
-              name="terms"
-              checked={termsAccepted}
-              onChange={(e) => changeTerms(e.target.checked)}
-              error={form.fieldErrors.terms}
-              required
-              label={tAuth.rich("termsLabel", { terms: otraPestana("/terms"), privacy: otraPestana("/privacy") })}
-            />
-            {/* A23: primera capa del art. 13, antes del botón que crea la cuenta. */}
-            <p data-first-layer className="sala-type-small text-sala-ink-secondary">
-              {tAuth.rich("privacyFirstLayer", { privacy: otraPestana("/privacy") })}
-            </p>
-          </>
+          // A23: con la primera capa del art. 13, antes del botón que crea la cuenta.
+          <SalaTermsFields
+            ref={termsRef}
+            id="terms"
+            checked={termsAccepted}
+            onChange={changeTerms}
+            error={form.fieldErrors.terms}
+          />
         ) : null}
 
         {/* Error global: se anuncia (A7) y el foco se queda en el botón (A16). */}
