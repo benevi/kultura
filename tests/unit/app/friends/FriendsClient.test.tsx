@@ -68,6 +68,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('FriendsClient (AM0b)', () => {
+  it('el buscador de amigos tiene nombre accesible: el título de su sección', () => {
+    renderClient()
+    expect(screen.getByRole('textbox', { name: 'searchFriend' })).toBeTruthy()
+  })
+
   it('rechazar quita la solicitud y NO pasa a la persona a «Mis amigos»', async () => {
     actions.respondToFriendRequest.mockResolvedValue(undefined)
     renderClient()
