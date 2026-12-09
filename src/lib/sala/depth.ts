@@ -7,7 +7,7 @@
 // tira la caché de las demás fichas). Solo se llama con `SALA_FICHA_3D`
 // encendida y con una imagen de TMDB o RAWG.
 //
-// Nunca lanza. Sin tabla (la migración de 3D-1 aún no está aplicada), sin
+// Nunca lanza. Sin tabla (la migración de 3D-1 aún no aplicada en esa base), sin
 // fila o con cualquier fallo devuelve `null` y la ficha sale en 2D, igual que
 // `getLandingMedia()`. Tras un fallo no vuelve a preguntar en 5 minutos: con
 // la tabla ausente, la ficha no gasta una consulta por visita.
@@ -16,7 +16,9 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/supabase";
+import { publicEnv } from "@/lib/env.public";
 import { MEDIA_DEPTH_TAG_PREFIX } from "@/lib/best/cache-tags";
 import { createLogger } from "@/lib/logger";
 import { depthKeyProvider } from "./depth-key";
@@ -27,18 +29,22 @@ const DAY_SECONDS = 60 * 60 * 24;
 /** Tras un fallo de la base (tabla ausente incluida), cuánto se deja sin preguntar. */
 export const SALA_DEPTH_BACKOFF_MS = 5 * 60 * 1000;
 
-const COLUMNS = "source_key, status, mask_path, depth_path, width, height, computed_at";
+/** Plazo para Supabase: una base lenta deja la ficha en 2D, no la retrasa. */
+const SUPABASE_TIMEOUT_MS = 2000;
 
 /**
- * `media_depth` aún no está en `src/types/supabase.ts` (llega con 3D-1): la
- * consulta va sin tipos de la base, con la forma justa que se usa.
+ * Cliente anónimo y sin cookies: la política de `media_depth` deja leer las
+ * filas `ready` a `anon` (migración 20261231000012), así que no hace falta la
+ * clave de servicio, y sin cookies la lectura cabe en la caché de datos.
  */
-interface DepthQuery extends PromiseLike<{ data: SalaDepthRow | null; error: { message: string } | null }> {
-  select(columns: string): DepthQuery;
-  eq(column: string, value: string): DepthQuery;
-  maybeSingle(): DepthQuery;
+function anonClient() {
+  return createClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS) }),
+    },
+  });
 }
-type UntypedClient = { from(table: string): DepthQuery };
 
 /**
  * Etiqueta de caché de UNA imagen: `media-depth:` y los 16 primeros hex de
@@ -50,10 +56,9 @@ export function mediaDepthTag(sourceKey: string): string {
 }
 
 async function readRow(sourceKey: string): Promise<SalaDepthRow | null> {
-  const db = createAdminClient() as unknown as UntypedClient;
-  const { data, error } = await db
+  const { data, error } = await anonClient()
     .from("media_depth")
-    .select(COLUMNS)
+    .select("source_key, status, mask_path, depth_path, width, height, computed_at")
     .eq("source_key", sourceKey)
     .eq("status", "ready")
     .maybeSingle();

@@ -13,6 +13,7 @@ const { cacheCalls, state } = vi.hoisted(() => ({
     queries: 0,
     filters: [] as Array<[string, string]>,
     table: "",
+    key: "",
   },
 }));
 
@@ -23,8 +24,15 @@ vi.mock("next/cache", () => ({
     return fn;
   },
 }));
-vi.mock("@/lib/env.public", () => ({ publicEnv: { NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co/" } }));
-vi.mock("@/lib/supabase/admin", () => {
+vi.mock("@/lib/env.public", () => ({
+  publicEnv: { NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co/", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-de-prueba" },
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => {
+    throw new Error("la lectura de mapas no usa la clave de servicio");
+  },
+}));
+vi.mock("@supabase/supabase-js", () => {
   const q = {
     select: () => q,
     eq: (c: string, v: string) => {
@@ -38,8 +46,9 @@ vi.mock("@/lib/supabase/admin", () => {
     },
   };
   return {
-    createAdminClient: () => ({
+    createClient: (_url: string, key: string) => ({
       from: (t: string) => {
+        state.key = key;
         state.table = t;
         return q;
       },
@@ -106,6 +115,7 @@ describe("getSalaDepth", () => {
     state.result = { data: row, error: null };
     await expect(getSalaDepth("tmdb/abc.jpg")).resolves.toMatchObject({ sourceKey: "tmdb/abc.jpg", width: 1280 });
     expect(state.table).toBe("media_depth");
+    expect(state.key).toBe("anon-de-prueba");
     expect(state.filters).toEqual([
       ["source_key", "tmdb/abc.jpg"],
       ["status", "ready"],
