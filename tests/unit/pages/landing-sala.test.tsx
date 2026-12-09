@@ -150,6 +150,10 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     expect(cards.map((c) => c.querySelector("h3")!.textContent)).toEqual([m.calendar.title, m.landing.features.ai, m.landing.features.friends, m.landing.features.lists]);
     expect(cards[0].querySelector("p")!.textContent).toBe(m.calendar.intro);
     expect(sec.textContent).not.toContain(m.landing.features.library);
+    // Textos de la propuesta v3: «Más que una lista», la IA que se pide y la frase del cierre.
+    expect(sec.querySelector("h2#kl-in")!.textContent).toBe(m.landing.features.titleSala);
+    expect(cards[1].querySelector("p")!.textContent).toBe(m.landing.features.aiDescSala);
+    expect(container.querySelector(".kl-closing h2")!.textContent).toBe(m.landing.closing.lead);
     // A31: el carril sigue siendo una lista con nombre (y parada de teclado en móvil).
     expect(sec.querySelector("ul.kl-rail")).toHaveAttribute("aria-labelledby", "kl-in");
     // A6 y A21: el botón con nombre que empieza por lo que se ve y la región fuera de él.

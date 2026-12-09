@@ -46,6 +46,8 @@ export interface LandingCopy {
   /** «Un día cualquiera» (En6c): solo lo pinta la portada en «Sala». */
   day: LandingDayCopy;
   compare: { title: string; sub: string; app: string; yes: string; no: string; note: string; formats: Record<CompareFormat, string>; short: Record<CompareFormat, string> };
+  /** Frase del cierre (En6d): solo la pinta la portada en «Sala». */
+  closing: { lead: string };
   faq: { title: string; items: FaqItem[] };
   footer: Omit<LandingFooterCopy, "attribution">;
   /** Pie de proveedores de datos (ya renderizado en el servidor). */
@@ -454,9 +456,12 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
             fondo (no con el color de la escena), que siempre pasa el contraste. */}
         <div className="kl-closing kl-actions" data-reveal="">
           {sala ? (
+            <>
+            <h2 className="kl-display kl-closing-lead">{copy.closing.lead}</h2>
             <a className={salaButtonClasses("primary")} href={href("/login?mode=register")}>
               {salaLabel(copy.hero.cta)}
             </a>
+            </>
           ) : (
           <a className="kl-btn" href={href("/login?mode=register")}>
             {copy.hero.cta}

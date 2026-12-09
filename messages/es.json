@@ -1778,6 +1778,7 @@
     },
     "features": {
       "title": "Lo que hay dentro",
+      "titleSala": "Más que una lista",
       "library": "Biblioteca personal",
       "libraryDesc": "Lo que has visto, leído y jugado, con tus notas y tu progreso.",
       "friends": "Conecta con amigos",
@@ -1786,6 +1787,7 @@
       "listsDesc": "Listas que hacéis entre varios, cada uno añade lo suyo.",
       "ai": "Recomendaciones con IA",
       "aiDesc": "Te sugiere qué ver, leer o jugar a partir de lo que has puntuado.",
+      "aiDescSala": "Cuando la pides, te sugiere qué ver, leer o jugar según lo que has puntuado.",
       "hold": "Mantén pulsado",
       "holdLabel": "Mantén pulsado: con qué está Lucía",
       "friendNow": "Lucía está con {title}"
@@ -1823,6 +1825,9 @@
       "yes": "Sí",
       "no": "No",
       "note": "Formato principal de cada app según su web (diciembre de 2026): un «No» quiere decir que ese formato no es el suyo, aunque a veces se pueda apuntar algo. Letterboxd, Trakt, MyAnimeList, Goodreads y Backloggd son marcas de sus dueños; KULTURA no está afiliada a ellas."
+    },
+    "closing": {
+      "lead": "Siete formatos, una sola lista."
     },
     "faq": {
       "title": "Preguntas",

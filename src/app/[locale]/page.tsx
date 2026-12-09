@@ -103,14 +103,15 @@ export default async function HomePage({ params }: Props) {
       play: t("hero.play"),
     },
     features: {
-      title: t("features.title"),
+      // En6d: con «Sala», «Más que una lista» y la frase de IA que deja claro que se pide.
+      title: sala ? t("features.titleSala") : t("features.title"),
       items: [
         // En6d: con «Sala» sale «Biblioteca personal» (repite «Un día cualquiera»)
         // y entra «Calendario», con el nombre y la frase de la propia página.
         sala ? { title: tc("title"), desc: tc("intro") } : { title: t("features.library"), desc: t("features.libraryDesc") },
         ...(["ai", "friends", "lists"] as const).map((k) => ({
           title: t(`features.${k}`),
-          desc: t(`features.${k}Desc`),
+          desc: sala && k === "ai" ? t("features.aiDescSala") : t(`features.${k}Desc`),
         })),
       ],
       hold: t("features.hold"),
@@ -130,6 +131,7 @@ export default async function HomePage({ params }: Props) {
       // En el orden de `DAY_FORMATS` (serie, manga, juego y libro).
       lines: [t("day.lines.series"), t("day.lines.manga"), t("day.lines.game"), t("day.lines.book")],
     },
+    closing: { lead: t("closing.lead") },
     compare: {
       title: t("compare.title"),
       sub: t("compare.sub"),

@@ -504,4 +504,5 @@ html:has(.kl.is-sala) { background: #171614; }
   .kl.is-sala .kl-card { width: auto; }
   .kl.is-sala .kl-card .kl-win { aspect-ratio: 4 / 5; }
 }
-.kl.is-sala .kl-closing { justify-content: flex-start; }
+.kl.is-sala .kl-closing { justify-content: flex-start; flex-direction: column; align-items: flex-start; }
+.kl.is-sala .kl-closing-lead { margin: 0; font-size: clamp(28px, 4vw, 48px); line-height: 1.1; }
