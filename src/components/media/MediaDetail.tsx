@@ -331,7 +331,8 @@ export async function MediaDetail({
   const salaItem = salaItemOf(item, sala ? salaExtras : null);
   const salaWide = sala ? salaFichaWideImage(salaItem) : undefined;
   // El original bajo el título de la ficha de hoy, con su idioma (WCAG 3.1.2).
-  const heroOriginal = originalTitleOf(item);
+  // Como antes: el original en letras latinas (romaji) si lo hay (Víctor, 09-12).
+  const heroOriginal = originalTitleFact(item);
   const salaTrailerImage = salaWide
     ? { src: salaWide, wide: true }
     : item.poster
