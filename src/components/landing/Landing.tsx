@@ -234,6 +234,40 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
     </section>
   );
 
+  // En6e: la misma tabla con y sin «Sala»; con «Sala» va dentro de su región.
+  const matrix = (
+    <table className="kl-matrix">
+      <caption className="kl-fine">{copy.compare.note}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{copy.compare.app}</th>
+          {COMPARE_FORMATS.map((f) => (
+            <th scope="col" key={f}>
+              <span className="lg">{copy.compare.formats[f]}</span>
+              <span className="sh" aria-hidden="true">{copy.compare.short[f]}</span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody data-reveal="" data-stagger="">
+        {APPS.map(([name, has], i) => (
+          <tr key={name} className={i === 0 ? "is-us" : undefined}>
+            <th scope="row" className="kl-display">{name}</th>
+            {COMPARE_FORMATS.map((f) => (
+              <td key={f}>
+                {has.includes(f) ? (
+                  <span className="kl-dot" role="img" aria-label={copy.compare.yes} />
+                ) : (
+                  <span className="kl-no" role="img" aria-label={copy.compare.no} />
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
   return (
     <div
       className={sala ? "kl is-sala" : "kl"}
@@ -402,36 +436,15 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
         <section className="kl-vs" id="comparativa" aria-labelledby="kl-vs">
           <h2 className="kl-display" id="kl-vs" data-reveal="">{copy.compare.title}</h2>
           <p data-reveal="">{copy.compare.sub}</p>
-          <table className="kl-matrix">
-            <caption className="kl-fine">{copy.compare.note}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{copy.compare.app}</th>
-                {COMPARE_FORMATS.map((f) => (
-                  <th scope="col" key={f}>
-                    <span className="lg">{copy.compare.formats[f]}</span>
-                    <span className="sh" aria-hidden="true">{copy.compare.short[f]}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody data-reveal="" data-stagger="">
-              {APPS.map(([name, has], i) => (
-                <tr key={name} className={i === 0 ? "is-us" : undefined}>
-                  <th scope="row" className="kl-display">{name}</th>
-                  {COMPARE_FORMATS.map((f) => (
-                    <td key={f}>
-                      {has.includes(f) ? (
-                        <span className="kl-dot" role="img" aria-label={copy.compare.yes} />
-                      ) : (
-                        <span className="kl-no" role="img" aria-label={copy.compare.no} />
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {/* En6e: con «Sala» las celdas no bajan de 14 px y a 320 px la tabla no cabe;
+              se desplaza en su propia región, con nombre y parada de teclado (1.4.10). */}
+          {sala ? (
+            <div className="kl-matrix-wrap" role="region" aria-labelledby="kl-vs" tabIndex={0}>
+              {matrix}
+            </div>
+          ) : (
+            matrix
+          )}
         </section>
 
         {/* En6d: con «Sala», «Lo que hay dentro» va después de la comparativa. */}

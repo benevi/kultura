@@ -408,6 +408,9 @@ html:has(.kl.is-sala) { background: #171614; }
 .kl.is-sala .kl-step h3 { font-size: clamp(2.5rem, 1rem + 4vw, 5rem); line-height: 1; letter-spacing: -0.03em; }
 .kl.is-sala .kl-step p, .kl.is-sala .kl-vs > p { font-size: clamp(1.125rem, 1.45vw, 1.3125rem); line-height: 1.55; }
 .kl.is-sala .kl-matrix { font-size: 0.875rem; }
+/* En6e: a 320 px la tabla se desplaza en su región; la nota (caption) va con ella. */
+.kl-matrix-wrap { overflow-x: auto; margin-top: clamp(40px, 6vh, 72px); }
+.kl-matrix-wrap .kl-matrix { margin-top: 0; }
 .kl.is-sala .kl-matrix th[scope="row"] { font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem); }
 .kl.is-sala .kl-faq summary { font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem); line-height: 1.25; }
 /* Nada por debajo de 14 px (biblia, papel «small»). */
