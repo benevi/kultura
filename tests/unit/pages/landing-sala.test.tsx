@@ -127,11 +127,46 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     expect(demo.className).toMatch(/min-h-sala-target/);
   });
 
-  it("el `h1` y las secciones no cambian", async () => {
+  it("el `h1` no cambia; «Un día cualquiera» sustituye a «Así funciona» (En6c)", async () => {
     vi.stubEnv("SALA_ENTRADA", "1");
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`KULTURA: ${es.landing.hero.lead}`);
-    expect([...container.querySelectorAll("main > section")].map((s) => s.id)).toEqual(["", "dentro", "funciona", "comparativa", "preguntas"]);
+    expect([...container.querySelectorAll("main > section")].map((s) => s.id)).toEqual(["", "dentro", "dia", "comparativa", "preguntas"]);
+    expect(container.querySelector(".kl-how, .kl-step")).toBeNull();
+  });
+
+  it.each(["es", "en"] as const)("«Un día cualquiera» (%s): mosaico de cuatro obras con su frase y su pie, sin WebGL", async (locale) => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage(locale);
+    const m = locale === "en" ? en : es;
+    const typeOf = locale === "en" ? en.media : es.media;
+    const sec = container.querySelector("#dia") as HTMLElement;
+    expect(within(sec).getByRole("heading", { level: 2, name: m.landing.day.title })).toHaveAttribute("data-reveal");
+    expect(sec.querySelector(".kl-day-grid")).toHaveAttribute("data-stagger");
+    const items = within(sec).getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    const lines = m.landing.day.lines;
+    expect(items.map((li) => li.querySelector(".kl-day-line")!.textContent)).toEqual([lines.series, lines.manga, lines.game, lines.book]);
+    // Pie de cada obra: título · formato · año (respaldo fijo: serie, manga, juego y libro).
+    expect(items.map((li) => li.querySelector(".kl-day-cap")!.textContent)).toEqual([
+      `Así aprenderás · ${typeOf.tv} · 2026`,
+      `Na Honjaman Level-Up · ${typeOf.manga}`,
+      `Pragmata · ${typeOf.game} · 2026`,
+      `Fourth Wing · ${typeOf.book} · 2023`,
+    ]);
+    // Solo `<img>` perezosos con su tamaño (CLS 0), de adorno; ninguno pasa por WebGL.
+    for (const img of sec.querySelectorAll("img")) {
+      expect(img).toHaveAttribute("alt", "");
+      expect(img).toHaveAttribute("loading", "lazy");
+      expect(img.getAttribute("width")).toMatch(/^\d+$/);
+      expect(img.getAttribute("height")).toMatch(/^\d+$/);
+    }
+    expect(sec.querySelector(".kl-win, [data-img], canvas")).toBeNull();
+    // El libro, entero (sin recorte ni foco) sobre el campo de su color.
+    expect(items[3]).toHaveClass("is-whole");
+    expect(items[3].style.getPropertyValue("--day-field")).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(items[3].querySelector("img")).toHaveClass("kl-day-cover");
+    expect(items[3].querySelector("img")!.getAttribute("style")).toBeNull();
   });
 
   it("la palabra del hero y del pie es el trazado del logo, sin texto visible ni `kulturaDisplay` (En5b)", async () => {

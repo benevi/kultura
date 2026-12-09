@@ -26,10 +26,6 @@ const USED = usedKeys();
 
 /** Clave → archivo que la tiene que leer (no se ha podido tocar aquí). */
 export const PENDING_WIRING: Record<string, string> = {
-  // En6a: frases de «Un día cualquiera», que pinta el mosaico de En6c. Las
-  // demás `landing.day.*` ya encajan en plantillas de la portada.
-  "landing.day.lines.series": "src/components/landing/LandingDaySala.tsx",
-  "landing.day.lines.book": "src/components/landing/LandingDaySala.tsx",
 };
 
 /** Grupos de claves con el mismo texto a propósito, con el motivo. */
