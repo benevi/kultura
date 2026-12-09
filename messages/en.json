@@ -1778,6 +1778,7 @@
     },
     "features": {
       "title": "What's inside",
+      "titleSala": "More than a list",
       "library": "Personal library",
       "libraryDesc": "What you've watched, read and played, with your ratings and progress.",
       "friends": "Connect with friends",
@@ -1786,6 +1787,7 @@
       "listsDesc": "Lists you build together, everyone adds their own.",
       "ai": "AI recommendations",
       "aiDesc": "Suggests what to watch, read or play based on what you've rated.",
+      "aiDescSala": "When you ask, it suggests what to watch, read or play based on what you've rated.",
       "hold": "Press and hold",
       "holdLabel": "Press and hold: what Lucía is into",
       "friendNow": "Lucía is into {title}"
@@ -1823,6 +1825,9 @@
       "yes": "Yes",
       "no": "No",
       "note": "Each app's main format, according to its website (December 2026): a “No” means that format isn't the app's own, even if you can sometimes log something there. Letterboxd, Trakt, MyAnimeList, Goodreads and Backloggd are trademarks of their owners; KULTURA is not affiliated with them."
+    },
+    "closing": {
+      "lead": "Seven formats, one list."
     },
     "faq": {
       "title": "Questions",

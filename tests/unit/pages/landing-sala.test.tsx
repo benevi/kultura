@@ -131,8 +131,39 @@ describe("portada en «Sala» (SALA_ENTRADA=1)", () => {
     vi.stubEnv("SALA_ENTRADA", "1");
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`KULTURA: ${es.landing.hero.lead}`);
-    expect([...container.querySelectorAll("main > section")].map((s) => s.id)).toEqual(["", "dentro", "dia", "comparativa", "preguntas"]);
     expect(container.querySelector(".kl-how, .kl-step")).toBeNull();
+  });
+
+  it("orden (En6d): la comparativa en el puesto 3 y «Lo que hay dentro» después, antes de las preguntas", async () => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage();
+    expect([...container.querySelectorAll("main > section")].map((s) => s.id)).toEqual(["", "dia", "comparativa", "dentro", "preguntas"]);
+    expect(container.querySelector("#kl-in")).toHaveAttribute("data-reveal");
+  });
+
+  it.each(["es", "en"] as const)("«Lo que hay dentro» (En6d, %s): sale «Biblioteca personal», entra «Calendario» con el texto de la página; el «Mantén pulsado» no cambia", async (locale) => {
+    vi.stubEnv("SALA_ENTRADA", "1");
+    const { container } = await renderPage(locale);
+    const m = locale === "en" ? en : es;
+    const sec = container.querySelector("#dentro") as HTMLElement;
+    const cards = [...sec.querySelectorAll(".kl-card")];
+    expect(cards.map((c) => c.querySelector("h3")!.textContent)).toEqual([m.calendar.title, m.landing.features.ai, m.landing.features.friends, m.landing.features.lists]);
+    expect(cards[0].querySelector("p")!.textContent).toBe(m.calendar.intro);
+    expect(sec.textContent).not.toContain(m.landing.features.library);
+    // Textos de la propuesta v3: «Más que una lista», la IA que se pide y la frase del cierre.
+    expect(sec.querySelector("h2#kl-in")!.textContent).toBe(m.landing.features.titleSala);
+    expect(cards[1].querySelector("p")!.textContent).toBe(m.landing.features.aiDescSala);
+    expect(container.querySelector(".kl-closing h2")!.textContent).toBe(m.landing.closing.lead);
+    // A31: el carril sigue siendo una lista con nombre (y parada de teclado en móvil).
+    expect(sec.querySelector("ul.kl-rail")).toHaveAttribute("aria-labelledby", "kl-in");
+    // A6 y A21: el botón con nombre que empieza por lo que se ve y la región fuera de él.
+    const hold = within(sec).getByRole("button", { name: m.landing.features.holdLabel });
+    expect(hold).toHaveAttribute("aria-pressed", "false");
+    expect(hold).toHaveAttribute("aria-describedby", "kl-who-live");
+    expect(hold.closest(".kl-hold-wrap")).not.toBeNull();
+    const live = sec.querySelector("#kl-who-live")!;
+    expect(live).toHaveAttribute("aria-live", "polite");
+    expect(hold.contains(live)).toBe(false);
   });
 
   it.each(["es", "en"] as const)("«Un día cualquiera» (%s): mosaico de cuatro obras con su frase y su pie, sin WebGL", async (locale) => {

@@ -481,3 +481,28 @@ html:has(.kl.is-sala) { background: #171614; }
   .kl *, .kl *::before, .kl *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
   .kl-intro { display: none; }
 }
+
+/* ------------------------------------------------------------
+   Orden y resto (En6d, solo con «Sala»). La comparativa sube al puesto 3 y
+   pierde el medio vacío: `h2` en dos líneas a la izquierda y `compare.sub` a
+   la derecha, en la misma fila. «Lo que hay dentro» deja la escena fijada de
+   220vh: rejilla de 4 a partir de 861 px y, por debajo, el carril que se
+   desliza de siempre (mismas reglas, A31). El «Mantén pulsado» no cambia
+   (A6, A21). El cierre, alineado al margen izquierdo de la página.
+   ------------------------------------------------------------ */
+.kl.is-sala .kl-vs { padding-top: clamp(96px, 12vh, 160px); }
+@media (min-width: 861px) {
+  .kl.is-sala .kl-vs { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); column-gap: clamp(32px, 4vw, 64px); align-items: end; }
+  .kl.is-sala .kl-vs h2 { max-width: none; font-size: clamp(3rem, 1rem + 3.4vw, 4.75rem); text-wrap: balance; }
+  .kl.is-sala .kl-vs > p { margin-top: 0; max-width: 32ch; }
+  .kl.is-sala .kl-vs .kl-matrix { grid-column: 1 / -1; }
+
+  .kl.is-sala .kl-inside { height: auto; padding-top: clamp(96px, 12vh, 160px); }
+  .kl.is-sala .kl-pin { position: relative; height: auto; overflow: visible; display: block; }
+  .kl.is-sala .kl-inside h2 { margin-bottom: clamp(32px, 5vh, 56px); }
+  .kl.is-sala .kl-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); transform: none !important; will-change: auto; }
+  .kl.is-sala .kl-card { width: auto; }
+  .kl.is-sala .kl-card .kl-win { aspect-ratio: 4 / 5; }
+}
+.kl.is-sala .kl-closing { justify-content: flex-start; flex-direction: column; align-items: flex-start; }
+.kl.is-sala .kl-closing-lead { margin: 0; font-size: clamp(28px, 4vw, 48px); line-height: 1.1; }
