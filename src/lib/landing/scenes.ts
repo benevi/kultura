@@ -65,7 +65,7 @@ const fallbackOf = (slot: LandingSlot, position: number): LandingMedia =>
 /**
  * Respaldo de «Un día cualquiera». Va aparte del de «Así funciona» (`step-*`),
  * que no cambia con la bandera apagada. Reutiliza archivos que ya están en
- * public/ y solo añade la portada del libro (`day-3`, de Open Library, a 500 px:
+ * public/ y solo añade la portada del libro (`day-3`, de Open Library, a 400 px y 43 KB:
  * el respaldo nunca pasa de 640 px porque el repo es público). El libro no
  * tiene profundidad: su mapa es plano y no se le ponen capas.
  */
@@ -75,7 +75,7 @@ export const FALLBACK_DAY: LandingMedia[] = [
   { ...fallbackOf("ranking", 3), slot: "step", position: 2 },
   {
     slot: "step", position: 3, format: "book", type: "book", externalId: "OL29226517W", title: "Fourth Wing",
-    year: 2023, rating: null, width: 500, height: 750, threshold: 1, accent: "#d48941",
+    year: 2023, rating: null, width: 400, height: 600, threshold: 1, accent: "#d48941",
     image: "/landing/fallback/day-3.jpg", depth: "/landing/fallback/day-3_d.jpg", focus: [0.5, 0.5], layered: false,
   },
 ];
