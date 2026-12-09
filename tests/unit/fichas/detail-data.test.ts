@@ -49,7 +49,7 @@ vi.mock("@/lib/api/steam", () => ({ getSteamInfoForGame: mocks.getSteamInfoForGa
 vi.mock("@/lib/api/comicvine", () => ({ getComic: mocks.getComic }));
 
 import { loadMediaDetail, loadMediaDetailResult, MEDIA_DETAIL_REVALIDATE_SECONDS } from "@/lib/media/detail-data";
-import { ProviderError } from "@/lib/api/http";
+import { ProviderError, ProviderUnavailableError } from "@/lib/api/http";
 import { extractWatchOffer, titleMatchKey } from "@/lib/media/watch-providers";
 
 const ES_LINK = "https://www.themoviedb.org/movie/550-fight-club/watch?locale=ES";
@@ -265,6 +265,11 @@ describe("loadMediaDetailResult (FICHA_ISR: qué 404 se puede guardar)", () => {
     mocks.getMovie.mockRejectedValue(new ProviderError("tmdb", "http", "TMDB 429", { status: 429 }));
     expect(await loadMediaDetailResult("movie", "550", "es")).toEqual({ status: "unavailable" });
     mocks.getMovie.mockRejectedValue(new Error("red"));
+    expect(await loadMediaDetailResult("movie", "550", "es")).toEqual({ status: "unavailable" });
+    // Plazo agotado y disyuntor abierto: el proveedor no ha respondido, no «no existe».
+    mocks.getMovie.mockRejectedValue(new ProviderError("tmdb", "timeout", "TMDB plazo agotado"));
+    expect(await loadMediaDetailResult("movie", "550", "es")).toEqual({ status: "unavailable" });
+    mocks.getMovie.mockRejectedValue(new ProviderUnavailableError("tmdb", Date.now() + 60_000));
     expect(await loadMediaDetailResult("movie", "550", "es")).toEqual({ status: "unavailable" });
     // AniList caído: su resolución se traga el fallo y devuelve null.
     mocks.getAnimeAniList.mockRejectedValue(new Error("AniList caído"));

@@ -13,7 +13,10 @@
 // sin sesión a la copia cacheable (`app/[locale]/media-anonima`); esta sigue
 // siendo la de quien tiene sesión o la cookie de prueba de «Sala».
 //
-// Datos del proveedor: 24 h en la caché de datos (`loadMediaDetail`). Lo del
+// Datos del proveedor: 24 h en la caché de datos (`loadMediaDetailResult`).
+// Solo un título que no existe da 404; si el proveedor no responde (plazo,
+// 429, 5xx o disyuntor abierto), `error.tsx` pinta «Reintentar», como la copia
+// cacheable. Antes los dos casos daban 404. Lo del
 // usuario (biblioteca, afinidad) se pide aparte y nunca se cachea. Metadatos y
 // pintado: `src/lib/media/ficha-page.tsx`.
 // ============================================================
@@ -22,7 +25,7 @@ import * as React from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getViewer } from "@/lib/media/viewer";
-import { loadMediaDetail } from "@/lib/media/detail-data";
+import { loadMediaDetailResult } from "@/lib/media/detail-data";
 import { salaFichaEnabled } from "@/lib/flags/sala";
 import { fichaMetadata, renderFicha } from "@/lib/media/ficha-page";
 
@@ -35,17 +38,21 @@ const dedupe: <T extends (...args: never[]) => unknown>(fn: T) => T =
   (React as unknown as { cache?: <T>(fn: T) => T }).cache ?? ((fn) => fn);
 
 /** Metadatos y página piden la misma ficha: una sola carga por petición. */
-const loadDetail = dedupe(loadMediaDetail);
+const loadDetail = dedupe(loadMediaDetailResult);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, type, id } = await params;
-  return fichaMetadata(locale, await loadDetail(type, id, locale));
+  const r = await loadDetail(type, id, locale);
+  return fichaMetadata(locale, r.status === "ok" ? r.data : null);
 }
 
 export default async function MediaDetailPage({ params }: Props) {
   const { locale, type, id } = await params;
-  const data = await loadDetail(type, id, locale);
-  if (!data) notFound();
+  const r = await loadDetail(type, id, locale);
+  if (r.status === "missing") notFound();
+  // Lo recoge `error.tsx` (ErrorState con «Reintentar»); no se cachea.
+  if (r.status === "unavailable") throw new Error("ficha no disponible ahora");
+  const data = r.data;
   const viewer = await getViewer();
   return renderFicha({ locale, data, viewer, sala: salaFichaEnabled() });
 }
