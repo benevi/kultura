@@ -53,6 +53,8 @@ export function LandingDaySala({ day, copy, typeLabel }: { day: LandingMedia[]; 
                 height={m.height}
                 loading="lazy"
                 decoding="async"
+                // En6h: van justo bajo el hero y Chrome las pedía a la vez que la imagen LCP.
+                fetchPriority="low"
                 style={whole ? undefined : { objectPosition: frame(m) }}
               />
               <div className="kl-day-txt">
