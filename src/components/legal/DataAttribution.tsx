@@ -7,6 +7,8 @@ const JUSTWATCH_HOME = "https://www.justwatch.com";
 const STEAM_HOME = "https://store.steampowered.com";
 /** Comic Vine: su API pide un enlace en las páginas que usan sus datos. */
 const COMICVINE_HOME = "https://comicvine.gamespot.com";
+/** Open Library: pide un enlace de cortesía donde se muestran sus portadas (landing, fase 8.5 En6b). */
+const OPENLIBRARY_HOME = "https://openlibrary.org";
 
 /**
  * Enlace de la atribución. Va dentro de una frase, así que es un enlace en
@@ -26,6 +28,8 @@ export const SOURCE_LINK_CLASS =
  * los datos de "dónde ver" (que TMDB sirve) son de JustWatch, que hay que
  * citar (PRO-2; además de la cita con logo en la propia sección de la ficha).
  * Comic Vine pide un enlace a su web en las páginas con sus datos (fase 8.1).
+ * Open Library agradece un enlace de cortesía (no obligatorio); desde En6b la
+ * portada enseña una portada de libro suya.
  * Steam: la landing pinta sus carátulas (F-09) y los rankings y la ficha de
  * juegos usan sus descripciones; las condiciones de su API piden que el
  * enlace a Valve no lleve `nofollow` y que no parezca que Valve nos respalda,
@@ -61,6 +65,7 @@ export async function renderDataAttribution(className = "", { sala = false }: { 
         tmdb: link("https://www.themoviedb.org"),
         rawg: link("https://rawg.io"),
         comicvine: link(COMICVINE_HOME),
+        openlibrary: link(OPENLIBRARY_HOME),
       })}{" "}
       {/* Un solo `t.rich` por párrafo: la marca no se traduce, así que el
           enlace va fuera del texto. */}

@@ -53,22 +53,56 @@ export const FALLBACK_MEDIA: LandingMedia[] = SEEDS.map(
   }),
 );
 
+/**
+ * Formato de cada posición de «Un día cualquiera» (`step`), el mismo orden que
+ * `STEP_FORMATS` de `scripts/landing-media/build.py`: serie, manga, juego y libro.
+ */
+export const DAY_FORMATS = ["tv", "manga", "game", "book"] as const;
+
+const fallbackOf = (slot: LandingSlot, position: number): LandingMedia =>
+  FALLBACK_MEDIA.find((m) => m.slot === slot && m.position === position)!;
+
+/**
+ * Respaldo de «Un día cualquiera». Va aparte del de «Así funciona» (`step-*`),
+ * que no cambia con la bandera apagada. Reutiliza archivos que ya están en
+ * public/ y solo añade la portada del libro (`day-3`, de Open Library, a 500 px:
+ * el respaldo nunca pasa de 640 px porque el repo es público). El libro no
+ * tiene profundidad: su mapa es plano y no se le ponen capas.
+ */
+export const FALLBACK_DAY: LandingMedia[] = [
+  { ...fallbackOf("ranking", 2), slot: "step", position: 0 },
+  { ...fallbackOf("step", 0), slot: "step", position: 1 },
+  { ...fallbackOf("ranking", 3), slot: "step", position: 2 },
+  {
+    slot: "step", position: 3, format: "book", type: "book", externalId: "OL29226517W", title: "Fourth Wing",
+    year: 2023, rating: null, width: 500, height: 750, threshold: 1, accent: "#d48941",
+    image: "/landing/fallback/day-3.jpg", depth: "/landing/fallback/day-3_d.jpg", focus: [0.5, 0.5], layered: false,
+  },
+];
+
 export interface LandingScenes {
   hero: LandingMedia[];
   feature: LandingMedia[];
+  /** Pasos por orden de posición. «Así funciona» (bandera apagada) pinta solo los 3 primeros. */
   step: LandingMedia[];
+  /** «Un día cualquiera»: una imagen por formato de `DAY_FORMATS`. */
+  day: LandingMedia[];
   ranking: Record<RankingFormat, LandingMedia>;
 }
 
-const COUNTS = { hero: 3, feature: 4, step: 3 } as const;
+const COUNTS = { hero: 3, feature: 4, step: 4 } as const;
 
 /** Reparte las imágenes de la semana; cada hueco vacío toma su respaldo. */
 export function buildLandingScenes(media: LandingMedia[]): LandingScenes {
-  const pick = (slot: LandingSlot, list: LandingMedia[], n: number) => {
+  const pick = (slot: LandingSlot, list: LandingMedia[], n: number, backup = FALLBACK_MEDIA.filter((m) => m.slot === slot)) => {
     const own = list.filter((m) => m.slot === slot).sort((a, b) => a.position - b.position);
-    const backup = FALLBACK_MEDIA.filter((m) => m.slot === slot);
     return Array.from({ length: n }, (_, i) => own[i] ?? backup[i]);
   };
+  // Cada hueco del día solo acepta su posición y su formato: las semanas de
+  // antes de En6b traen otros formatos en `step` y se quedan con el respaldo.
+  const day = DAY_FORMATS.map(
+    (f, i) => media.find((m) => m.slot === "step" && m.position === i && m.format === f) ?? FALLBACK_DAY[i],
+  );
   const ranking = Object.fromEntries(
     RANKING_FORMATS.map((f) => [
       f,
@@ -79,7 +113,8 @@ export function buildLandingScenes(media: LandingMedia[]): LandingScenes {
   return {
     hero: pick("hero", media, COUNTS.hero),
     feature: pick("feature", media, COUNTS.feature),
-    step: pick("step", media, COUNTS.step),
+    step: pick("step", media, COUNTS.step, [...FALLBACK_MEDIA.filter((m) => m.slot === "step"), FALLBACK_DAY[3]]),
+    day,
     ranking,
   };
 }

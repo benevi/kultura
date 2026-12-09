@@ -92,5 +92,42 @@ class SeleccionTest(unittest.TestCase):
         self.assertEqual(build.to_portrait(np.zeros((90, 160, 3), dtype=np.uint8)).shape[:2], (90, 60))
 
 
+class DiaCualquieraTest(unittest.TestCase):
+    def p(self, title, url, fmt):
+        return build.Pick("feature", 0, fmt, title, title, url, format=fmt)
+
+    def test_un_formato_fijo_por_posicion(self):
+        self.assertEqual(build.STEP_FORMATS, ("tv", "manga", "game", "book"))
+        self.assertEqual(build.STEP_COUNT, 4)
+        self.assertEqual(build.STEP_MAX_W, 1280)
+
+    def test_libro_solo_de_open_library(self):
+        ol = self.p("A", "https://covers.openlibrary.org/b/id/7-M.jpg", "book")
+        gb = self.p("B", "https://books.google.com/books/content?id=x&printsec=frontcover&img=1&zoom=1", "book")
+        falso = self.p("C", "https://covers.openlibrary.org.evil.example/b/id/7-L.jpg", "book")
+        serie = self.p("D", "https://image.tmdb.org/t/p/w500/a.jpg", "tv")
+        pool = [gb, falso, ol, serie]
+        self.assertEqual([x.title for x in build.step_candidates(pool, "book")], ["A"])
+        self.assertEqual([x.title for x in build.step_candidates(pool, "tv")], ["D"])
+        self.assertEqual(build.allowed_urls(gb, [gb.url, ol.url]), [ol.url])
+        self.assertEqual(build.allowed_urls(serie, [serie.url]), [serie.url])
+
+    def test_libro_admite_texto_pero_no_pequeno(self):
+        busy = np.random.default_rng(2).integers(0, 255, (900, 600, 3)).astype(np.uint8)
+        self.assertIsNone(build.reject_reason(np.full((900, 600, 3), 250, dtype=np.uint8), True, book=True))
+        self.assertIsNone(build.reject_reason(busy, True, book=True))
+        self.assertIn("pequeña", build.reject_reason(np.full((540, 360, 3), 90, dtype=np.uint8), True, book=True))
+
+    def test_libro_pide_el_original(self):
+        self.assertEqual(build.ol_original("https://covers.openlibrary.org/b/id/7-M.jpg"), "https://covers.openlibrary.org/b/id/7.jpg")
+        self.assertEqual(build.ol_original("https://covers.openlibrary.org/b/isbn/978-0-1-L.jpg"), "https://covers.openlibrary.org/b/isbn/978-0-1.jpg")
+        self.assertEqual(build.ol_original("https://image.tmdb.org/t/p/w500/a-M.jpg"), "https://image.tmdb.org/t/p/w500/a-M.jpg")
+
+    def test_libro_sin_capas(self):
+        a = build.flat_analysis(np.full((60, 40, 3), 120, dtype=np.uint8))
+        self.assertFalse(a.layered)
+        self.assertEqual(a.focus, (0.5, 0.5))
+
+
 if __name__ == "__main__":
     unittest.main()
