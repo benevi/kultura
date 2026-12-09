@@ -64,6 +64,33 @@ export function originalTitleOf(item: TitleSource): OriginalTitle | null {
   return { text: original, lang: originalLang(item, original, japaneseSource) };
 }
 
+/**
+ * Idioma del título que se enseña (el h1 de la ficha), WCAG 3.1.2: si es el
+ * nativo, el suyo; si es el original, el que declara el proveedor; si no, el
+ * de su escritura (hangul, kana). `null` si no se sabe o si es el de la página.
+ * El normalizador vacía `originalTitle` cuando coincide con el título
+ * (`normalizer.ts`): sin él, el título que se ve es el original.
+ * El romaji no se marca (como en el calendario): con «ja», el lector de
+ * pantalla lo leería letra a letra.
+ */
+export function shownTitleLang(item: TitleSource, locale: string): string | null {
+  const title = text(item.title);
+  if (!title) return null;
+  const native = text(item.metadata?.nativeTitle);
+  const original = text(item.originalTitle);
+  const japaneseSource = item.type === "anime" || item.type === "manga";
+
+  let lang: string | null;
+  if (native && native === title) lang = nativeTitleLang(native);
+  else if (japaneseSource && native) lang = scriptLang(title);
+  else if (!original || original === title)
+    lang = bcp47(text(item.metadata?.originalLanguage)?.toLowerCase()) ?? scriptLang(title);
+  else lang = scriptLang(title);
+
+  const pageLang = locale.split("-")[0].toLowerCase();
+  return lang && lang.split("-")[0] !== pageLang ? lang : null;
+}
+
 function originalLang(item: TitleSource, original: string, japaneseSource: boolean): string | null {
   const declared = bcp47(text(item.metadata?.originalLanguage)?.toLowerCase());
   if (declared) return declared;

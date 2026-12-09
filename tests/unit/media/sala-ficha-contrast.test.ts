@@ -64,19 +64,28 @@ describe("sala de la ficha: contraste del título sobre una imagen clara (F6)", 
 });
 
 describe("salaFichaTitleLang: `lang` en el h1 (F6)", () => {
-  const base = { title: "The Lord of the Rings", originalTitle: "The Lord of the Rings" };
-  it("marca el idioma cuando el título que se ve es el original y no es el de la interfaz", () => {
-    expect(salaFichaTitleLang({ ...base, metadata: { originalLanguage: "en" } }, "es")).toBe("en");
+  // Como los deja el normalizador: `originalTitle` vacío cuando coincide con el título.
+  it("TMDB sin traducción: el título es el original y lleva su idioma", () => {
+    expect(salaFichaTitleLang({ type: "movie", title: "기생충", metadata: { originalLanguage: "ko" } }, "es")).toBe("ko");
+    expect(salaFichaTitleLang({ type: "tv", title: "The Wire", metadata: { originalLanguage: "en" } }, "es")).toBe("en");
+    expect(salaFichaTitleLang({ type: "movie", title: "無間道", metadata: { originalLanguage: "cn" } }, "es")).toBe("yue");
   });
-  it("no lo marca si coincide con la interfaz, si no se sabe o si el título está traducido", () => {
-    expect(salaFichaTitleLang({ ...base, metadata: { originalLanguage: "en" } }, "en")).toBeUndefined();
-    expect(salaFichaTitleLang({ ...base, metadata: {} }, "es")).toBeUndefined();
-    expect(salaFichaTitleLang({ ...base, metadata: { originalLanguage: "xx" } }, "es")).toBeUndefined();
+  it("AniList con el nativo como título (sin inglés ni romaji): japonés, también solo con kanji", () => {
+    expect(salaFichaTitleLang({ type: "anime", title: "進撃の巨人", metadata: { nativeTitle: "進撃の巨人" } }, "es")).toBe("ja");
+    expect(salaFichaTitleLang({ type: "manga", title: "蟲師", metadata: { nativeTitle: "蟲師" } }, "es")).toBe("ja");
+  });
+  it("sin idioma declarado, el de la escritura (hangul, kana)", () => {
+    expect(salaFichaTitleLang({ type: "book", title: "채식주의자" }, "es")).toBe("ko");
+  });
+  it("no lo marca si está traducido, si es el romaji, si coincide con la interfaz o si no se sabe", () => {
     expect(
-      salaFichaTitleLang(
-        { title: "El señor de los anillos", originalTitle: "The Lord of the Rings", metadata: { originalLanguage: "en" } },
-        "es"
-      )
+      salaFichaTitleLang({ type: "movie", title: "Parásitos", originalTitle: "기생충", metadata: { originalLanguage: "ko" } }, "es")
     ).toBeUndefined();
+    expect(
+      salaFichaTitleLang({ type: "anime", title: "Shingeki no Kyojin", metadata: { nativeTitle: "進撃の巨人" } }, "es")
+    ).toBeUndefined();
+    expect(salaFichaTitleLang({ type: "tv", title: "The Wire", metadata: { originalLanguage: "en" } }, "en")).toBeUndefined();
+    expect(salaFichaTitleLang({ type: "movie", title: "Amélie", metadata: { originalLanguage: "xx" } }, "es")).toBeUndefined();
+    expect(salaFichaTitleLang({ type: "game", title: "Hades" }, "es")).toBeUndefined();
   });
 });

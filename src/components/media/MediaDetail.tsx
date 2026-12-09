@@ -23,7 +23,7 @@ import { googleBooksUrl, googleBooksVolumeId } from "@/lib/media/google-books";
 import type { KulturaRating } from "@/lib/media/kultura-rating";
 import { mediaPath } from "@/lib/media/seo";
 import { synopsisLang } from "@/lib/media/synopsis-lang";
-import { languageName, originalTitleFact, originalTitleOf } from "@/lib/media/original-title";
+import { languageName, originalTitleFact, originalTitleOf, shownTitleLang } from "@/lib/media/original-title";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
 import { IconSparkles } from "@/components/icons";
@@ -330,6 +330,9 @@ export async function MediaDetail({
   // F5: la sala pinta la obra con su apaisada sin rótulo, si la hay.
   const salaItem = salaItemOf(item, sala ? salaExtras : null);
   const salaWide = sala ? salaFichaWideImage(salaItem) : undefined;
+  // El original bajo el título de la ficha de hoy, con su idioma (WCAG 3.1.2).
+  // Como antes: el original en letras latinas (romaji) si lo hay (Víctor, 09-12).
+  const heroOriginal = originalTitleFact(item);
   const salaTrailerImage = salaWide
     ? { src: salaWide, wide: true }
     : item.poster
@@ -566,12 +569,15 @@ export async function MediaDetail({
                       <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/30 to-transparent pointer-events-none" />
 
                       <div className="relative z-[1] w-full">
-                        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white line-clamp-3">
+                        <h1
+                          lang={shownTitleLang(item, locale) ?? undefined}
+                          className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white line-clamp-3"
+                        >
                           {item.title}
                         </h1>
-                        {item.originalTitle && item.originalTitle !== item.title && (
-                          <p className="text-white/70 text-sm mt-1 line-clamp-1">
-                            {item.originalTitle}
+                        {heroOriginal && (
+                          <p lang={heroOriginal.lang ?? undefined} className="text-white/70 text-sm mt-1 line-clamp-1">
+                            {heroOriginal.text}
                           </p>
                         )}
                       </div>

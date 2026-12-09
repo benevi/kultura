@@ -485,3 +485,38 @@ describe("MediaDetail · F-29", () => {
     expect(screen.queryByRole("button", { name: "action" })).toBeNull();
   });
 });
+
+// ── WCAG 3.1.2: el título y el original con su idioma ─────────────────────────
+
+describe("MediaDetail · lang de los títulos", () => {
+  it("el h1 lleva el idioma del proveedor cuando se ve el original (TMDB vacía `originalTitle`)", async () => {
+    // Como lo deja `normalizeMovie` sin traducción: `original_title` === `title`.
+    const item: MediaItem = { ...mockItem, title: "기생충", originalTitle: undefined, metadata: { originalLanguage: "ko" } };
+    render(await MediaDetail({ item, initialEntry: null, isAuthenticated: false }));
+    expect(screen.getByRole("heading", { level: 1, name: "기생충" })).toHaveAttribute("lang", "ko");
+  });
+
+  it("el h1 traducido no lleva `lang`; el original de debajo, sí", async () => {
+    const item: MediaItem = {
+      ...mockItem,
+      title: "Parásitos",
+      originalTitle: "기생충",
+      metadata: { originalLanguage: "ko" },
+    };
+    render(await MediaDetail({ item, initialEntry: null, isAuthenticated: false }));
+    expect(screen.getByRole("heading", { level: 1, name: "Parásitos" })).not.toHaveAttribute("lang");
+    expect(screen.getByText("기생충", { selector: "p" })).toHaveAttribute("lang", "ko");
+  });
+
+  it("el h1 con el nativo de AniList (sin inglés ni romaji) lleva `ja`", async () => {
+    const item: MediaItem = {
+      ...mockItem,
+      type: "anime",
+      title: "進撃の巨人",
+      originalTitle: undefined,
+      metadata: { nativeTitle: "進撃の巨人" },
+    };
+    render(await MediaDetail({ item, initialEntry: null, isAuthenticated: false }));
+    expect(screen.getByRole("heading", { level: 1, name: "進撃の巨人" })).toHaveAttribute("lang", "ja");
+  });
+});

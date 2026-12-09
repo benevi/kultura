@@ -16,6 +16,7 @@ import { SalaLogo } from "@/components/sala/SalaLogo";
 import { CONTENIDO, TEXTO, salaButtonClasses } from "@/components/sala/sala-button-classes";
 import { CLASES as SALA_LINK, TEXTO_SUELTO } from "@/components/sala/sala-link-classes";
 import { cn } from "@/lib/utils/index";
+import { scriptLang } from "@/lib/media/original-title";
 import "./landing.css";
 
 /** Las siete columnas de la comparativa, en orden. */
@@ -157,6 +158,7 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
     layered: m.layered,
     accent: m.accent,
     caption: m.title,
+    captionLang: scriptLang(m.title) ?? undefined,
     meta: ["", copy.typeLabel[m.type] ?? m.format, m.year].filter((x) => x !== null && x !== undefined).join(" · ").trim(),
   }));
   const first = heroScenes[0];
@@ -368,7 +370,7 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
             </div>
             <div className="kl-hero-side">
               <p className="kl-cap">
-                {first.caption} <span className="f">{first.meta}</span>
+                {first.captionLang ? <span lang={first.captionLang}>{first.caption}</span> : first.caption} <span className="f">{first.meta}</span>
               </p>
               {/* A19: el pie visible no se anuncia (cambia solo cada 7 s); esta
                   región sí, y el motor solo la rellena cuando alguien elige una escena. */}
