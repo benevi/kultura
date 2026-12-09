@@ -7,7 +7,7 @@ workflow_dispatch). Pasos:
   1. Candidatos: GET {SITE_URL}/api/landing/sources (rankings destacados y
      muestra de portadas, datos ya públicos) + lo más visto de la semana en
      TMDB (fondos SIN texto para la portada).
-  2. Para cada imagen: mapa de profundidad (Depth Anything V2), dilatado y
+  2. Para cada imagen: mapa de profundidad (Depth Anything V2 Small, Apache 2.0), dilatado y
      suavizado para que los bordes no se rompan al moverse, y control de
      calidad automático: umbral de la capa delantera (Otsu), foco del encuadre
      y si el nombre puede ir «entre capas» sin quedar tapado.
@@ -400,7 +400,7 @@ def main() -> int:
     src = get(os.environ.get("SOURCES_URL") or f"{site}/api/landing/sources").json()
     from transformers import pipeline  # tarda: se carga solo si hay trabajo
 
-    depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Base-hf", device="cpu")
+    depth_model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf", device="cpu")
 
     def candidate_urls(p: Pick) -> list[str]:
         urls: list[str] = []
@@ -445,7 +445,7 @@ def main() -> int:
                 rgb = np.asarray(im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS))
         if book:
             # Mapa plano para cumplir `depth_path not null`: no sale de la portada
-            # ni del modelo (Depth-Anything-V2 es CC BY-NC).
+            # ni del modelo (no hace falta calcular profundidad de un libro).
             return rgb, np.zeros(rgb.shape[:2]), flat_analysis(rgb)
         small = Image.fromarray(rgb)
         small.thumbnail((1024, 1024))
