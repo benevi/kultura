@@ -32,7 +32,15 @@ vi.mock("next-intl/server", () => ({
       map[ns ?? ""]?.[key] ?? (values ? `${key}:${JSON.stringify(values)}` : key);
   },
 }));
-vi.mock("@/lib/media/detail-data", () => ({ loadMediaDetail: mocks.loadMediaDetail }));
+// La página usa `loadMediaDetailResult`; los casos siguen preparando
+// `loadMediaDetail`: null = no existe; "unavailable" = el proveedor no responde.
+vi.mock("@/lib/media/detail-data", () => ({
+  loadMediaDetailResult: async (...args: unknown[]) => {
+    const d = await mocks.loadMediaDetail(...args);
+    if (d === "unavailable") return { status: "unavailable" };
+    return d ? { status: "ok", data: d } : { status: "missing" };
+  },
+}));
 vi.mock("@/lib/media/viewer", () => ({ getViewer: mocks.getViewer }));
 vi.mock("@/lib/media/kultura-rating", () => ({ getKulturaRating: mocks.getKulturaRating }));
 vi.mock("@/lib/library/queries", () => ({ getMediaEntry: mocks.getMediaEntry }));
@@ -210,6 +218,12 @@ describe("página de la ficha", () => {
   it("título que no existe → 404", async () => {
     mocks.loadMediaDetail.mockResolvedValue(null);
     await expect(MediaDetailPage(params())).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("proveedor que no responde → error (lo pinta error.tsx con «Reintentar»), no 404", async () => {
+    mocks.loadMediaDetail.mockResolvedValue("unavailable");
+    await expect(MediaDetailPage(params())).rejects.toThrow("ficha no disponible ahora");
+    expect(mocks.notFound).not.toHaveBeenCalled();
   });
 
   it("miga de pan: Inicio → ranking del formato (si existe) → título", async () => {
