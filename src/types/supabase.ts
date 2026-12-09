@@ -984,6 +984,64 @@ export type Database = {
         }
         Relationships: []
       }
+      media_depth: {
+        Row: {
+          attempts: number
+          bytes: number
+          computed_at: string
+          depth_path: string | null
+          fg_ratio: number | null
+          focus_x: number | null
+          focus_y: number | null
+          height: number | null
+          mask_path: string | null
+          media_id: string
+          model: string
+          provider: string
+          reason: string | null
+          source_key: string
+          status: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          bytes?: number
+          computed_at?: string
+          depth_path?: string | null
+          fg_ratio?: number | null
+          focus_x?: number | null
+          focus_y?: number | null
+          height?: number | null
+          mask_path?: string | null
+          media_id: string
+          model: string
+          provider: string
+          reason?: string | null
+          source_key: string
+          status: string
+          width?: number | null
+        }
+        Update: {
+          attempts?: number
+          bytes?: number
+          computed_at?: string
+          depth_path?: string | null
+          fg_ratio?: number | null
+          focus_x?: number | null
+          focus_y?: number | null
+          height?: number | null
+          mask_path?: string | null
+          media_id?: string
+          model?: string
+          provider?: string
+          reason?: string | null
+          source_key?: string
+          status?: string
+          width?: number | null
+        }
+        Relationships: []
+      }
       media_translations: {
         Row: {
           cache_key: string
@@ -1593,6 +1651,17 @@ export type Database = {
       list_successor: {
         Args: { p_list: string; p_user: string }
         Returns: string
+      }
+      media_depth_queue: {
+        Args: { p_limit?: number }
+        Returns: {
+          backdrop: string
+          external_id: string
+          media_id: string
+          owners: number
+          poster: string
+          type: string
+        }[]
       }
       purge_old_analytics_events: { Args: { p_keep?: string }; Returns: number }
       reorder_list_items: {
