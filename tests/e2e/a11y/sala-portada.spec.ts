@@ -173,5 +173,20 @@ test.describe("con SALA_ENTRADA=1, a 320 px", () => {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expectNoHorizontalScroll(page, 320);
   });
+
+  test("comparativa (En6e): la tabla no se corta; si no cabe, se desplaza en una región con nombre y foco", async ({ page }) => {
+    await open(page, "/es");
+    const wrap = page.locator("#comparativa .kl-matrix-wrap");
+    await expect(wrap).toHaveAttribute("role", "region");
+    await expect(wrap).toHaveAttribute("tabindex", "0");
+    const box = (await wrap.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, "la región cabe en la ventana").toBeLessThanOrEqual(320);
+    // Lo que no cabe se alcanza desplazando la región, no queda recortado por `.kl`.
+    const { scroll, client } = await wrap.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    await wrap.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+    const last = await page.locator("#comparativa thead th").last().boundingBox();
+    expect(last!.x + last!.width, `última columna visible (scroll ${scroll}, caja ${client})`).toBeLessThanOrEqual(320 + 1);
+  });
 });
 
