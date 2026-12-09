@@ -38,33 +38,50 @@ export function depthKeyProvider(key: string): SalaDepthProvider | null {
 }
 
 /**
+ * Partes de una URL absoluta http(s), leídas a mano y no con `new URL` (que
+ * resuelve `..`, quita `:443` y pasa el host a minúsculas a su manera): así
+ * la gemela en Python aplica exactamente las mismas reglas.
+ */
+const ABSOLUTE = /^(https?):\/\/([^/?#:@]+)(?::(\d*))?(\/[^?#]*)?(?:[?#].*)?$/i;
+const DEFAULT_PORT: Record<string, string> = { http: "80", https: "443" };
+const NEXT_IMAGE = "/_next/image?";
+
+/**
  * La clave de los mapas de una imagen de la sala, o `null` si su proveedor no
- * tiene mapas o la URL no se entiende. Acepta también la URL del optimizador
- * de Next (`/_next/image?url=…`), que envuelve la del proveedor.
+ * tiene mapas o la URL no se entiende. Acepta también la URL relativa del
+ * optimizador de Next (`/_next/image?url=…`), que envuelve la del proveedor.
+ *
+ * Normalización explícita (la misma en la gemela de Python):
+ * - esquema y host, sin distinguir mayúsculas (se comparan en minúsculas);
+ * - puerto: ninguno o el de serie (`:443` en https, `:80` en http); otro → `null`;
+ * - ruta: se parte por `/` y se quitan los trozos vacíos (`//` = `/`);
+ *   un trozo `.` o `..`, o con `%` u otro carácter fuera de `[A-Za-z0-9._-]` → `null`;
+ * - la ruta conserva sus mayúsculas (los CDN las distinguen); la extensión
+ *   (`jpg`, `jpeg`, `png`, `webp`) se acepta en mayúsculas o minúsculas;
+ * - la consulta y el fragmento se ignoran.
  */
 export function depthSourceKey(src: string | null | undefined): string | null {
   if (!src) return null;
-  let url: URL;
-  try {
-    url = new URL(src, "https://kultura.invalid");
-  } catch {
-    return null;
+  if (src.startsWith(NEXT_IMAGE)) {
+    const inner = new URLSearchParams(src.slice(NEXT_IMAGE.length).split("#", 1)[0]).get("url");
+    return inner && !inner.startsWith("/") ? depthSourceKey(inner) : null;
   }
-  if (url.pathname === "/_next/image" && url.hostname === "kultura.invalid") {
-    const inner = url.searchParams.get("url");
-    return inner && !inner.startsWith("/_next/image") ? depthSourceKey(inner) : null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  const parts = url.pathname.split("/").filter((p, i, all) => p !== "" || i === all.length - 1);
+  const m = ABSOLUTE.exec(src);
+  if (!m) return null;
+  const scheme = m[1].toLowerCase();
+  const host = m[2].toLowerCase();
+  const port = m[3];
+  if (port !== undefined && port !== DEFAULT_PORT[scheme]) return null;
+  const parts = (m[4] ?? "").split("/").filter((p) => p !== "");
 
-  if (url.hostname === "image.tmdb.org") {
+  if (host === "image.tmdb.org") {
     // /t/p/{tamaño}/{archivo}
     if (parts.length !== 4 || parts[0] !== "t" || parts[1] !== "p" || !SEGMENT.test(parts[2])) return null;
     const file = cleanPath(parts.slice(3));
     return file ? `tmdb/${file}` : null;
   }
 
-  if (url.hostname === "media.rawg.io") {
+  if (host === "media.rawg.io") {
     // /media/{ruta} · /media/resize/{ancho}/-/{ruta} · /media/crop/{ancho}/{alto}/{ruta}
     if (parts[0] !== "media") return null;
     let rest = parts.slice(1);

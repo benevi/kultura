@@ -58,14 +58,16 @@ export function uniformLocations(gl: WebGLRenderingContext, pr: WebGLProgram): R
   return out;
 }
 
-const images = new Map<string, Promise<HTMLImageElement>>();
+/** Cargas en curso: solo deduplican mientras cargan (la imagen ya cargada no se guarda aquí). */
+const loading = new Map<string, Promise<HTMLImageElement>>();
 
 /**
- * Una imagen pedida con CORS (para poder subirla como textura), una sola
- * promesa por URL. Si falla, se olvida: el siguiente intento la pide otra vez.
+ * Una imagen pedida con CORS (para poder subirla como textura). Dos peticiones
+ * a la vez de la misma URL comparten la carga; al terminar (bien o mal) se
+ * olvida, así que nada queda retenido después de desmontar.
  */
 export function loadCorsImage(src: string): Promise<HTMLImageElement> {
-  let p = images.get(src);
+  let p = loading.get(src);
   if (!p) {
     p = new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
@@ -75,8 +77,14 @@ export function loadCorsImage(src: string): Promise<HTMLImageElement> {
       img.onerror = () => reject(new Error("imagen"));
       img.src = src;
     });
-    p.catch(() => images.delete(src));
-    images.set(src, p);
+    const forget = () => loading.delete(src);
+    p.then(forget, forget);
+    loading.set(src, p);
   }
   return p;
+}
+
+/** Solo para las pruebas: cuántas cargas hay en curso. */
+export function pendingCorsImages(): number {
+  return loading.size;
 }

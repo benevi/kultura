@@ -1,27 +1,157 @@
 {
-  "_comentario": "Casos de la clave de los mapas de la sala (fase 8.5, 3D-3a). Los leen tests/unit/sala/depth-key.test.ts (src/lib/sala/depth-key.ts) y la prueba de la tarea de Actions (3D-2, su gemela en Python). `key: null` = sin mapas (la sala sale en 2D).",
+  "_comentario": "Casos de la clave de los mapas de la sala (fase 8.5, 3D-3a). Los leen tests/unit/sala/depth-key.test.ts (src/lib/sala/depth-key.ts) y la prueba de la tarea de Actions (3D-2, su gemela en Python). `key: null` = sin mapas (la sala sale en 2D). Normalización explícita (sin `new URL`): host y esquema sin mayúsculas, puerto ninguno o el de serie, `//` = `/`, `.`/`..`/`%` → null, extensión sin mayúsculas y ruta tal cual.",
   "casos": [
-    { "src": "https://image.tmdb.org/t/p/w1280/kqjL17yufvn9OVLyXYpvtyrFfak.jpg", "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg" },
-    { "src": "https://image.tmdb.org/t/p/original/kqjL17yufvn9OVLyXYpvtyrFfak.jpg", "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg" },
-    { "src": "https://image.tmdb.org/t/p/w780/kqjL17yufvn9OVLyXYpvtyrFfak.jpg?x=1#y", "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg" },
-    { "src": "http://image.tmdb.org/t/p/w300/abc_DEF-123.png", "key": "tmdb/abc_DEF-123.png" },
-    { "src": "https://image.tmdb.org/t/p/w1280/", "key": null },
-    { "src": "https://image.tmdb.org/t/p/w1280/carpeta/abc.jpg", "key": null },
-    { "src": "https://image.tmdb.org/t/p/w1280/abc.gif", "key": null },
-    { "src": "https://image.tmdb.org/otra/abc.jpg", "key": null },
-    { "src": "https://media.rawg.io/media/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg", "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg" },
-    { "src": "https://media.rawg.io/media/resize/1280/-/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg", "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg" },
-    { "src": "https://media.rawg.io/media/crop/600/400/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg", "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg" },
-    { "src": "https://media.rawg.io/media/screenshots/1ac/1ac19f31974314855ad7be266adeb500.jpg", "key": "rawg/screenshots/1ac/1ac19f31974314855ad7be266adeb500.jpg" },
-    { "src": "https://media.rawg.io/media/games/b45/a%20b.jpg", "key": null },
-    { "src": "https://media.rawg.io/otra/games/b45/b.jpg", "key": null },
-    { "src": "/_next/image?url=https%3A%2F%2Fmedia.rawg.io%2Fmedia%2Fresize%2F1280%2F-%2Fgames%2Fb45%2Fb45575f34285f2c4479c9a5f719d972e.jpg&w=1080&q=70", "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg" },
-    { "src": "/_next/image?url=%2F_next%2Fimage%3Furl%3Dx&w=1080&q=70", "key": null },
-    { "src": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/199.jpg", "key": null },
-    { "src": "https://uploads.mangadex.org/covers/a/b.jpg", "key": null },
-    { "src": "https://covers.openlibrary.org/b/id/123-L.jpg", "key": null },
-    { "src": "ftp://image.tmdb.org/t/p/w1280/abc.jpg", "key": null },
-    { "src": "", "key": null },
-    { "src": "no es una url", "key": null }
+    {
+      "src": "https://image.tmdb.org/t/p/w1280/kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
+      "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"
+    },
+    {
+      "src": "https://image.tmdb.org/t/p/original/kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
+      "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"
+    },
+    {
+      "src": "https://image.tmdb.org/t/p/w780/kqjL17yufvn9OVLyXYpvtyrFfak.jpg?x=1#y",
+      "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"
+    },
+    {
+      "src": "http://image.tmdb.org/t/p/w300/abc_DEF-123.png",
+      "key": "tmdb/abc_DEF-123.png"
+    },
+    {
+      "src": "https://image.tmdb.org/t/p/w1280/",
+      "key": null
+    },
+    {
+      "src": "https://image.tmdb.org/t/p/w1280/carpeta/abc.jpg",
+      "key": null
+    },
+    {
+      "src": "https://image.tmdb.org/t/p/w1280/abc.gif",
+      "key": null
+    },
+    {
+      "src": "https://image.tmdb.org/otra/abc.jpg",
+      "key": null
+    },
+    {
+      "src": "https://media.rawg.io/media/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg"
+    },
+    {
+      "src": "https://media.rawg.io/media/resize/1280/-/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg"
+    },
+    {
+      "src": "https://media.rawg.io/media/crop/600/400/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg"
+    },
+    {
+      "src": "https://media.rawg.io/media/screenshots/1ac/1ac19f31974314855ad7be266adeb500.jpg",
+      "key": "rawg/screenshots/1ac/1ac19f31974314855ad7be266adeb500.jpg"
+    },
+    {
+      "src": "https://media.rawg.io/media/games/b45/a%20b.jpg",
+      "key": null
+    },
+    {
+      "src": "https://media.rawg.io/otra/games/b45/b.jpg",
+      "key": null
+    },
+    {
+      "src": "/_next/image?url=https%3A%2F%2Fmedia.rawg.io%2Fmedia%2Fresize%2F1280%2F-%2Fgames%2Fb45%2Fb45575f34285f2c4479c9a5f719d972e.jpg&w=1080&q=70",
+      "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg"
+    },
+    {
+      "src": "/_next/image?url=%2F_next%2Fimage%3Furl%3Dx&w=1080&q=70",
+      "key": null
+    },
+    {
+      "src": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/199.jpg",
+      "key": null
+    },
+    {
+      "src": "https://uploads.mangadex.org/covers/a/b.jpg",
+      "key": null
+    },
+    {
+      "src": "https://covers.openlibrary.org/b/id/123-L.jpg",
+      "key": null
+    },
+    {
+      "src": "ftp://image.tmdb.org/t/p/w1280/abc.jpg",
+      "key": null
+    },
+    {
+      "src": "",
+      "key": null
+    },
+    {
+      "src": "no es una url",
+      "key": null
+    },
+    {
+      "src": "https://media.rawg.io//media//games/b45//b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg"
+    },
+    {
+      "src": "https://image.tmdb.org//t/p/w1280//kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
+      "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"
+    },
+    {
+      "src": "https://media.rawg.io/media/games/../games/b45/b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": null
+    },
+    {
+      "src": "https://media.rawg.io/media/games/./b45/b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": null
+    },
+    {
+      "src": "https://image.tmdb.org/t/p/w1280/../abc.jpg",
+      "key": null
+    },
+    {
+      "src": "https://media.rawg.io/media/games/%2E%2E/b45/b.jpg",
+      "key": null
+    },
+    {
+      "src": "https://media.rawg.io:443/media/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg"
+    },
+    {
+      "src": "http://image.tmdb.org:80/t/p/w300/abc.jpg",
+      "key": "tmdb/abc.jpg"
+    },
+    {
+      "src": "https://media.rawg.io:8443/media/games/b45/b.jpg",
+      "key": null
+    },
+    {
+      "src": "https://image.tmdb.org:80/t/p/w300/abc.jpg",
+      "key": null
+    },
+    {
+      "src": "https://MEDIA.RAWG.IO/media/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg",
+      "key": "rawg/games/b45/b45575f34285f2c4479c9a5f719d972e.jpg"
+    },
+    {
+      "src": "HTTPS://Image.TMDB.org/t/p/w1280/kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
+      "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"
+    },
+    {
+      "src": "https://image.tmdb.org/t/p/w1280/kqjL17yufvn9OVLyXYpvtyrFfak.JPG",
+      "key": "tmdb/kqjL17yufvn9OVLyXYpvtyrFfak.JPG"
+    },
+    {
+      "src": "https://media.rawg.io/media/games/B45/Abc.WebP",
+      "key": "rawg/games/B45/Abc.WebP"
+    },
+    {
+      "src": "https://user@media.rawg.io/media/games/b45/b.jpg",
+      "key": null
+    },
+    {
+      "src": "//media.rawg.io/media/games/b45/b.jpg",
+      "key": null
+    }
   ]
 }

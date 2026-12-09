@@ -19,15 +19,27 @@ export const SHOWCASE_CACHE_TAG = "showcase";
 export const LANDING_MEDIA_CACHE_TAG = "landing-media";
 
 /**
- * Etiqueta de los mapas de profundidad de la sala de la ficha (`lib/sala/depth.ts`,
- * fase 8.5 3D-3a). La vacía la tarea de Actions (3D-2) al escribir o borrar mapas.
+ * Prefijo de las etiquetas de los mapas de profundidad de la sala de la ficha
+ * (`lib/sala/depth.ts`, fase 8.5 3D-3a): una por imagen,
+ * `media-depth:<16 hex de sha1(source_key)>`, para que la tarea de Actions
+ * (3D-2) vacíe solo las fichas cuyos mapas escribe o borra, nunca todas.
  */
-export const MEDIA_DEPTH_CACHE_TAG = "media-depth";
+export const MEDIA_DEPTH_TAG_PREFIX = "media-depth:";
+const MEDIA_DEPTH_TAG = /^media-depth:[0-9a-f]{16}$/;
+
+/** ¿Es una etiqueta de mapas bien formada? */
+export function isMediaDepthTag(tag: string): boolean {
+  return MEDIA_DEPTH_TAG.test(tag);
+}
 
 /** Etiquetas que `POST /api/revalidate` acepta. */
 export const REVALIDATABLE_TAGS: readonly string[] = [
   BEST_CACHE_TAG,
   SHOWCASE_CACHE_TAG,
   LANDING_MEDIA_CACHE_TAG,
-  MEDIA_DEPTH_CACHE_TAG,
 ];
+
+/** ¿Acepta `POST /api/revalidate` esta etiqueta? Las fijas o una de mapas bien formada. */
+export function isRevalidatableTag(tag: string): boolean {
+  return REVALIDATABLE_TAGS.includes(tag) || isMediaDepthTag(tag);
+}

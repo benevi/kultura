@@ -27,7 +27,7 @@
 // ============================================================
 
 import { compileProgram, isSoftwareRenderer, loadCorsImage, rendererName, uniformLocations } from "@/lib/gl";
-import { imageIsTextureSafe, textureFallbackUrl } from "./texture-url";
+import { imageIsTextureSafe } from "./texture-url";
 import { titleMask, type TitleMask } from "./title-mask";
 
 export interface Sala3DOpts {
@@ -35,8 +35,6 @@ export interface Sala3DOpts {
   stage: HTMLElement;
   /** La imagen 2D de la sala, ya cargada. */
   img: HTMLImageElement;
-  /** La URL original de la imagen (para la textura si la 2D no vale). */
-  src: string;
   /** El texto del rótulo (`[data-sala-title-text]`). */
   text: HTMLElement;
   /** El velo de la sala (`.sala-stage-veil`). */
@@ -289,7 +287,8 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     o.onState(false, why);
     return null;
   };
-  if (!img.complete || !img.naturalWidth) return fail("imagen");
+  // Sin CORS no hay 3D (la textura es la propia imagen 2D; ver `texture-url.ts`).
+  if (!imageIsTextureSafe(img)) return fail("imagen");
   if (typeof matchMedia !== "function" || typeof IntersectionObserver === "undefined") return fail("navegador");
 
   let gl: WebGLRenderingContext | null = null;
@@ -351,10 +350,8 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   let imgSrc: TexImageSource, depSrc: HTMLImageElement, matSrc: HTMLImageElement;
   let matte: Matte | null;
   try {
-    const fallback = imageIsTextureSafe(img) ? null : textureFallbackUrl(o.src);
-    if (!imageIsTextureSafe(img) && !fallback) throw new Error("imagen sin CORS");
     const [a, d, m] = await Promise.all([
-      fallback ? loadCorsImage(fallback).then((i) => texSource(i, texCap)) : texSource(img, texCap),
+      texSource(img, texCap),
       loadCorsImage(o.maps.depth),
       loadCorsImage(o.maps.mask),
     ]);
@@ -394,9 +391,21 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   const geo = { w: 1, h: 1, box: [0, 0, 1, 1], fit: [0, 0, 1, 1], trect: [0, 0, 1, 1], srect: [0, 0, 1, 1], th: 2, ready: false };
   let tone: { scrim: [number, number, number]; alpha: number; ink: [number, number, number]; band: number; fade: number; shadow: number } | null = null;
   let maskRun = 0;
+  // El título del lienzo es una copia del `h1`: si su texto cambia, ya no casa y se retira.
+  const heading = text.parentElement ?? text;
+  const expectedText = text.textContent ?? "";
+  let stale = false;
+  const textChanged = () => !text.isConnected || (text.textContent ?? "") !== expectedText;
+  function retire(why: string) {
+    stale = true;
+    geo.ready = false;
+    stop();
+    turnOff(why);
+  }
 
   async function measure() {
-    if (!alive || lost || !res) return;
+    if (!alive || lost || !res || stale) return;
+    if (textChanged()) return retire("texto");
     const run = ++maskRun;
     const c = canvas.getBoundingClientRect();
     if (c.width < 2 || c.height < 2) return;
@@ -407,9 +416,12 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     const veilTone = readVeil(stage, veil);
     const ink = cssRgba(getComputedStyle(text).color);
     const mask = await titleMask(text, maskK).catch(() => null);
-    if (!alive || run !== maskRun || !res) return;
+    if (!alive || run !== maskRun || !res || stale) return;
+    if (textChanged()) return retire("texto");
     if (!mask || !mask.exact || !veilTone || !ink || !matte) {
       // Sin la fuente real o sin poder leer el velo no se puede pintar igual que el 2D.
+      geo.ready = false;
+      stop();
       turnOff("fuente");
       return;
     }
@@ -564,7 +576,7 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     else last = 0; // en reposo: cero trabajo
   }
   function wake() {
-    if (!raf && alive && !lost && visible && inView) {
+    if (!raf && alive && !lost && !stale && visible && inView) {
       raf = requestAnimationFrame(frame);
     }
   }
@@ -629,7 +641,14 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
       else sync();
     });
     ro.observe(stage);
+    // El `h1` puede cambiar de tamaño sin que cambie la sala (fuente que llega, zoom del texto).
+    ro.observe(text);
     offs.push(() => ro.disconnect());
+  }
+  if (typeof MutationObserver !== "undefined") {
+    const mo = new MutationObserver(() => (textChanged() ? retire("texto") : sync()));
+    mo.observe(heading, { characterData: true, childList: true, subtree: true });
+    offs.push(() => mo.disconnect());
   }
   if (document.fonts) listen(document.fonts, "loadingdone", sync);
 
@@ -650,7 +669,30 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   visible = document.visibilityState === "visible";
   m.t0 = performance.now();
   onScroll();
+  function destroy() {
+    if (!alive) return;
+    alive = false;
+    stop();
+    cancelAnimationFrame(syncRaf);
+    offs.forEach((fn) => fn());
+    const r = res as Res | null;
+    if (r) {
+      for (const t of [r.img, r.dep, r.mat, r.title, r.sh, r.ok]) drop(t);
+      g.deleteProgram(r.pr);
+      g.deleteBuffer(r.quad);
+      res = null;
+    }
+    (imgSrc as ImageBitmap).close?.();
+    lose();
+  }
+
   await measure();
+  // La primera medida no salió (sin la fuente real, sin velo, texto cambiado, lienzo sin tamaño):
+  // fuera todo, contexto y oyentes incluidos, y la sala se queda en 2D.
+  if (!geo.ready) {
+    destroy();
+    return fail("medida");
+  }
 
   return {
     ambient: coarse,
@@ -661,21 +703,6 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     },
     sync,
     stats,
-    destroy() {
-      if (!alive) return;
-      alive = false;
-      stop();
-      cancelAnimationFrame(syncRaf);
-      offs.forEach((fn) => fn());
-      const r = res as Res | null;
-      if (r) {
-        for (const t of [r.img, r.dep, r.mat, r.title, r.sh, r.ok]) drop(t);
-        g.deleteProgram(r.pr);
-        g.deleteBuffer(r.quad);
-        res = null;
-      }
-      (imgSrc as ImageBitmap).close?.();
-      lose();
-    },
+    destroy,
   };
 }

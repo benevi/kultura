@@ -47,9 +47,9 @@ vi.mock("@/lib/supabase/admin", () => {
   };
 });
 
-import { getSalaDepth, resetSalaDepthBackoff } from "@/lib/sala/depth";
+import { getSalaDepth, mediaDepthTag, resetSalaDepthBackoff } from "@/lib/sala/depth";
 import { salaDepthPublicUrl, toSalaDepth, SALA_DEPTH_MAX_AGE_DAYS } from "@/lib/sala/depth-map";
-import { MEDIA_DEPTH_CACHE_TAG, REVALIDATABLE_TAGS } from "@/lib/best/cache-tags";
+import { isRevalidatableTag } from "@/lib/best/cache-tags";
 
 const now = Date.parse("2026-12-09T12:00:00Z");
 const row = {
@@ -111,9 +111,19 @@ describe("getSalaDepth", () => {
       ["status", "ready"],
     ]);
     const call = cacheCalls.find((c) => c.keys[0].startsWith("media-depth"));
-    expect(call?.opts.tags).toEqual([MEDIA_DEPTH_CACHE_TAG]);
+    expect(call?.keys).toContain("tmdb/abc.jpg");
+    expect(call?.opts.tags).toEqual([mediaDepthTag("tmdb/abc.jpg")]);
     expect(call?.opts.revalidate).toBe(60 * 60 * 24);
-    expect(REVALIDATABLE_TAGS).toContain(MEDIA_DEPTH_CACHE_TAG);
+    expect(isRevalidatableTag(mediaDepthTag("tmdb/abc.jpg"))).toBe(true);
+  });
+
+  it("una etiqueta por imagen: sha1 de la clave, 16 hex (la tarea de Actions calcula lo mismo)", () => {
+    // sha1("tmdb/abc.jpg") en Python: hashlib.sha1(b"tmdb/abc.jpg").hexdigest()[:16]
+    expect(mediaDepthTag("tmdb/abc.jpg")).toBe("media-depth:6134119c901c9f11");
+    expect(mediaDepthTag("tmdb/abc.jpg")).not.toBe(mediaDepthTag("tmdb/abd.jpg"));
+    expect(isRevalidatableTag("media-depth")).toBe(false);
+    expect(isRevalidatableTag("media-depth:XYZ")).toBe(false);
+    expect(isRevalidatableTag("media-depth:0123456789abcdef0")).toBe(false);
   });
 
   it("sin fila: 2D", async () => {

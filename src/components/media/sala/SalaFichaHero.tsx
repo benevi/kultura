@@ -146,7 +146,7 @@ export function SalaFichaHero({ item, threeD }: { item: MediaItem; threeD?: Sala
           scrim={SALA_FICHA_SCRIM}
           className="w-full aspect-[4/5] sm:aspect-[16/9] lg:aspect-[2/1]"
           image={<SalaFichaImage src={salaFichaWideImage(item)!} sizes="100vw" />}
-          overlay={sala3d ? <SalaFicha3DLazy depth={sala3d.depth} src={sala3d.src} motionLabel={sala3d.motionLabel} /> : undefined}
+          overlay={sala3d ? <SalaFicha3DLazy depth={sala3d.depth} motionLabel={sala3d.motionLabel} /> : undefined}
         >
           {unmarked}
         </SalaStage>

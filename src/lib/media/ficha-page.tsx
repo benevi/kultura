@@ -166,7 +166,28 @@ export async function renderFicha({
   const sala3dOn = sala3d ? sala3d.catch(() => false) : Promise.resolve(false);
   const supabase = user ? await createClient() : null;
 
-  const [initialEntry, kulturaRating, matchScores, synopsis, t, tMedia, sala] = await Promise.all([
+  // Fase 8.5, F5: solo con la sala, la apaisada sin rótulo de TMDB y, en un
+  // anime de AniList, el cruce con TMDB por Wikidata (F5c). Con la bandera
+  // apagada no se pide nada más y la ficha sale igual que siempre.
+  const salaExtrasP = salaEnabled.then((on) =>
+    on
+      ? loadSalaFichaExtras(item, {
+          locale,
+          hasTrailer: Boolean(data.trailerKey),
+          hasProviders: data.providers.length > 0,
+        })
+      : null
+  );
+  // Fase 8.5, 3D-3a: con la sala y la bandera, los mapas de SU imagen (una
+  // consulta por clave, en la caché de datos), lanzada en cuanto están los
+  // extras y en paralelo con el resto. Sin tabla, sin fila o con un fallo,
+  // `null`: la sala sale en 2D. Con la bandera apagada no se lee nada.
+  const salaDepthP = Promise.all([salaEnabled, sala3dOn, salaExtrasP]).then(([on, on3d, extras]) => {
+    const wide = on && on3d ? salaFichaWideImage(salaItemOf(item, extras)) : undefined;
+    return wide ? getSalaDepth(depthSourceKey(wide)) : null;
+  });
+
+  const [initialEntry, kulturaRating, matchScores, synopsis, t, tMedia, sala, salaExtras, salaDepth] = await Promise.all([
     user ? getMediaEntry(user.id, item.id).catch(() => null) : Promise.resolve(null),
     getKulturaRating(item.id),
     // Afinidad (F3a) solo como compuerta de "Por qué te lo recomendamos": sin
@@ -179,24 +200,9 @@ export async function renderFicha({
     getTranslations({ locale, namespace: "media" }),
     // Fase 8.5, F1: la sala de «Sala» (bandera SALA_FICHA: 0, prueba o 1).
     salaEnabled,
+    salaExtrasP,
+    salaDepthP,
   ]);
-
-  // Fase 8.5, F5: solo con la sala, la apaisada sin rótulo de TMDB y, en un
-  // anime de AniList, el cruce con TMDB por Wikidata (F5c). Con la bandera
-  // apagada no se pide nada más y la ficha sale igual que siempre.
-  const salaExtras = sala
-    ? await loadSalaFichaExtras(item, {
-        locale,
-        hasTrailer: Boolean(data.trailerKey),
-        hasProviders: data.providers.length > 0,
-      })
-    : null;
-
-  // Fase 8.5, 3D-3a: con la sala y la bandera, los mapas de SU imagen (una
-  // consulta por clave, en la caché de datos). Sin tabla, sin fila o con un
-  // fallo, `null`: la sala sale en 2D. Con la bandera apagada no se lee nada.
-  const salaWide = sala && (await sala3dOn) ? salaFichaWideImage(salaItemOf(item, salaExtras)) : undefined;
-  const salaDepth = salaWide ? await getSalaDepth(depthSourceKey(salaWide)) : null;
 
   // Miga de pan: la misma en pantalla y en el JSON-LD. El formato enlaza a su
   // ranking del año cuando existe (los hubs `/best/[format]` llegan con F-16).

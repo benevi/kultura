@@ -9,10 +9,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { coverFit, mountSala3D, pickLetters } from "@/components/media/sala/three-d/engine";
 import { sala3dBlocked, appReducedMotion } from "@/components/media/sala/three-d/conditions";
-import { imageIsTextureSafe, textureFallbackUrl } from "@/components/media/sala/three-d/texture-url";
+import { imageIsTextureSafe } from "@/components/media/sala/three-d/texture-url";
 import { stretchPercent } from "@/components/media/sala/three-d/title-mask";
 import { salaFicha3DFor } from "@/components/media/sala/SalaFichaHero";
-import { isSoftwareRenderer } from "@/lib/gl";
+import { isSoftwareRenderer, loadCorsImage, pendingCorsImages } from "@/lib/gl";
+import { whenIdle, whenImage, whenLoaded } from "@/components/media/sala/three-d/waits";
 
 let matches: (q: string) => boolean = () => false;
 
@@ -48,7 +49,6 @@ describe("motor sin WebGL", () => {
     const handle = await mountSala3D({
       stage: s,
       img,
-      src: img.src,
       text: s.querySelector<HTMLElement>("[data-sala-title-text]")!,
       veil: s.querySelector<HTMLElement>(".sala-stage-veil")!,
       canvas,
@@ -65,7 +65,7 @@ describe("motor sin WebGL", () => {
     const img = document.createElement("img");
     const onState = vi.fn();
     const handle = await mountSala3D({
-      stage: s, img, src: "", text: s, veil: s, canvas: document.createElement("canvas"),
+      stage: s, img, text: s, veil: s, canvas: document.createElement("canvas"),
       maps: { mask: "m", depth: "d" }, onState,
     });
     expect(handle).toBeNull();
@@ -103,13 +103,16 @@ describe("imagen para la GPU", () => {
     expect(imageIsTextureSafe(img)).toBe(false);
   });
 
-  it("si no: TMDB directa a 1280; RAWG por el optimizador (1080, calidad única); otras, ninguna", () => {
-    expect(textureFallbackUrl("https://image.tmdb.org/t/p/w780/abc.jpg")).toBe("https://image.tmdb.org/t/p/w1280/abc.jpg");
-    const rawg = textureFallbackUrl("https://media.rawg.io/media/games/b45/b.jpg")!;
-    expect(rawg.startsWith("/_next/image?url=")).toBe(true);
-    expect(decodeURIComponent(rawg)).toContain("https://media.rawg.io/media/resize/1280/-/games/b45/b.jpg");
-    expect(rawg).toMatch(/&w=1080&q=70$/);
-    expect(textureFallbackUrl("https://s4.anilist.co/file/x.jpg")).toBeNull();
+  it("sin CORS no hay 3D: ni otra descarga ni el optimizador", async () => {
+    const { s, img } = stage();
+    img.removeAttribute("crossorigin");
+    const onState = vi.fn();
+    const handle = await mountSala3D({
+      stage: s, img, text: s, veil: s, canvas: document.createElement("canvas"),
+      maps: { mask: "m", depth: "d" }, onState,
+    });
+    expect(handle).toBeNull();
+    expect(onState).toHaveBeenCalledWith(false, "imagen");
   });
 });
 
@@ -163,5 +166,46 @@ describe("la sala solo lleva el 3D con mapas de su imagen", () => {
     expect(salaFicha3DFor({ type: "movie", backdrop: "https://image.tmdb.org/t/p/w1280/otra.jpg" }, threeD)).toBeNull();
     expect(salaFicha3DFor({ type: "book", backdrop: "https://image.tmdb.org/t/p/w1280/abc.jpg" }, threeD)).toBeNull();
     expect(salaFicha3DFor({ type: "movie", backdrop: "https://image.tmdb.org/t/p/w1280/abc.jpg" }, null)).toBeNull();
+  });
+});
+
+describe("esperas de la isla y caché de imágenes", () => {
+  it("al abortar, las esperas resuelven false y sueltan sus oyentes", async () => {
+    const img = document.createElement("img");
+    Object.defineProperty(img, "complete", { value: false });
+    const remove = vi.spyOn(img, "removeEventListener");
+    const ctl = new AbortController();
+    const p = whenImage(img, ctl.signal);
+    ctl.abort();
+    await expect(p).resolves.toBe(false);
+    expect(remove).toHaveBeenCalledWith("load", expect.any(Function));
+    expect(remove).toHaveBeenCalledWith("error", expect.any(Function));
+
+    const idle = new AbortController();
+    const q = whenIdle(idle.signal, 60_000);
+    idle.abort();
+    await expect(q).resolves.toBe(false);
+    await expect(whenLoaded(idle.signal)).resolves.toBe(false);
+  });
+
+  it("loadCorsImage solo comparte la carga en curso; luego la olvida", async () => {
+    let finish: (() => void) | undefined;
+    vi.stubGlobal("Image", class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      crossOrigin = "";
+      decoding = "";
+      set src(_v: string) {
+        finish = () => this.onload?.();
+      }
+    });
+    const a = loadCorsImage("https://image.tmdb.org/t/p/w1280/x.jpg");
+    const b = loadCorsImage("https://image.tmdb.org/t/p/w1280/x.jpg");
+    expect(a).toBe(b);
+    expect(pendingCorsImages()).toBe(1);
+    finish?.();
+    await a;
+    await Promise.resolve();
+    expect(pendingCorsImages()).toBe(0);
   });
 });

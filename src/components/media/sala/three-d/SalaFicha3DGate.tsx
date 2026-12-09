@@ -5,6 +5,7 @@ import { SalaToggleButton } from "@/components/sala/SalaToggleButton";
 import type { SalaDepth } from "@/lib/sala/depth-map";
 import { SALA_3D_OFF_QUERIES, sala3dBlocked } from "./conditions";
 import type { Sala3DHandle } from "./engine";
+import { whenIdle, whenImage, whenLoaded, whenVisible } from "./waits";
 
 /**
  * La isla del 3D de la sala de la ficha (fase 8.5, 3D-3a; bandera
@@ -15,7 +16,8 @@ import type { Sala3DHandle } from "./engine";
  * libre (`requestIdleCallback`, o 1,5 s), la sala a la vista, su imagen ya
  * cargada y la entrada del título terminada, y nada que lo apague
  * (`conditions.ts`). Entonces pide el motor (`import()`, un trozo aparte) y
- * los dos mapas. El lienzo entra con un fundido de 200 ms después de su
+ * los dos mapas (sin CORS en la imagen 2D, no hay 3D). Si se desmonta antes,
+ * las esperas se cancelan (`waits.ts`). El lienzo entra con un fundido de 200 ms después de su
  * primer fotograma: antes no hay nada encima de la imagen 2D.
  *
  * Si el sistema o la app piden menos movimiento (o más contraste) con el 3D
@@ -24,54 +26,18 @@ import type { Sala3DHandle } from "./engine";
  */
 export interface SalaFicha3DGateProps {
   depth: SalaDepth;
-  /** La URL original de la imagen de la sala (la de `SalaFichaImage`). */
-  src: string;
   /** Texto del botón que para y reanuda la deriva automática. */
   motionLabel: string;
 }
 
 const FADE_MS = 200;
 
-function whenLoaded(): Promise<void> {
-  if (document.readyState === "complete") return Promise.resolve();
-  return new Promise((r) => window.addEventListener("load", () => r(), { once: true }));
-}
-
-function whenIdle(): Promise<void> {
-  return new Promise((r) => {
-    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    if (ric) ric(() => r(), { timeout: 1500 });
-    else window.setTimeout(r, 1500);
-  });
-}
-
-function whenVisible(el: Element): Promise<void> {
-  if (typeof IntersectionObserver === "undefined") return Promise.resolve();
-  return new Promise((r) => {
-    const io = new IntersectionObserver((es) => {
-      if (es.some((e) => e.isIntersecting)) {
-        io.disconnect();
-        r();
-      }
-    });
-    io.observe(el);
-  });
-}
-
-function whenImage(img: HTMLImageElement): Promise<boolean> {
-  if (img.complete) return Promise.resolve(img.naturalWidth > 0);
-  return new Promise((r) => {
-    img.addEventListener("load", () => r(true), { once: true });
-    img.addEventListener("error", () => r(false), { once: true });
-  });
-}
-
 async function animationsDone(el: HTMLElement): Promise<void> {
   if (typeof el.getAnimations !== "function") return;
   await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
 }
 
-export function SalaFicha3DGate({ depth, src, motionLabel }: SalaFicha3DGateProps) {
+export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const handleRef = React.useRef<Sala3DHandle | null>(null);
   const [ambient, setAmbient] = React.useState(false);
@@ -86,6 +52,9 @@ export function SalaFicha3DGate({ depth, src, motionLabel }: SalaFicha3DGateProp
     if (!stage || !img || !heading || !text || !veil || sala3dBlocked(stage)) return;
 
     let dead = false;
+    // Cancela las esperas pendientes (oyentes, observador, `requestIdleCallback`) al desmontar.
+    const waits = new AbortController();
+    const signal = waits.signal;
     let canvas: HTMLCanvasElement | null = null;
     let inkTimer = 0;
     const offs: (() => void)[] = [];
@@ -97,6 +66,7 @@ export function SalaFicha3DGate({ depth, src, motionLabel }: SalaFicha3DGateProp
     const teardown = () => {
       if (dead) return;
       dead = true;
+      waits.abort();
       offs.forEach((fn) => fn());
       handleRef.current?.destroy();
       handleRef.current = null;
@@ -120,11 +90,8 @@ export function SalaFicha3DGate({ depth, src, motionLabel }: SalaFicha3DGateProp
     }
 
     void (async () => {
-      await whenLoaded();
-      await whenIdle();
-      if (dead) return;
-      await whenVisible(stage);
-      if (dead || !(await whenImage(img))) return;
+      if (!(await whenLoaded(signal)) || !(await whenIdle(signal))) return;
+      if (!(await whenVisible(stage, signal)) || !(await whenImage(img, signal))) return;
       await animationsDone(stage);
       if (dead || sala3dBlocked(stage)) return;
       const { mountSala3D } = await import("./engine");
@@ -149,7 +116,6 @@ export function SalaFicha3DGate({ depth, src, motionLabel }: SalaFicha3DGateProp
       const handle = await mountSala3D({
         stage,
         img,
-        src,
         text,
         veil,
         canvas: c,
@@ -184,7 +150,7 @@ export function SalaFicha3DGate({ depth, src, motionLabel }: SalaFicha3DGateProp
     })();
 
     return teardown;
-  }, [depth.mask, depth.depth, src]);
+  }, [depth.mask, depth.depth]);
 
   React.useEffect(() => {
     handleRef.current?.setPaused(paused);
