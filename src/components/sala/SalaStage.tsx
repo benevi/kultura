@@ -82,6 +82,11 @@ export interface SalaStageProps extends Omit<React.HTMLAttributes<HTMLDivElement
   preset?: SalaTitlePreset;
   /** Lo que va debajo del título, dentro de la sala. */
   children?: React.ReactNode;
+  /**
+   * Una capa encima de la sala, fuera del flujo (la isla del 3D de la ficha,
+   * 3D-3a, con su botón de pausa). Va la última; sin ella, el HTML no cambia.
+   */
+  overlay?: React.ReactNode;
 }
 
 /** Velo por defecto: la tinta a 4,5:1 o más sobre cualquier imagen. */
@@ -112,6 +117,7 @@ export const SalaStage = React.forwardRef<HTMLDivElement, SalaStageProps>(functi
     className,
     style,
     children,
+    overlay,
     ...props
   },
   ref
@@ -180,6 +186,7 @@ export const SalaStage = React.forwardRef<HTMLDivElement, SalaStageProps>(functi
         </div>
       ) : null}
       {escrituras.length > 0 ? <SalaScriptFonts scripts={escrituras} /> : null}
+      {overlay}
     </div>
   );
 });

@@ -451,6 +451,19 @@ const sources: SourceFile[] = walk(path.join(ROOT, 'src')).map((p) => ({
 }))
 const usage = scanUsage(sources, fromTypes)
 
+/**
+ * Tablas que el código ya lee y cuya migración (solo expande) va en otro PR aún
+ * sin fusionar. Solo para lecturas que toleran que la tabla falte (CLAUDE.md,
+ * «1 + 2 en un PR»: sin tabla, el código hace lo de antes). En cuanto la tabla
+ * llega a las migraciones y a los tipos, la prueba de abajo falla para que se
+ * quite de aquí.
+ */
+const PENDING_TABLES: Record<string, string> = {
+  media_depth: 'Fase 8.5 3D-3a: src/lib/sala/depth.ts la lee y, sin tabla, la ficha sale en 2D. La crea 3D-1 (#430)',
+}
+const pendingProblem = (p: string) =>
+  Object.keys(PENDING_TABLES).some((t) => p.endsWith(`la tabla \`${t}\` no existe en las migraciones`))
+
 const sorted = (s: Iterable<string>) => Array.from(s).sort()
 
 describe('esquema: migraciones ↔ src/types/supabase.ts', () => {
@@ -487,7 +500,15 @@ describe('esquema: migraciones ↔ src/types/supabase.ts', () => {
 
 describe('esquema: código ↔ tipos', () => {
   it('todo `.from()`, `.select()`, filtro, escritura y `.rpc()` de src/ usa tablas, columnas y funciones que existen', () => {
-    expect(usage.problems).toEqual([])
+    expect(usage.problems.filter((p) => !pendingProblem(p))).toEqual([])
+  })
+
+  it('las tablas pendientes de su migración siguen pendientes (si ya existe, quítala de PENDING_TABLES)', () => {
+    for (const [t, why] of Object.entries(PENDING_TABLES)) {
+      expect(why.trim().length, t).toBeGreaterThan(0)
+      expect(fromTypes.relations.has(t), `${t} ya está en los tipos: quítala de PENDING_TABLES`).toBe(false)
+      expect(fromMigrations.tables.has(t), `${t} ya está en las migraciones: quítala de PENDING_TABLES`).toBe(false)
+    }
   })
 
   it('el escaneo ve de verdad el código (no pasa en vacío)', () => {

@@ -86,6 +86,24 @@ export function salaFichaEnabled(): Promise<boolean> {
 }
 
 /**
+ * Capa 3D de la sala de la ficha (`SALA_FICHA_3D`, fase 8.5 3D-3a). Solo tiene
+ * efecto con `SALA_FICHA` encendida. La misma cookie y la misma lógica que las
+ * otras: con `0` la ficha no lee `media_depth` ni descarga el motor.
+ */
+export function salaFicha3dEnabled(): Promise<boolean> {
+  return salaFlagEnabled(process.env.SALA_FICHA_3D);
+}
+
+/**
+ * `SALA_FICHA_3D` para la ficha cacheable de quien no tiene sesión
+ * (`media-anonima`, `FICHA_ISR`): solo con `1`, sin leer cookies, como
+ * `SALA_FICHA` en esa misma página.
+ */
+export function salaFicha3dForAll(): boolean {
+  return salaFlagMode(process.env.SALA_FICHA_3D) === "on";
+}
+
+/**
  * Biblioteca en «Sala» (`SALA_BIBLIOTECA`, fase 8.5 B1). La misma cookie y la
  * misma lógica que `SALA_FICHA`: con `0` la biblioteca sale como hoy.
  */

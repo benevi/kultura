@@ -18,5 +18,16 @@ export const SHOWCASE_CACHE_TAG = "showcase";
 /** Etiqueta de las imágenes con profundidad de la landing (`lib/landing/media.ts`). La vacía la tarea semanal. */
 export const LANDING_MEDIA_CACHE_TAG = "landing-media";
 
+/**
+ * Etiqueta de los mapas de profundidad de la sala de la ficha (`lib/sala/depth.ts`,
+ * fase 8.5 3D-3a). La vacía la tarea de Actions (3D-2) al escribir o borrar mapas.
+ */
+export const MEDIA_DEPTH_CACHE_TAG = "media-depth";
+
 /** Etiquetas que `POST /api/revalidate` acepta. */
-export const REVALIDATABLE_TAGS: readonly string[] = [BEST_CACHE_TAG, SHOWCASE_CACHE_TAG, LANDING_MEDIA_CACHE_TAG];
+export const REVALIDATABLE_TAGS: readonly string[] = [
+  BEST_CACHE_TAG,
+  SHOWCASE_CACHE_TAG,
+  LANDING_MEDIA_CACHE_TAG,
+  MEDIA_DEPTH_CACHE_TAG,
+];

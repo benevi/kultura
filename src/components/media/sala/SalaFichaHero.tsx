@@ -7,8 +7,11 @@ import { salaPosterFill, salaPosterSizes, salaPosterSource } from "@/lib/design/
 import { originalTitleOf } from "@/lib/media/original-title";
 import { cn } from "@/lib/utils/index";
 import type { MediaItem, MediaType } from "@/types/media";
+import { depthSourceKey } from "@/lib/sala/depth-key";
+import type { SalaDepth } from "@/lib/sala/depth-map";
 import { SalaFichaAssets } from "./SalaFichaAssets";
 import { SalaFichaImage } from "./SalaFichaImage";
+import { SalaFicha3DLazy } from "./three-d/SalaFicha3DLazy";
 
 /**
  * La sala de la ficha en 2D (fase 8.5, F1; biblia §1–§4). Va arriba del todo,
@@ -25,7 +28,9 @@ import { SalaFichaImage } from "./SalaFichaImage";
  *   la portada). Sin ninguna imagen, el campo de color con el título.
  *
  * La sala no cambia con el tema (biblia §4): lleva su propio `data-theme`.
- * Sin 3D y sin fundido (falta la máscara de la figura).
+ * Sin fundido 2D. El 3D (3D-3a, bandera `SALA_FICHA_3D`) solo en la sala con
+ * apaisada y si esa misma imagen tiene mapas (`threeD`): se añade la isla
+ * `SalaFicha3DLazy`; sin ellos, el HTML es el de siempre.
  */
 const STAGE_TYPES: ReadonlySet<MediaType> = new Set(["movie", "tv", "game", "anime"]);
 
@@ -95,9 +100,26 @@ export function salaFichaColumnPoster(item: Pick<MediaItem, "type" | "backdrop" 
  */
 const ANYBODY_LATIN = new URL("../../../../assets/fonts/anybody/Anybody-latin-wdth-wght.woff2", import.meta.url);
 
-export function SalaFichaHero({ item }: { item: MediaItem }) {
+/** Lo que la sala necesita para el 3D: los mapas de su imagen y el texto del botón de pausa. */
+export interface SalaFicha3D {
+  depth: SalaDepth;
+  motionLabel: string;
+}
+
+/**
+ * ¿Valen estos mapas para la imagen que pinta la sala? Solo si salieron de esa
+ * misma imagen (la clave coincide): unos mapas de otra se verían desalineados.
+ */
+export function salaFicha3DFor(item: Pick<MediaItem, "type" | "backdrop" | "poster">, threeD?: SalaFicha3D | null) {
+  const wide = salaFichaWideImage(item);
+  if (!threeD || !wide || depthSourceKey(wide) !== threeD.depth.sourceKey) return null;
+  return { ...threeD, src: wide };
+}
+
+export function SalaFichaHero({ item, threeD }: { item: MediaItem; threeD?: SalaFicha3D | null }) {
   const titleLang = salaFichaTitleLang(item, useLocale());
   const layout = salaFichaLayout(item);
+  const sala3d = layout === "stage" ? salaFicha3DFor(item, threeD) : null;
   const original = originalTitleOf(item);
   // Con idioma, el original va marcado (y con su fuente); sin él, se enseña igual, sin marcar.
   const marked = original?.lang ? { text: original.text, lang: original.lang } : null;
@@ -124,6 +146,7 @@ export function SalaFichaHero({ item }: { item: MediaItem }) {
           scrim={SALA_FICHA_SCRIM}
           className="w-full aspect-[4/5] sm:aspect-[16/9] lg:aspect-[2/1]"
           image={<SalaFichaImage src={salaFichaWideImage(item)!} sizes="100vw" />}
+          overlay={sala3d ? <SalaFicha3DLazy depth={sala3d.depth} src={sala3d.src} motionLabel={sala3d.motionLabel} /> : undefined}
         >
           {unmarked}
         </SalaStage>

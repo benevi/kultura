@@ -35,6 +35,10 @@ import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site-url";
 import type { AppLocale } from "@/i18n/detect";
 import { loadSalaFichaExtras } from "@/lib/media/sala-extras";
+import { salaItemOf } from "@/lib/media/sala-item";
+import { salaFichaWideImage } from "@/components/media/sala/SalaFichaHero";
+import { depthSourceKey } from "@/lib/sala/depth-key";
+import { getSalaDepth } from "@/lib/sala/depth";
 
 // `React.cache` existe en el React de servidor de Next; en tests, la función.
 const dedupe: <T extends (...args: never[]) => unknown>(fn: T) => T =
@@ -140,21 +144,26 @@ export async function fichaMetadata(locale: string, data: MediaDetailData | null
 
 /**
  * La ficha ya cargada. `viewer` vacío = visitante sin sesión; `sala` dice si
- * se pinta «Sala» (se pide en paralelo con lo demás).
+ * se pinta «Sala» (se pide en paralelo con lo demás) y `sala3d`, si su sala
+ * lleva la capa 3D (bandera `SALA_FICHA_3D`, 3D-3a; solo cuenta con `sala`).
  */
 export async function renderFicha({
   locale,
   data,
   viewer,
   sala: salaEnabled,
+  sala3d,
 }: {
   locale: string;
   data: MediaDetailData;
   viewer: Viewer;
   sala: Promise<boolean>;
+  sala3d?: Promise<boolean>;
 }) {
   const { item } = data;
   const { user, profile } = viewer;
+  // Ya pedida por la página; sin esperar aún (solo cuenta con la sala) y sin rechazos sueltos.
+  const sala3dOn = sala3d ? sala3d.catch(() => false) : Promise.resolve(false);
   const supabase = user ? await createClient() : null;
 
   const [initialEntry, kulturaRating, matchScores, synopsis, t, tMedia, sala] = await Promise.all([
@@ -182,6 +191,12 @@ export async function renderFicha({
         hasProviders: data.providers.length > 0,
       })
     : null;
+
+  // Fase 8.5, 3D-3a: con la sala y la bandera, los mapas de SU imagen (una
+  // consulta por clave, en la caché de datos). Sin tabla, sin fila o con un
+  // fallo, `null`: la sala sale en 2D. Con la bandera apagada no se lee nada.
+  const salaWide = sala && (await sala3dOn) ? salaFichaWideImage(salaItemOf(item, salaExtras)) : undefined;
+  const salaDepth = salaWide ? await getSalaDepth(depthSourceKey(salaWide)) : null;
 
   // Miga de pan: la misma en pantalla y en el JSON-LD. El formato enlaza a su
   // ranking del año cuando existe (los hubs `/best/[format]` llegan con F-16).
@@ -223,6 +238,7 @@ export async function renderFicha({
         shareRating={shareRatingFor(user, profile?.username, initialEntry, item, locale)}
         sala={sala}
         salaExtras={salaExtras}
+        salaDepth={salaDepth}
         // Sin «También existe como…» (F-29): Víctor no quiere que se vea
         // (22-11-2026). Se borró la sección y ya no se consulta Wikidata
         // desde la ficha; la carga de datos (src/lib/adaptations) sigue.
