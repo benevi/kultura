@@ -157,7 +157,7 @@ describe("piezas del motor", () => {
 
 describe("la sala solo lleva el 3D con mapas de su imagen", () => {
   const depth = { sourceKey: "tmdb/abc.jpg", mask: "m", depth: "d", width: 1280, height: 720 };
-  const threeD = { depth, motionLabel: "Movimiento" };
+  const threeD = { depth, labels: { motion: "Movimiento", gyro: "Mover con el móvil", gyroDenied: "d", gyroNoData: "n", gyroHttps: "h" } };
   it("misma imagen: sí", () => {
     const r = salaFicha3DFor({ type: "movie", backdrop: "https://image.tmdb.org/t/p/w1280/abc.jpg" }, threeD);
     expect(r?.src).toBe("https://image.tmdb.org/t/p/w1280/abc.jpg");

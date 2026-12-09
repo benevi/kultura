@@ -29,6 +29,7 @@
 import { compileProgram, isSoftwareRenderer, loadCorsImage, rendererName, uniformLocations } from "@/lib/gl";
 import { imageIsTextureSafe } from "./texture-url";
 import { titleMask, type TitleMask } from "./title-mask";
+import { GYRO_FIRST_READING_MS, GYRO_GAIN, gyroState, gyroTarget } from "./gyro";
 
 export interface Sala3DOpts {
   /** La sala (`[data-sala-stage]`): de ella salen la caja y el puntero. */
@@ -62,8 +63,16 @@ export interface Sala3DStats {
 export interface Sala3DHandle {
   /** Hay deriva automática (pantalla táctil): la isla enseña el botón de pausa (WCAG 2.2.2). */
   readonly ambient: boolean;
-  /** Para o reanuda el movimiento automático. */
+  /** Para o reanuda el movimiento (la deriva y, mientras está parado, también el giroscopio). */
   setPaused(paused: boolean): void;
+  /**
+   * Empieza a escuchar `deviceorientation` (3D-3b). El permiso de iOS lo pide
+   * la isla antes, en el clic. `true` si llega una lectura en 1,5 s; si no,
+   * deja de escuchar y vuelve la deriva.
+   */
+  enableGyro(): Promise<boolean>;
+  /** Deja de escuchar el sensor y recentra. */
+  disableGyro(): void;
   /** Volver a medir (tamaño, fuente, velo). */
   sync(): void;
   stats(): Sala3DStats;
@@ -475,7 +484,9 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   const m = { x: 0, y: 0, tx: 0, ty: 0, scroll: 0, tscroll: 0, wake: 0, t0: 0 };
   let visible = true, inView = true;
   let raf = 0, last = 0, lastDraw = "";
-  const ambient = () => coarse && !paused;
+  let gyro = false;
+  // Con el giroscopio activo no hay deriva: en reposo, cero fotogramas.
+  const ambient = () => coarse && !paused && !gyro;
 
   const deltas: number[] = [];
   let long = 0, frames = 0, sinceCheck = 0;
@@ -524,7 +535,8 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
       g.uniform1i(U[name], i);
     });
     g.uniform2f(U.uRes, geo.w, geo.h);
-    g.uniform2f(U.uOff, ox * OFF[0] * wakeK, (oy * OFF[1] - m.scroll * 0.02) * wakeK);
+    const gx = gyro ? GYRO_GAIN[0] : 1, gy = gyro ? GYRO_GAIN[1] : 1;
+    g.uniform2f(U.uOff, ox * OFF[0] * gx * wakeK, (oy * OFF[1] * gy - m.scroll * 0.02) * wakeK);
     g.uniform4f(U.uBox, geo.box[0], geo.box[1], geo.box[2], geo.box[3]);
     g.uniform4f(U.uFit, geo.fit[0], geo.fit[1], geo.fit[2], geo.fit[3]);
     g.uniform4f(U.uTRect, geo.trect[0], geo.trect[1], geo.trect[2], geo.trect[3]);
@@ -611,6 +623,28 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
       wake();
     }, { passive: true });
   }
+  // ── Giroscopio (3D-3b): la inclinación solo se convierte en `m.tx`/`m.ty` ─
+  const gs = gyroState();
+  let gyroSeen: ((ok: boolean) => void) | null = null;
+  let gyroTimer = 0;
+  const onOrient = ((e: DeviceOrientationEvent) => {
+    const target = gyroTarget(gs, e.beta, e.gamma, screen.orientation?.angle ?? 0, performance.now());
+    if (!target) return;
+    gyroSeen?.(true);
+    if (!gyro || paused) return;
+    [m.tx, m.ty] = target;
+    wake();
+  }) as EventListener;
+  const stopGyro = () => {
+    window.removeEventListener("deviceorientation", onOrient);
+    window.clearTimeout(gyroTimer);
+    gyroSeen?.(false);
+    gyro = false;
+    m.tx = 0;
+    m.ty = 0;
+  };
+  offs.push(stopGyro);
+
   const onScroll = () => {
     const r = stage.getBoundingClientRect();
     m.tscroll = clamp(-r.top / Math.max(1, r.height), 0, 1);
@@ -698,6 +732,33 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     ambient: coarse,
     setPaused(p) {
       paused = p;
+      if (p) {
+        m.tx = 0;
+        m.ty = 0;
+      }
+      lastDraw = "";
+      wake();
+    },
+    enableGyro() {
+      if (!alive) return Promise.resolve(false);
+      if (gyro) return Promise.resolve(true);
+      gs.c0 = null;
+      window.addEventListener("deviceorientation", onOrient, { passive: true });
+      return new Promise<boolean>((resolve) => {
+        gyroTimer = window.setTimeout(() => gyroSeen?.(false), GYRO_FIRST_READING_MS);
+        gyroSeen = (ok) => {
+          gyroSeen = null;
+          window.clearTimeout(gyroTimer);
+          gyro = ok && alive;
+          if (!gyro) window.removeEventListener("deviceorientation", onOrient);
+          lastDraw = "";
+          wake();
+          resolve(gyro);
+        };
+      });
+    },
+    disableGyro() {
+      stopGyro();
       lastDraw = "";
       wake();
     },

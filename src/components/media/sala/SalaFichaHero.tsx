@@ -11,6 +11,7 @@ import { depthSourceKey } from "@/lib/sala/depth-key";
 import type { SalaDepth } from "@/lib/sala/depth-map";
 import { SalaFichaAssets } from "./SalaFichaAssets";
 import { SalaFichaImage } from "./SalaFichaImage";
+import type { Sala3DLabels } from "./three-d/SalaFicha3DGate";
 import { SalaFicha3DLazy } from "./three-d/SalaFicha3DLazy";
 
 /**
@@ -100,10 +101,10 @@ export function salaFichaColumnPoster(item: Pick<MediaItem, "type" | "backdrop" 
  */
 const ANYBODY_LATIN = new URL("../../../../assets/fonts/anybody/Anybody-latin-wdth-wght.woff2", import.meta.url);
 
-/** Lo que la sala necesita para el 3D: los mapas de su imagen y el texto del botón de pausa. */
+/** Lo que la sala necesita para el 3D: los mapas de su imagen y los textos de sus botones. */
 export interface SalaFicha3D {
   depth: SalaDepth;
-  motionLabel: string;
+  labels: Sala3DLabels;
 }
 
 /**
@@ -146,7 +147,7 @@ export function SalaFichaHero({ item, threeD }: { item: MediaItem; threeD?: Sala
           scrim={SALA_FICHA_SCRIM}
           className="w-full aspect-[4/5] sm:aspect-[16/9] lg:aspect-[2/1]"
           image={<SalaFichaImage src={salaFichaWideImage(item)!} sizes="100vw" />}
-          overlay={sala3d ? <SalaFicha3DLazy depth={sala3d.depth} motionLabel={sala3d.motionLabel} /> : undefined}
+          overlay={sala3d ? <SalaFicha3DLazy depth={sala3d.depth} labels={sala3d.labels} /> : undefined}
         >
           {unmarked}
         </SalaStage>
