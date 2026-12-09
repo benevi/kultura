@@ -164,6 +164,7 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
   // (engine.ts) y los <img> de abajo: una sola conexión y una sola descarga.
   const lcpOrigin = originOf(first.image);
   if (lcpOrigin) preconnect(lcpOrigin, { crossOrigin: "anonymous" });
+  // La primera tarjeta es «Biblioteca personal»; con «Sala» (En6d), «Calendario», con la misma imagen.
   const [fLibrary, fAi, fFriends, fLists] = scenes.feature;
   // Lo que «está viendo» Lucía al mantener pulsado: una de los pasos (no se repite en la tarjeta).
   const friendAlt = scenes.step[1];
@@ -171,6 +172,65 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
   const href = (p: string) => `${base}${p}`;
   // A5: fondo y tinta de «Crear cuenta» por contraste (≥ 4,5:1), ya en el HTML.
   const btn = sceneColors(first.accent);
+
+  // En6d: con «Sala» sale de la escena fijada (rejilla de 4 a 1440, carril a
+  // 390) y el `h2` entra con `data-reveal`. Las tarjetas no: sus ventanas las
+  // pinta WebGL, que no sigue la opacidad. Sin «Sala», el HTML de hoy.
+  const inside = (
+    <section className="kl-inside" id="dentro" aria-labelledby="kl-in">
+      <div className="kl-pin">
+        <h2 className="kl-display" id="kl-in" {...(sala ? { "data-reveal": "" } : {})}>{copy.features.title}</h2>
+        {/* A31: en móvil el carril se desliza; con el foco, también con las flechas. */}
+        <ul className="kl-rail" tabIndex={0} aria-labelledby="kl-in">
+          <li className="kl-card">
+            <Win m={fLibrary} />
+            <h3 className="kl-display">{copy.features.items[0].title}</h3>
+            <p>{copy.features.items[0].desc}</p>
+          </li>
+          <li className="kl-card">
+            <Win m={fAi} />
+            <h3 className="kl-display">{copy.features.items[1].title}</h3>
+            <p>{copy.features.items[1].desc}</p>
+          </li>
+          <li className="kl-card">
+            {/* A6: el chaflán (`clip-path`) de la ventana recortaría el
+                anillo de foco; lo dibuja este envoltorio, que no recorta.
+                A21: el nombre empieza por lo que se ve («Mantén pulsado»);
+                lo que aparece lo anuncia una región FUERA del botón (dentro
+                no la leen todos los lectores), que es también su descripción. */}
+            <div className="kl-hold-wrap">
+              <Win
+                m={fFriends}
+                alt={friendAlt}
+                className="kl-holdable"
+                tabIndex={0}
+                role="button"
+                aria-pressed={false}
+                aria-label={copy.features.holdLabel}
+                aria-describedby="kl-who-live"
+              >
+                <span className="kl-who" aria-hidden="true">
+                  {friendNow}
+                </span>
+                <span className="kl-ring" aria-hidden="true">
+                  <svg viewBox="0 0 20 20"><circle className="bgc" cx="10" cy="10" r="8" /><circle className="fc" cx="10" cy="10" r="8" /></svg>
+                  {copy.features.hold}
+                </span>
+              </Win>
+              <span className="kl-sr" id="kl-who-live" aria-live="polite" data-text={friendNow} />
+            </div>
+            <h3 className="kl-display">{copy.features.items[2].title}</h3>
+            <p>{copy.features.items[2].desc}</p>
+          </li>
+          <li className="kl-card">
+            <Win m={fLists} />
+            <h3 className="kl-display">{copy.features.items[3].title}</h3>
+            <p>{copy.features.items[3].desc}</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
 
   return (
     <div
@@ -300,59 +360,7 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
           </div>
         </section>
 
-        <section className="kl-inside" id="dentro" aria-labelledby="kl-in">
-          <div className="kl-pin">
-            <h2 className="kl-display" id="kl-in">{copy.features.title}</h2>
-            {/* A31: en móvil el carril se desliza; con el foco, también con las flechas. */}
-            <ul className="kl-rail" tabIndex={0} aria-labelledby="kl-in">
-              <li className="kl-card">
-                <Win m={fLibrary} />
-                <h3 className="kl-display">{copy.features.items[0].title}</h3>
-                <p>{copy.features.items[0].desc}</p>
-              </li>
-              <li className="kl-card">
-                <Win m={fAi} />
-                <h3 className="kl-display">{copy.features.items[1].title}</h3>
-                <p>{copy.features.items[1].desc}</p>
-              </li>
-              <li className="kl-card">
-                {/* A6: el chaflán (`clip-path`) de la ventana recortaría el
-                    anillo de foco; lo dibuja este envoltorio, que no recorta.
-                    A21: el nombre empieza por lo que se ve («Mantén pulsado»);
-                    lo que aparece lo anuncia una región FUERA del botón (dentro
-                    no la leen todos los lectores), que es también su descripción. */}
-                <div className="kl-hold-wrap">
-                  <Win
-                    m={fFriends}
-                    alt={friendAlt}
-                    className="kl-holdable"
-                    tabIndex={0}
-                    role="button"
-                    aria-pressed={false}
-                    aria-label={copy.features.holdLabel}
-                    aria-describedby="kl-who-live"
-                  >
-                    <span className="kl-who" aria-hidden="true">
-                      {friendNow}
-                    </span>
-                    <span className="kl-ring" aria-hidden="true">
-                      <svg viewBox="0 0 20 20"><circle className="bgc" cx="10" cy="10" r="8" /><circle className="fc" cx="10" cy="10" r="8" /></svg>
-                      {copy.features.hold}
-                    </span>
-                  </Win>
-                  <span className="kl-sr" id="kl-who-live" aria-live="polite" data-text={friendNow} />
-                </div>
-                <h3 className="kl-display">{copy.features.items[2].title}</h3>
-                <p>{copy.features.items[2].desc}</p>
-              </li>
-              <li className="kl-card">
-                <Win m={fLists} />
-                <h3 className="kl-display">{copy.features.items[3].title}</h3>
-                <p>{copy.features.items[3].desc}</p>
-              </li>
-            </ul>
-          </div>
-        </section>
+        {!sala && inside}
 
         {sala ? (
           // En6c: «Un día cualquiera» (mosaico C1) en lugar de «Así funciona».
@@ -423,6 +431,9 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
             </tbody>
           </table>
         </section>
+
+        {/* En6d: con «Sala», «Lo que hay dentro» va después de la comparativa. */}
+        {sala && inside}
 
         <section className="kl-faq" id="preguntas" aria-labelledby="kl-faq">
           <h2 className="kl-display" id="kl-faq" data-reveal="">{copy.faq.title}</h2>

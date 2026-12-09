@@ -63,12 +63,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function HomePage({ params }: Props) {
   const locale = (await params).locale === "en" ? "en" : "es";
   setRequestLocale(locale);
-  const [t, ts, tm, tl, tn, media] = await Promise.all([
+  const [t, ts, tm, tl, tn, tc, media] = await Promise.all([
     getTranslations({ locale, namespace: "landing" }),
     getTranslations({ locale, namespace: "status" }),
     getTranslations({ locale, namespace: "media" }),
     getTranslations({ locale, namespace: "legal" }),
     getTranslations({ locale, namespace: "nav" }),
+    getTranslations({ locale, namespace: "calendar" }),
     getLandingMedia(),
   ]);
   // Imágenes de la semana; el hueco que falte usa el respaldo fijo.
@@ -103,10 +104,15 @@ export default async function HomePage({ params }: Props) {
     },
     features: {
       title: t("features.title"),
-      items: (["library", "ai", "friends", "lists"] as const).map((k) => ({
-        title: t(`features.${k}`),
-        desc: t(`features.${k}Desc`),
-      })),
+      items: [
+        // En6d: con «Sala» sale «Biblioteca personal» (repite «Un día cualquiera»)
+        // y entra «Calendario», con el nombre y la frase de la propia página.
+        sala ? { title: tc("title"), desc: tc("intro") } : { title: t("features.library"), desc: t("features.libraryDesc") },
+        ...(["ai", "friends", "lists"] as const).map((k) => ({
+          title: t(`features.${k}`),
+          desc: t(`features.${k}Desc`),
+        })),
+      ],
       hold: t("features.hold"),
       holdLabel: t("features.holdLabel"),
       friendNow: t.raw("features.friendNow") as string,
