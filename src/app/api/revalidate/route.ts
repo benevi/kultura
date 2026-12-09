@@ -12,7 +12,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { BEST_CACHE_TAG, REVALIDATABLE_TAGS } from "@/lib/best/cache-tags";
+import { BEST_CACHE_TAG, isRevalidatableTag } from "@/lib/best/cache-tags";
 import { clientIp } from "@/lib/api/discover-params";
 import { checkRateLimitDistributed } from "@/lib/rate-limit";
 
@@ -24,6 +24,8 @@ function sameSecret(given: string, expected: string): boolean {
   const b = createHash("sha256").update(expected).digest();
   return timingSafeEqual(a, b);
 }
+
+const MAX_TAGS = 200;
 
 export async function POST(request: NextRequest) {
   const secret = process.env.REVALIDATE_SECRET;
@@ -49,7 +51,8 @@ export async function POST(request: NextRequest) {
     try {
       const body = JSON.parse(raw) as { tags?: unknown };
       if (body.tags !== undefined) {
-        if (!Array.isArray(body.tags) || body.tags.length === 0) throw new Error("tags");
+        // Con una etiqueta por imagen de mapas, un tope por llamada (la tarea de Actions trocea).
+        if (!Array.isArray(body.tags) || body.tags.length === 0 || body.tags.length > MAX_TAGS) throw new Error("tags");
         tags = body.tags.map(String);
       }
     } catch {
@@ -57,7 +60,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const unknown = tags.filter((t) => !REVALIDATABLE_TAGS.includes(t));
+  const unknown = tags.filter((t) => !isRevalidatableTag(t));
   if (unknown.length > 0) {
     return NextResponse.json({ error: "Unknown tags", tags: unknown }, { status: 400 });
   }

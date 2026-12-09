@@ -43,6 +43,7 @@ import { SalaFicha } from "./sala/SalaFicha";
 import { SalaFichaBody, type SalaFichaFact } from "./sala/SalaFichaBody";
 import { salaFichaLayout, salaFichaWideImage } from "./sala/SalaFichaHero";
 import { salaItemOf, type SalaFichaExtras } from "@/lib/media/sala-item";
+import type { SalaDepth } from "@/lib/sala/depth-map";
 import { SalaTrailerLazy as SalaTrailer } from "./sala/SalaTrailerLazy";
 import { youtubeTrailerKey } from "@/lib/media/trailer";
 import { SalaLibraryActionLazy as SalaLibraryAction, SalaLibraryCtaLazy as SalaLibraryCta } from "@/components/library/sala/SalaLibraryLazy";
@@ -126,6 +127,11 @@ interface MediaDetailProps {
    * `item.backdrop`.
    */
   salaExtras?: SalaFichaExtras | null;
+  /**
+   * Fase 8.5, 3D-3a (bandera `SALA_FICHA_3D`, la lee la página): los mapas de
+   * la imagen de la sala, si tiene. Sin ellos, la sala 2D de siempre.
+   */
+  salaDepth?: SalaDepth | null;
 }
 
 interface DetailTile {
@@ -218,6 +224,7 @@ export async function MediaDetail({
   shareRating,
   sala = false,
   salaExtras,
+  salaDepth,
 }: MediaDetailProps) {
   const t = await getTranslations("media_detail");
   const tMedia = await getTranslations("media");
@@ -448,7 +455,11 @@ export async function MediaDetail({
   return (
     <main id="main" className="min-h-screen">
       {sala && (
-        <SalaFicha key={item.id} item={salaItem}>
+        <SalaFicha
+          key={item.id}
+          item={salaItem}
+          threeD={salaDepth ? { depth: salaDepth, motionLabel: t("salaMotion") } : null}
+        >
           <SalaFichaBody
             factsLabel={t("salaFactsLabel")}
             bandWithStage={salaFichaLayout(salaItem) !== "stage"}
