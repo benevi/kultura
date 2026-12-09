@@ -107,6 +107,30 @@ describe("motor de la landing sin WebGL", () => {
     stop();
   });
 
+  it("con «Sala», un clic corto la muestra y el siguiente la oculta; sin «Sala», no (En6g)", () => {
+    const tap = (el: HTMLElement) => {
+      el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      el.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    };
+    const root = mount();
+    root.classList.add("is-sala");
+    let stop = startLanding(root, [scene(0)]);
+    let card = root.querySelector<HTMLElement>(".kl-holdable")!;
+    tap(card);
+    expect(card.getAttribute("aria-pressed")).toBe("true");
+    expect(root.querySelector("#kl-who-live")!.textContent).toBe("Lucía está con Dune");
+    tap(card);
+    expect(card.getAttribute("aria-pressed")).toBe("false");
+    stop();
+
+    const today = mount();
+    stop = startLanding(today, [scene(0)]);
+    card = today.querySelector<HTMLElement>(".kl-holdable")!;
+    tap(card);
+    expect(card.getAttribute("aria-pressed")).not.toBe("true");
+    stop();
+  });
+
   it("arrancar dos veces (StrictMode) no pierde el texto de la tarjeta", () => {
     const root = mount();
     startLanding(root, [scene(0)])();

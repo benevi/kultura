@@ -533,6 +533,10 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     const ring = fw.querySelector<SVGCircleElement>(".fc");
     const base = fw.dataset.img!, alt = fw.dataset.altimg!;
     let anim: Animation | null = null, shown = false;
+    // En6g: con «Sala», un clic o un toque corto también lo muestra, y se queda
+    // hasta el siguiente (antes, sin mantener 480 ms no pasaba nada).
+    const tapToggles = root.classList.contains("is-sala");
+    let downAt = 0, shownAtDown = false;
     // A21: lo que aparece («Lucía está con…») lo anuncia una región fuera del
     // botón; oculta, vacía (y la tarjeta, sin descripción). El texto viene del
     // servidor en `data-text`: arrancar dos veces no lo pierde.
@@ -555,12 +559,20 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     };
     on(fw, "pointerdown", ((e: PointerEvent) => {
       if (e.button > 0) return;
+      downAt = performance.now();
+      shownAtDown = shown;
       try { fw.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
       if (shown || !ring) return;
       anim = ring.animate([{ strokeDashoffset: 50.3 }, { strokeDashoffset: 0 }], { duration: RM ? 1 : 480, easing: "linear", fill: "forwards" });
       anim.onfinish = () => reveal(true);
     }) as EventListener);
-    const rel = () => { if (anim) { anim.cancel(); anim = null; } if (shown) reveal(false); };
+    const rel = (e: Event) => {
+      // Con movimiento reducido el aro dura 1 ms y ya lo ha mostrado: se queda.
+      const quick = tapToggles && e.type === "pointerup" && !shownAtDown && performance.now() - downAt < 480;
+      if (anim) { anim.cancel(); anim = null; }
+      if (quick) { reveal(true); return; }
+      if (shown) reveal(false);
+    };
     on(fw, "pointerup", rel);
     on(fw, "pointercancel", rel);
     on(fw, "contextmenu", (e) => e.preventDefault());

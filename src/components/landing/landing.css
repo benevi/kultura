@@ -423,6 +423,8 @@ html:has(.kl.is-sala) { background: #171614; }
 .kl.is-sala .kl-faq summary { font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem); line-height: 1.25; }
 /* Nada por debajo de 14 px (biblia, papel «small»). */
 .kl.is-sala :is(.kl-fine, .kl-legal, .kl-ring, .kl-who, .kl-chip span) { font-size: 0.875rem; }
+/* En6g: la atribución trae `text-xs` (12 px) de su componente; en la portada «Sala», 14 px. */
+.kl.is-sala .kl-legal p { font-size: 0.875rem; }
 /* Colores forzados: la placa del sistema detrás de la palabra, como tenía el texto. */
 @media (forced-colors: active) { .kl.is-sala .kl-word svg { background: Canvas; } }
 @media (max-width: 860px) {
