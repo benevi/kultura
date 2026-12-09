@@ -344,10 +344,6 @@
     "salaToastDismiss": "Cerrar el aviso",
     "salaToastHint": "Pulsa F8 para ir al aviso.",
     "salaMotion": "Movimiento",
-    "salaGyro": "Mover con el móvil",
-    "salaGyroDenied": "Sin permiso para el sensor de movimiento.",
-    "salaGyroNoData": "Este móvil no da datos de orientación.",
-    "salaGyroHttps": "El sensor de movimiento necesita HTTPS.",
     "year": "Año",
     "type": "Tipo",
     "episodes": "Episodios",
@@ -2179,7 +2175,7 @@
             "install": "<b>Aviso de instalar la app</b> (almacenamiento local): solo si respondes al aviso, el navegador recuerda que pulsaste «Ahora no» (y cuándo, para no volver a ofrecerla en 30 días) o que ya la instalaste. No cuenta tus visitas. Se borra al borrar los datos de este sitio en el navegador.",
             "push": "<b>Oferta de notificaciones</b> (almacenamiento local y de sesión): si pulsas «Ahora no», el navegador lo recuerda para no volver a ofrecértelas; además, mientras dura la visita, recuerda que ya se ofrecieron para hacerlo como mucho una vez.",
             "cache": "<b>Caché de la app</b>: con la sesión iniciada, el navegador guarda los archivos de la web (código, estilos y fuentes) y una página «sin conexión», para cargar más rápido y avisarte si no hay red. Nunca guarda páginas con tus datos.",
-            "motion": "<b>Sensor de movimiento</b>: solo si pulsas «Mover con el móvil» en una ficha, el navegador lee la inclinación del dispositivo para mover la imagen. Se usa en ese momento y en tu navegador: no se envía a KULTURA ni se guarda. En iPhone y iPad, el sistema te pide permiso antes."
+            "motion": "<b>Sensor de movimiento</b>: en el móvil, al ver una ficha con la imagen en relieve, el navegador lee la inclinación del dispositivo para mover la imagen. Se usa en ese momento y en tu navegador: no se envía a KULTURA ni se guarda. No se usa si tu sistema pide reducir el movimiento o si pausas el movimiento."
           },
           "p2": "Las visitas se cuentan con Vercel Web Analytics, que no usa cookies: cuenta páginas vistas con una huella temporal que se descarta en 24 horas y no permite identificarte.",
           "p3": "Además, KULTURA puede registrar eventos de uso de las personas registradas (por ejemplo, el alta, el primer título guardado o una invitación aceptada) y por dónde llegaste al registrarte (un enlace de invitación o de una campaña), para estudiarlos de forma agregada, sin cookies y sin rastreo entre webs."

@@ -2,14 +2,17 @@
 // KULTURA — El giroscopio de la sala de la ficha (fase 8.5, 3D-3b).
 //
 // El de la tercera ronda del spike (validado por Víctor en su móvil), sin
-// cambios: se recentra en la postura del móvil al activarlo y sigue muy
+// cambios: se recentra en la postura del móvil al empezar y sigue muy
 // despacio a la postura (constante de 30 s), zona muerta de 1,5°, giro
 // completo a ±12° y, con el móvil apaisado, los ejes intercambiados.
 //
-// Privacidad (`/privacy`, «Sensor de movimiento»): solo tras pulsar «Mover
-// con el móvil». La inclinación se usa en el momento y en el navegador: no se
-// guarda, no se registra (nada de `console`, Sentry ni analítica) y no sale
-// de aquí más que convertida en el desplazamiento de la imagen.
+// Sin botón (decisión de Víctor, 09-12-2026): automático en táctil donde el
+// navegador no pide permiso; en iOS, solo la deriva.
+//
+// Privacidad (`/privacy`, «Sensor de movimiento»): la inclinación se usa en
+// el momento y en el navegador: no se guarda, no se registra (nada de
+// `console`, Sentry ni analítica) y no sale de aquí más que convertida en el
+// desplazamiento de la imagen. Con movimiento reducido o en pausa, no se lee.
 // ============================================================
 
 /** Giro completo (en grados) y zona muerta. */
@@ -17,8 +20,6 @@ export const GYRO_RANGE = 12;
 export const GYRO_DEAD = 1.5;
 /** Constante (ms) con la que el centro sigue a la postura. */
 export const GYRO_RECENTER_MS = 30_000;
-/** Sin lecturas en este tiempo, no hay sensor. */
-export const GYRO_FIRST_READING_MS = 1500;
 /** Con giroscopio, más recorrido que con el puntero: ×3 en horizontal y ×2 en vertical. */
 export const GYRO_GAIN: [number, number] = [3, 2];
 
@@ -65,28 +66,14 @@ export function gyroTarget(
   return [clamp(dead(lr - s.c0[0]) / GYRO_RANGE, -1, 1), clamp(dead(fb - s.c0[1]) / GYRO_RANGE, -1, 1)];
 }
 
-/** ¿Tiene sentido ofrecer el giroscopio? Pantalla táctil y el evento declarado. */
-export function gyroAvailable(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    "DeviceOrientationEvent" in window &&
-    window.matchMedia?.("(pointer: coarse)").matches === true
-  );
-}
-
-export type GyroPermission = "granted" | "denied";
-
 /**
- * El permiso de iOS 13+ (`DeviceOrientationEvent.requestPermission`), que solo
- * se puede pedir dentro del gesto del usuario: hay que llamarlo en el mismo
- * clic, antes de cualquier otra espera. Donde no hace falta permiso, `granted`.
+ * ¿Se puede usar el giroscopio sin preguntar? Solo donde el navegador da la
+ * orientación sin permiso (Android, Chrome y similares). Donde existe
+ * `DeviceOrientationEvent.requestPermission` (iOS) no se pide nada: sin
+ * giroscopio. La pantalla táctil la comprueba el motor.
  */
-export function requestGyroPermission(): Promise<GyroPermission> {
-  const D = (window as Window & { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } })
-    .DeviceOrientationEvent;
-  if (typeof D?.requestPermission !== "function") return Promise.resolve("granted");
-  return D.requestPermission().then(
-    (r) => (r === "granted" ? "granted" : "denied"),
-    () => "denied" as const
-  );
+export function gyroAuto(): boolean {
+  if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) return false;
+  const D = (window as Window & { DeviceOrientationEvent?: { requestPermission?: unknown } }).DeviceOrientationEvent;
+  return typeof D?.requestPermission !== "function";
 }

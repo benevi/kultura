@@ -344,10 +344,6 @@
     "salaToastDismiss": "Dismiss notification",
     "salaToastHint": "Press F8 to go to the notification.",
     "salaMotion": "Motion",
-    "salaGyro": "Move with your phone",
-    "salaGyroDenied": "No permission to use the motion sensor.",
-    "salaGyroNoData": "This phone gives no orientation data.",
-    "salaGyroHttps": "The motion sensor needs HTTPS.",
     "year": "Year",
     "type": "Type",
     "episodes": "Episodes",
@@ -2179,7 +2175,7 @@
             "install": "<b>Install-the-app prompt</b> (local storage): only if you answer the prompt, the browser remembers that you pressed “Not now” (and when, so it isn't offered again for 30 days) or that you've already installed it. It doesn't count your visits. It's deleted when you clear this site's data in your browser.",
             "push": "<b>Notifications offer</b> (local and session storage): if you press “Not now”, the browser remembers it so they aren't offered again; also, during a visit, it remembers they were already offered so it happens at most once.",
             "cache": "<b>App cache</b>: while you're signed in, the browser keeps the site's files (code, styles and fonts) and an “offline” page, to load faster and tell you when there's no connection. It never stores pages with your data.",
-            "motion": "<b>Motion sensor</b>: only if you press “Move with your phone” on a title page, the browser reads the device's tilt to move the image. It is used at that moment and in your browser: it is not sent to KULTURA or stored. On iPhone and iPad, the system asks for your permission first."
+            "motion": "<b>Motion sensor</b>: on your phone, when you view a title page with the image in relief, the browser reads the device’s tilt to move the image. It is used at that moment and in your browser: it is not sent to KULTURA or stored. It is not used if your system asks to reduce motion or if you pause the motion."
           },
           "p2": "Visits are counted with Vercel Web Analytics, which uses no cookies: it counts page views with a temporary fingerprint that is discarded within 24 hours and can't identify you.",
           "p3": "KULTURA may also record usage events from registered people (for example, signing up, saving a first title or accepting an invitation) and how you arrived when you signed up (an invitation or campaign link), to study them in aggregate, with no cookies and no cross-site tracking."

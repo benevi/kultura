@@ -458,20 +458,7 @@ export async function MediaDetail({
         <SalaFicha
           key={item.id}
           item={salaItem}
-          threeD={
-            salaDepth
-              ? {
-                  depth: salaDepth,
-                  labels: {
-                    motion: t("salaMotion"),
-                    gyro: t("salaGyro"),
-                    gyroDenied: t("salaGyroDenied"),
-                    gyroNoData: t("salaGyroNoData"),
-                    gyroHttps: t("salaGyroHttps"),
-                  },
-                }
-              : null
-          }
+          threeD={salaDepth ? { depth: salaDepth, motionLabel: t("salaMotion") } : null}
         >
           <SalaFichaBody
             factsLabel={t("salaFactsLabel")}

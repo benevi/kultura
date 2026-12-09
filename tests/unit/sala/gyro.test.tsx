@@ -1,28 +1,19 @@
 // @vitest-environment jsdom
 // ============================================================
-// Fase 8.5 · 3D-3b: el giroscopio de la sala de la ficha. Las cuentas del
-// spike (zona muerta, ±12°, recentrado, ejes con el móvil apaisado), el
-// permiso de iOS solo en el clic, y el botón «Mover con el móvil»: solo en
-// táctil con el sensor y el 3D montado, nunca con movimiento reducido, y sin
-// guardar ni enviar la inclinación a ninguna parte.
+// Fase 8.5 · 3D-3b: el giroscopio de la sala de la ficha, automático y sin
+// botón (decisión de Víctor, 09-12-2026). Las cuentas del spike (zona muerta,
+// ±12°, recentrado, ejes con el móvil apaisado); solo donde el navegador no
+// pide permiso (en iOS no se pide nada); la isla no pinta ningún botón del
+// giroscopio; y la inclinación no se guarda ni se envía a ninguna parte.
 // ============================================================
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  GYRO_DEAD,
-  GYRO_RANGE,
-  gyroAvailable,
-  gyroState,
-  gyroTarget,
-  requestGyroPermission,
-} from "@/components/media/sala/three-d/gyro";
+import { GYRO_DEAD, GYRO_RANGE, gyroAuto, gyroState, gyroTarget } from "@/components/media/sala/three-d/gyro";
 
 const handle = vi.hoisted(() => ({
   ambient: true,
   setPaused: vi.fn(),
-  enableGyro: vi.fn(async () => true),
-  disableGyro: vi.fn(),
   sync: vi.fn(),
   stats: vi.fn(),
   destroy: vi.fn(),
@@ -40,43 +31,19 @@ vi.mock("@/components/media/sala/three-d/waits", () => ({
   whenImage: async () => true,
 }));
 
-import { SalaFicha3DGate, type Sala3DLabels } from "@/components/media/sala/three-d/SalaFicha3DGate";
+import { SalaFicha3DGate } from "@/components/media/sala/three-d/SalaFicha3DGate";
 
-const labels: Sala3DLabels = {
-  motion: "Movimiento",
-  gyro: "Mover con el móvil",
-  gyroDenied: "Sin permiso para el sensor de movimiento.",
-  gyroNoData: "Este móvil no da datos de orientación.",
-  gyroHttps: "El sensor de movimiento necesita HTTPS.",
-};
 const depth = { sourceKey: "tmdb/abc.jpg", mask: "https://abc.supabase.co/m.png", depth: "https://abc.supabase.co/d.jpg", width: 1280, height: 720 };
 
-let media: Record<string, boolean> = {};
 beforeEach(() => {
-  media = { "(pointer: coarse)": true };
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: Boolean(media[q]), media: q, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("DeviceOrientationEvent", class {});
-  vi.stubGlobal("isSecureContext", true);
-  Object.values(handle).forEach((f) => typeof f === "function" && f.mockClear());
-  handle.enableGyro.mockImplementation(async () => true);
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
-  localStorage.clear();
 });
-
-function mount() {
-  document.body.innerHTML = `
-    <div data-sala-stage="image" class="sala-stage">
-      <div class="sala-stage-image"><img alt="" src="https://image.tmdb.org/t/p/w1280/abc.jpg" crossorigin="anonymous"></div>
-      <div aria-hidden="true" class="sala-stage-veil"></div>
-      <h1 class="sala-stage-heading"><span data-sala-title-text="">Parásitos</span></h1>
-      <div id="isla"></div>
-    </div>`;
-  return render(<SalaFicha3DGate depth={depth} labels={labels} />, { container: document.getElementById("isla")! });
-}
 
 describe("cuentas del giroscopio (las del spike)", () => {
   it("se recentra en la primera lectura, con zona muerta de 1,5° y giro completo a ±12°", () => {
@@ -111,98 +78,32 @@ describe("cuentas del giroscopio (las del spike)", () => {
   });
 });
 
-describe("disponibilidad y permiso", () => {
-  it("solo en táctil con el evento declarado", () => {
-    expect(gyroAvailable()).toBe(true);
-    media = {};
-    expect(gyroAvailable()).toBe(false);
-    media = { "(pointer: coarse)": true };
-    vi.stubGlobal("DeviceOrientationEvent", undefined);
-    // `in window` sigue siendo cierto con el valor undefined: se quita del todo.
-    delete (window as unknown as Record<string, unknown>).DeviceOrientationEvent;
-    expect(gyroAvailable()).toBe(false);
-  });
-
-  it("iOS: pide permiso; Android (sin requestPermission): concedido sin preguntar", async () => {
-    await expect(requestGyroPermission()).resolves.toBe("granted");
-    const ask = vi.fn(async () => "denied");
+describe("sin pedir permiso", () => {
+  it("Android y Chrome (sin requestPermission): sí; iOS (con requestPermission) o sin el evento: no, y no se pide nada", () => {
+    expect(gyroAuto()).toBe(true);
+    const ask = vi.fn(async () => "granted");
     vi.stubGlobal("DeviceOrientationEvent", { requestPermission: ask });
-    await expect(requestGyroPermission()).resolves.toBe("denied");
-    ask.mockRejectedValueOnce(new Error("sin gesto"));
-    await expect(requestGyroPermission()).resolves.toBe("denied");
-    ask.mockResolvedValueOnce("granted");
-    await expect(requestGyroPermission()).resolves.toBe("granted");
+    expect(gyroAuto()).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+    vi.stubGlobal("DeviceOrientationEvent", undefined);
+    delete (window as unknown as Record<string, unknown>).DeviceOrientationEvent;
+    expect(gyroAuto()).toBe(false);
   });
 });
 
-describe("botón «Mover con el móvil»", () => {
-  it("aparece en táctil con el 3D montado; al pulsar escucha el sensor y se apaga con otro toque", async () => {
-    mount();
-    const button = await screen.findByRole("button", { name: labels.gyro });
-    expect(button.getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByRole("button", { name: labels.motion })).toBeTruthy();
-    expect(handle.enableGyro).not.toHaveBeenCalled();
-
-    fireEvent.click(button);
-    await waitFor(() => expect(button.getAttribute("aria-pressed")).toBe("true"));
-    expect(handle.enableGyro).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(button);
-    expect(handle.disableGyro).toHaveBeenCalledTimes(1);
-    expect(button.getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("iOS: el permiso se pide 0 veces antes de pulsar y 1 en el mismo clic; denegado, aviso", async () => {
-    const ask = vi.fn(async () => "denied");
-    vi.stubGlobal("DeviceOrientationEvent", { requestPermission: ask });
-    mount();
-    const button = await screen.findByRole("button", { name: labels.gyro });
-    expect(ask).not.toHaveBeenCalled();
-    fireEvent.click(button);
-    expect(ask).toHaveBeenCalledTimes(1); // síncrono, dentro del gesto
-    expect(await screen.findByText(labels.gyroDenied)).toBeTruthy();
-    expect(handle.enableGyro).not.toHaveBeenCalled();
-  });
-
-  it("sin lecturas: aviso y el botón sin pulsar", async () => {
-    handle.enableGyro.mockImplementation(async () => false);
-    mount();
-    const button = await screen.findByRole("button", { name: labels.gyro });
-    fireEvent.click(button);
-    expect(await screen.findByText(labels.gyroNoData)).toBeTruthy();
-    expect(button.getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("con ratón no aparece", async () => {
-    media = {};
-    mount();
-    await act(async () => {});
-    await waitFor(() => expect(document.querySelector("[data-sala3d-canvas]")).toBeTruthy());
-    expect(screen.queryByRole("button", { name: labels.gyro })).toBeNull();
-  });
-
-  it("fuera de HTTPS no aparece (fuera de desarrollo)", async () => {
-    vi.stubGlobal("isSecureContext", false);
-    mount();
-    await waitFor(() => expect(document.querySelector("[data-sala3d-canvas]")).toBeTruthy());
-    expect(screen.queryByRole("button", { name: labels.gyro })).toBeNull();
-  });
-
-  it("con movimiento reducido no se monta nada, tampoco el botón", async () => {
-    media["(prefers-reduced-motion: reduce)"] = true;
-    mount();
-    await act(async () => {});
-    expect(document.querySelector("[data-sala3d-canvas]")).toBeNull();
-    expect(screen.queryByRole("button", { name: labels.gyro })).toBeNull();
-  });
-
-  it("no guarda nada en el navegador", async () => {
-    const set = vi.spyOn(Storage.prototype, "setItem");
-    mount();
-    fireEvent.click(await screen.findByRole("button", { name: labels.gyro }));
-    await waitFor(() => expect(handle.enableGyro).toHaveBeenCalled());
-    expect(set).not.toHaveBeenCalled();
-    set.mockRestore();
+describe("la isla", () => {
+  it("en táctil, solo el botón «Movimiento» (pausa también el giroscopio); ningún botón del sensor", async () => {
+    document.body.innerHTML = `
+      <div data-sala-stage="image" class="sala-stage">
+        <div class="sala-stage-image"><img alt="" src="https://image.tmdb.org/t/p/w1280/abc.jpg" crossorigin="anonymous"></div>
+        <div aria-hidden="true" class="sala-stage-veil"></div>
+        <h1 class="sala-stage-heading"><span data-sala-title-text="">Parásitos</span></h1>
+        <div id="isla"></div>
+      </div>`;
+    render(<SalaFicha3DGate depth={depth} motionLabel="Movimiento" />, { container: document.getElementById("isla")! });
+    await screen.findByRole("button", { name: "Movimiento" });
+    await waitFor(() => expect(document.querySelectorAll("[data-sala-3d-gate] button")).toHaveLength(1));
+    expect(screen.queryByText(/móvil|phone/i)).toBeNull();
   });
 });
 
@@ -213,6 +114,7 @@ describe("la inclinación no sale del navegador", () => {
     for (const f of readdirSync(dir)) {
       const src = readFileSync(`${dir}/${f}`, "utf8");
       expect(src, f).not.toMatch(/console\.|@sentry|Sentry\.|addBreadcrumb|localStorage|sessionStorage|sendBeacon|\bfetch\(|track(Event)?\(|@vercel\/analytics/);
+      expect(src, `${f}: nunca se pide permiso al sensor`).not.toMatch(/requestPermission\(/);
     }
   });
 });

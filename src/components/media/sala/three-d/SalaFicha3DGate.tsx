@@ -6,7 +6,6 @@ import type { SalaDepth } from "@/lib/sala/depth-map";
 import { SALA_3D_OFF_QUERIES, sala3dBlocked } from "./conditions";
 import type { Sala3DHandle } from "./engine";
 import { whenIdle, whenImage, whenLoaded, whenVisible } from "./waits";
-import { gyroAvailable, requestGyroPermission } from "./gyro";
 
 /**
  * La isla del 3D de la sala de la ficha (fase 8.5, 3D-3a; bandera
@@ -24,28 +23,14 @@ import { gyroAvailable, requestGyroPermission } from "./gyro";
  * Si el sistema o la app piden menos movimiento (o más contraste) con el 3D
  * ya montado, se desmonta al momento. En pantallas táctiles hay deriva
  * automática, y con ella el botón «Movimiento» para pararla (WCAG 2.2.2).
- *
- * 3D-3b: en pantallas táctiles con el sensor declarado y en contexto seguro,
- * el botón «Mover con el móvil». Solo al pulsarlo se pide el permiso de iOS
- * (en el mismo clic) y se escucha la orientación; se apaga con otro toque.
- * Con el giroscopio no hay deriva; «Movimiento» lo sigue parando todo. La
- * elección no se recuerda: cada visita empieza sin sensor.
+ * Donde el navegador da la orientación sin pedir permiso, el motor usa el
+ * giroscopio en vez de la deriva (3D-3b, sin botón); «Movimiento» lo para
+ * igual: en pausa no se escucha el sensor.
  */
-export interface Sala3DLabels {
-  /** El botón que para y reanuda el movimiento. */
-  motion: string;
-  /** El botón del giroscopio. */
-  gyro: string;
-  /** Avisos del giroscopio. */
-  gyroDenied: string;
-  gyroNoData: string;
-  /** Solo en desarrollo: fuera de HTTPS el botón no aparece en producción. */
-  gyroHttps: string;
-}
-
 export interface SalaFicha3DGateProps {
   depth: SalaDepth;
-  labels: Sala3DLabels;
+  /** Texto del botón que para y reanuda la deriva automática. */
+  motionLabel: string;
 }
 
 const FADE_MS = 200;
@@ -55,15 +40,11 @@ async function animationsDone(el: HTMLElement): Promise<void> {
   await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
 }
 
-export function SalaFicha3DGate({ depth, labels }: SalaFicha3DGateProps) {
+export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const handleRef = React.useRef<Sala3DHandle | null>(null);
   const [ambient, setAmbient] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
-  // Botón del giroscopio: táctil con el sensor declarado; fuera de HTTPS, solo en desarrollo (para avisar).
-  const [gyroOffered, setGyroOffered] = React.useState(false);
-  const [gyroOn, setGyroOn] = React.useState(false);
-  const [gyroNote, setGyroNote] = React.useState("");
 
   React.useEffect(() => {
     const stage = ref.current?.closest<HTMLElement>("[data-sala-stage]");
@@ -96,9 +77,6 @@ export function SalaFicha3DGate({ depth, labels }: SalaFicha3DGateProps) {
       showTitle();
       delete stage.dataset.sala3d;
       setAmbient(false);
-      setGyroOffered(false);
-      setGyroOn(false);
-      setGyroNote("");
     };
 
     // Menos movimiento o más contraste, ya montado: fuera al momento (sin recargar).
@@ -172,7 +150,6 @@ export function SalaFicha3DGate({ depth, labels }: SalaFicha3DGateProps) {
       }
       handleRef.current = handle;
       setAmbient(handle.ambient);
-      setGyroOffered(gyroAvailable() && (window.isSecureContext || process.env.NODE_ENV === "development"));
     })();
 
     return teardown;
@@ -182,51 +159,13 @@ export function SalaFicha3DGate({ depth, labels }: SalaFicha3DGateProps) {
     handleRef.current?.setPaused(paused);
   }, [paused]);
 
-  const toggleGyro = () => {
-    const handle = handleRef.current;
-    if (!handle) return;
-    if (gyroOn) {
-      handle.disableGyro();
-      setGyroOn(false);
-      return;
-    }
-    setGyroNote("");
-    if (!window.isSecureContext) {
-      setGyroNote(labels.gyroHttps);
-      return;
-    }
-    // El permiso de iOS, en el mismo clic: antes de cualquier otra espera.
-    void requestGyroPermission().then(async (permission) => {
-      if (permission !== "granted") return setGyroNote(labels.gyroDenied);
-      const current = handleRef.current;
-      if (!current) return;
-      if (await current.enableGyro()) {
-        if (handleRef.current === current) setGyroOn(true);
-      } else if (handleRef.current === current) {
-        setGyroNote(labels.gyroNoData);
-      }
-    });
-  };
-
   return (
-    <div ref={ref} data-sala-3d-gate="" className="absolute end-3 top-3 z-10 flex flex-col items-end gap-2">
-      {ambient || gyroOffered ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          {gyroOffered ? (
-            <SalaToggleButton pressed={gyroOn} onClick={toggleGyro}>
-              {labels.gyro}
-            </SalaToggleButton>
-          ) : null}
-          {ambient ? (
-            <SalaToggleButton pressed={!paused} onClick={() => setPaused((p) => !p)}>
-              {labels.motion}
-            </SalaToggleButton>
-          ) : null}
-        </div>
+    <div ref={ref} data-sala-3d-gate="" className="absolute end-3 top-3 z-10">
+      {ambient ? (
+        <SalaToggleButton pressed={!paused} onClick={() => setPaused((p) => !p)}>
+          {motionLabel}
+        </SalaToggleButton>
       ) : null}
-      <p role="status" className="max-w-[16rem] bg-black/80 px-3 py-1.5 text-end text-sm text-white empty:hidden">
-        {gyroNote}
-      </p>
     </div>
   );
 }
