@@ -419,6 +419,63 @@ html:has(.kl.is-sala) { background: #171614; }
   .kl.is-sala .kl-matrix th[scope="row"] { font-size: 1rem; }
 }
 
+
+/* ------------------------------------------------------------
+   «Un día cualquiera» (En6c, solo con «Sala»): mosaico C1. Cuatro obras a
+   sangre separadas por 4 px de fondo, en dos filas de 13/11 y 11/13
+   (respaldo de 640 px: como mucho 1,22×). Título y mosaico caben en una
+   pantalla. La frase va dentro de la imagen sobre un velo neutro; el libro,
+   entero sobre un campo oscuro de su color. Contraste medido obra a obra
+   contra el píxel más claro bajo el texto (≥ 4,5:1).
+   ------------------------------------------------------------ */
+.kl-day { padding-top: clamp(96px, 12vh, 160px); }
+.kl.is-sala .kl-day h2 { font-size: clamp(2.5rem, 1rem + 5vw, 6rem); padding: 0 var(--m); margin-bottom: clamp(32px, 5vh, 56px); }
+.kl-day-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 4px;
+  grid-auto-rows: clamp(320px, calc(50vh - 84px), 440px);
+}
+.kl-day-t { position: relative; overflow: hidden; background: var(--surface); grid-column: span 11; }
+.kl-day-t:nth-child(4n + 1), .kl-day-t:nth-child(4n) { grid-column: span 13; }
+.kl-day-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Velo: transparente arriba y casi negro desde donde empieza la frase (≥ 4,5:1 medido). */
+.kl-day-t:not(.is-whole)::after {
+  content: ""; position: absolute; inset: 20% 0 0; pointer-events: none;
+  background: linear-gradient(rgba(10, 10, 9, 0), rgba(10, 10, 9, 0.82) 45%, rgba(10, 10, 9, 0.92));
+}
+.kl-day-txt { position: absolute; left: var(--m); right: var(--m); bottom: 24px; z-index: 1; color: var(--ink); }
+.kl-day-line {
+  font-family: var(--sala-font-display, "Anybody", system-ui, sans-serif);
+  font-weight: 800; font-stretch: 88%; letter-spacing: -0.02em; line-height: 0.95;
+  font-size: clamp(2.25rem, 3.9vw, 4rem); max-width: 12ch; text-wrap: balance;
+}
+.kl-day-cap { margin-top: 10px; font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+.kl-day-cap span { font-weight: 500; }
+/* Libro: la portada entera, a su tamaño (sin ampliar), a la derecha. */
+.kl-day-t.is-whole { background: var(--surface); background: color-mix(in oklab, var(--day-field, #252422) 30%, #0a0a09); }
+.kl-day-cover {
+  position: absolute; top: 50%; right: clamp(32px, 6vw, 96px); transform: translateY(-50%);
+  height: min(360px, calc(100% - 64px)); width: auto; max-width: 40%; object-fit: contain;
+}
+.kl-day-t.is-whole .kl-day-txt { right: calc(clamp(32px, 6vw, 96px) + 40%); }
+@media (max-width: 860px) {
+  .kl-day-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .kl-day-t, .kl-day-t:nth-child(4n + 1), .kl-day-t:nth-child(4n) { grid-column: auto; aspect-ratio: 4 / 5; }
+  .kl-day-t.is-whole { aspect-ratio: auto; height: 420px; }
+  .kl-day-cover { top: 32px; right: auto; left: 50%; transform: translateX(-50%); height: 240px; max-width: none; }
+  .kl-day-t.is-whole .kl-day-txt { right: var(--m); }
+  .kl-day-txt { bottom: 20px; }
+}
+/* Más contraste: el velo pasa a ser una placa opaca detrás del texto. */
+@media (prefers-contrast: more) {
+  .kl-day-txt { left: 0; right: auto; bottom: 0; max-width: 100%; padding: 16px var(--m) 20px; background: #0a0a09; }
+  .kl-day-t.is-whole .kl-day-txt { right: auto; }
+}
+/* Colores forzados: la placa del sistema detrás del texto (la imagen no cambia). */
+@media (forced-colors: active) {
+  .kl-day-txt { left: 0; right: auto; bottom: 0; max-width: 100%; padding: 16px var(--m) 20px; background: Canvas; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:has(.kl) { scroll-behavior: auto; }
   .kl *, .kl *::before, .kl *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }

@@ -119,6 +119,11 @@ export default async function HomePage({ params }: Props) {
       })),
       status: ts("completed"),
     },
+    day: {
+      title: t("day.title"),
+      // En el orden de `DAY_FORMATS` (serie, manga, juego y libro).
+      lines: [t("day.lines.series"), t("day.lines.manga"), t("day.lines.game"), t("day.lines.book")],
+    },
     compare: {
       title: t("compare.title"),
       sub: t("compare.sub"),

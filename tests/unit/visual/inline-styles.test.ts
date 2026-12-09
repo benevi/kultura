@@ -73,6 +73,7 @@ const ALLOWED: Record<string, [number, string]> = {
 
   // ── Portada (landing): encuadre y color de escena de cada póster ────────
   "src/components/landing/Landing.tsx": [4, "objectPosition por póster y --scene del primero"],
+  "src/components/landing/LandingDaySala.tsx": [2, "--day-field con el color de la portada del libro y objectPosition por imagen"],
   "src/components/landing/WedgeLanding.tsx": [2, "--scene/--scene-ink del póster y su objectPosition"],
 
   // ── «Sala»: custom properties de la paleta de la obra y ajuste del rótulo ──

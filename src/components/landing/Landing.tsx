@@ -11,6 +11,7 @@ import { LandingMotion } from "./LandingMotion";
 import { LandingFooter, type LandingFooterCopy } from "./LandingFooter";
 import { LandingSalaHeader } from "./LandingSalaHeader";
 import { LandingWord } from "./LandingWord";
+import { LandingDaySala, type LandingDayCopy } from "./LandingDaySala";
 import { SalaLogo } from "@/components/sala/SalaLogo";
 import { CONTENIDO, TEXTO, salaButtonClasses } from "@/components/sala/sala-button-classes";
 import { CLASES as SALA_LINK, TEXTO_SUELTO } from "@/components/sala/sala-link-classes";
@@ -42,6 +43,8 @@ export interface LandingCopy {
     friendNow: string;
   };
   how: { title: string; steps: { title: string; desc: string }[]; status: string };
+  /** «Un día cualquiera» (En6c): solo lo pinta la portada en «Sala». */
+  day: LandingDayCopy;
   compare: { title: string; sub: string; app: string; yes: string; no: string; note: string; formats: Record<CompareFormat, string>; short: Record<CompareFormat, string> };
   faq: { title: string; items: FaqItem[] };
   footer: Omit<LandingFooterCopy, "attribution">;
@@ -351,35 +354,40 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
           </div>
         </section>
 
-        <section className="kl-how" id="funciona" aria-labelledby="kl-how">
-          <div className="kl-how-left">
-            <Win m={scenes.step[0]} data-how="">
-              <div className="kl-chip">
-                <span>{copy.how.status}</span>
-                <span>9</span>
-              </div>
-            </Win>
-          </div>
-          <div>
-            <h2 className="kl-display" id="kl-how" data-reveal="">{copy.how.title}</h2>
-            <ol className="kl-steps">
-              {copy.how.steps.map((s, i) => (
-                <li key={s.title} className="kl-step" data-img={scenes.step[i].image} data-chip={i === 1 ? "" : undefined}>
-                  <Win m={scenes.step[i]} className="kl-m-win">
-                    {i === 1 && (
-                      <div className="kl-chip">
-                        <span>{copy.how.status}</span>
-                        <span>9</span>
-                      </div>
-                    )}
-                  </Win>
-                  <h3 className="kl-display">{s.title}</h3>
-                  <p>{s.desc}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        {sala ? (
+          // En6c: «Un día cualquiera» (mosaico C1) en lugar de «Así funciona».
+          <LandingDaySala day={scenes.day} copy={copy.day} typeLabel={copy.typeLabel} />
+        ) : (
+          <section className="kl-how" id="funciona" aria-labelledby="kl-how">
+            <div className="kl-how-left">
+              <Win m={scenes.step[0]} data-how="">
+                <div className="kl-chip">
+                  <span>{copy.how.status}</span>
+                  <span>9</span>
+                </div>
+              </Win>
+            </div>
+            <div>
+              <h2 className="kl-display" id="kl-how" data-reveal="">{copy.how.title}</h2>
+              <ol className="kl-steps">
+                {copy.how.steps.map((s, i) => (
+                  <li key={s.title} className="kl-step" data-img={scenes.step[i].image} data-chip={i === 1 ? "" : undefined}>
+                    <Win m={scenes.step[i]} className="kl-m-win">
+                      {i === 1 && (
+                        <div className="kl-chip">
+                          <span>{copy.how.status}</span>
+                          <span>9</span>
+                        </div>
+                      )}
+                    </Win>
+                    <h3 className="kl-display">{s.title}</h3>
+                    <p>{s.desc}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
 
         <section className="kl-vs" id="comparativa" aria-labelledby="kl-vs">
           <h2 className="kl-display" id="kl-vs" data-reveal="">{copy.compare.title}</h2>
