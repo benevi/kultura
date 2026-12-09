@@ -71,6 +71,21 @@ describe("motor de la landing sin WebGL", () => {
     stop();
   });
 
+  it("el título de otro idioma conserva su `lang` al cambiar de escena (WCAG 3.1.2)", () => {
+    const root = mount();
+    const stop = startLanding(root, [scene(0), { ...scene(1), caption: "葬送のフリーレン", captionLang: "ja" }]);
+    root.querySelector<HTMLButtonElement>('[data-i="1"]')!.click();
+    const cap = root.querySelector(".kl-cap")!;
+    expect(cap.querySelector('[lang="ja"]')!.textContent).toBe("葬送のフリーレン");
+    expect(cap.querySelector(".f")!.textContent).toBe("· Serie · 2025");
+    const live = root.querySelector("[data-cap-live]")!;
+    expect(live.querySelector('[lang="ja"]')!.textContent).toBe("葬送のフリーレン");
+    expect(live.textContent).toBe("葬送のフリーレン · Serie · 2025");
+    root.querySelector<HTMLButtonElement>('[data-i="0"]')!.click();
+    expect(cap.querySelector("[lang]")).toBeNull();
+    stop();
+  });
+
   it("con «reducir movimiento» el paso automático empieza en pausa", () => {
     const root = mount();
     const stop = startLanding(root, [scene(0), scene(1)]);

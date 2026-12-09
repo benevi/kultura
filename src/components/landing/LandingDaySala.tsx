@@ -2,6 +2,7 @@
    la portada: la landing no carga el JS de next/image. */
 import type { CSSProperties } from "react";
 import type { LandingMedia } from "@/lib/landing/media";
+import { scriptLang } from "@/lib/media/original-title";
 
 export interface LandingDayCopy {
   title: string;
@@ -60,7 +61,7 @@ export function LandingDaySala({ day, copy, typeLabel }: { day: LandingMedia[]; 
               <div className="kl-day-txt">
                 <p className="kl-day-line">{copy.lines[i]}</p>
                 <p className="kl-day-cap">
-                  {m.title} {meta && <span>· {meta}</span>}
+                  <span lang={scriptLang(m.title) ?? undefined}>{m.title}</span> {meta && <span>· {meta}</span>}
                 </p>
               </div>
             </li>

@@ -4,7 +4,7 @@ import { SalaStage } from "@/components/sala/SalaStage";
 import { SalaTitle } from "@/components/sala/SalaTitle";
 import { SALA_TITLE_CSS } from "@/lib/design/sala-title-css";
 import { salaPosterFill, salaPosterSizes, salaPosterSource } from "@/lib/design/sala-poster";
-import { originalTitleOf } from "@/lib/media/original-title";
+import { originalTitleOf, shownTitleLang, type TitleSource } from "@/lib/media/original-title";
 import { cn } from "@/lib/utils/index";
 import type { MediaItem, MediaType } from "@/types/media";
 import { depthSourceKey } from "@/lib/sala/depth-key";
@@ -63,20 +63,11 @@ export const SALA_FICHA_SCRIM = 0.6;
 
 /**
  * Idioma del título que se enseña, si se sabe y no es el de la interfaz
- * («The Lord of the Rings» en /es → `en`). Solo cuando el título mostrado es
- * el original (su idioma está declarado); si no, `undefined`.
+ * («기생충» en /es → `ko`; «The Lord of the Rings» → `en`). Lo decide
+ * `shownTitleLang` (el del proveedor o el de la escritura); si no, `undefined`.
  */
-export function salaFichaTitleLang(
-  item: Pick<MediaItem, "title" | "originalTitle" | "metadata">,
-  locale: string
-): string | undefined {
-  const raw = item.metadata?.originalLanguage;
-  const lang = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  // `xx`/`zxx`: sin idioma; `cn`: el cantonés de TMDB.
-  if (!/^[a-z]{2,3}$/.test(lang) || lang === "xx" || lang === "zxx") return undefined;
-  if (item.originalTitle?.trim() !== item.title.trim()) return undefined;
-  const code = lang === "cn" ? "yue" : lang;
-  return code === locale.split("-")[0].toLowerCase() ? undefined : code;
+export function salaFichaTitleLang(item: TitleSource, locale: string): string | undefined {
+  return shownTitleLang(item, locale) ?? undefined;
 }
 
 /**

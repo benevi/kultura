@@ -26,10 +26,21 @@ export interface HeroScene {
   layered: boolean;
   accent: string;
   caption: string;
+  /** Idioma del título si no es el de la página («ko», «ja»; WCAG 3.1.2). */
+  captionLang?: string;
   meta: string;
 }
 
 const SEG_MS = 7000;
+
+/** El título de la escena; con `lang` si es de otro idioma (como en el HTML del servidor). */
+function captionNode(s: Pick<HeroScene, "caption" | "captionLang">): Node {
+  if (!s.captionLang) return document.createTextNode(s.caption);
+  const t = document.createElement("span");
+  t.lang = s.captionLang;
+  t.textContent = s.caption;
+  return t;
+}
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -364,7 +375,8 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   function setScene(i: number) {
     const s = scenes[i];
     if (cap) {
-      cap.textContent = s.caption + " ";
+      cap.textContent = "";
+      cap.append(captionNode(s), " ");
       const f = document.createElement("span");
       f.className = "f";
       f.textContent = s.meta;
@@ -401,7 +413,11 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   segs.forEach((b) => on(b, "click", () => {
     const i = Number(b.dataset.i);
     go(i);
-    if (capLive && scenes[i]) capLive.textContent = `${scenes[i].caption} ${scenes[i].meta}`.trim();
+    if (capLive && scenes[i]) {
+      capLive.textContent = "";
+      capLive.append(captionNode(scenes[i]));
+      if (scenes[i].meta.trim()) capLive.append(` ${scenes[i].meta.trim()}`);
+    }
   }));
   if (pauseBtn) {
     // El nombre dice lo que hace (Pausar/Reanudar); sin `aria-pressed`, que lo contradiría.
