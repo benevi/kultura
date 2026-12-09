@@ -170,10 +170,12 @@ export function FriendsClient({
       <div className="flex flex-col gap-8">
         {/* Search by username */}
         <section>
-          <h2 className="font-display text-xl font-bold mb-3 text-text-primary">{t('searchFriend')}</h2>
+          <h2 id="friends-search-title" className="font-display text-xl font-bold mb-3 text-text-primary">{t('searchFriend')}</h2>
           <form onSubmit={handleSearch} className="flex gap-2 items-center">
             <KInput
               type="text"
+              // El título visible de la sección es su nombre (antes no tenía ninguno).
+              aria-labelledby="friends-search-title"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder={t('searchPlaceholder')}

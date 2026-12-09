@@ -35,6 +35,10 @@ import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site-url";
 import type { AppLocale } from "@/i18n/detect";
 import { loadSalaFichaExtras } from "@/lib/media/sala-extras";
+import { salaItemOf } from "@/lib/media/sala-item";
+import { salaFichaWideImage } from "@/components/media/sala/SalaFichaHero";
+import { depthSourceKey } from "@/lib/sala/depth-key";
+import { getSalaDepth } from "@/lib/sala/depth";
 
 // `React.cache` existe en el React de servidor de Next; en tests, la función.
 const dedupe: <T extends (...args: never[]) => unknown>(fn: T) => T =
@@ -140,24 +144,50 @@ export async function fichaMetadata(locale: string, data: MediaDetailData | null
 
 /**
  * La ficha ya cargada. `viewer` vacío = visitante sin sesión; `sala` dice si
- * se pinta «Sala» (se pide en paralelo con lo demás).
+ * se pinta «Sala» (se pide en paralelo con lo demás) y `sala3d`, si su sala
+ * lleva la capa 3D (bandera `SALA_FICHA_3D`, 3D-3a; solo cuenta con `sala`).
  */
 export async function renderFicha({
   locale,
   data,
   viewer,
   sala: salaEnabled,
+  sala3d,
 }: {
   locale: string;
   data: MediaDetailData;
   viewer: Viewer;
   sala: Promise<boolean>;
+  sala3d?: Promise<boolean>;
 }) {
   const { item } = data;
   const { user, profile } = viewer;
+  // Ya pedida por la página; sin esperar aún (solo cuenta con la sala) y sin rechazos sueltos.
+  const sala3dOn = sala3d ? sala3d.catch(() => false) : Promise.resolve(false);
   const supabase = user ? await createClient() : null;
 
-  const [initialEntry, kulturaRating, matchScores, synopsis, t, tMedia, sala] = await Promise.all([
+  // Fase 8.5, F5: solo con la sala, la apaisada sin rótulo de TMDB y, en un
+  // anime de AniList, el cruce con TMDB por Wikidata (F5c). Con la bandera
+  // apagada no se pide nada más y la ficha sale igual que siempre.
+  const salaExtrasP = salaEnabled.then((on) =>
+    on
+      ? loadSalaFichaExtras(item, {
+          locale,
+          hasTrailer: Boolean(data.trailerKey),
+          hasProviders: data.providers.length > 0,
+        })
+      : null
+  );
+  // Fase 8.5, 3D-3a: con la sala y la bandera, los mapas de SU imagen (una
+  // consulta por clave, en la caché de datos), lanzada en cuanto están los
+  // extras y en paralelo con el resto. Sin tabla, sin fila o con un fallo,
+  // `null`: la sala sale en 2D. Con la bandera apagada no se lee nada.
+  const salaDepthP = Promise.all([salaEnabled, sala3dOn, salaExtrasP]).then(([on, on3d, extras]) => {
+    const wide = on && on3d ? salaFichaWideImage(salaItemOf(item, extras)) : undefined;
+    return wide ? getSalaDepth(depthSourceKey(wide)) : null;
+  });
+
+  const [initialEntry, kulturaRating, matchScores, synopsis, t, tMedia, sala, salaExtras, salaDepth] = await Promise.all([
     user ? getMediaEntry(user.id, item.id).catch(() => null) : Promise.resolve(null),
     getKulturaRating(item.id),
     // Afinidad (F3a) solo como compuerta de "Por qué te lo recomendamos": sin
@@ -170,18 +200,9 @@ export async function renderFicha({
     getTranslations({ locale, namespace: "media" }),
     // Fase 8.5, F1: la sala de «Sala» (bandera SALA_FICHA: 0, prueba o 1).
     salaEnabled,
+    salaExtrasP,
+    salaDepthP,
   ]);
-
-  // Fase 8.5, F5: solo con la sala, la apaisada sin rótulo de TMDB y, en un
-  // anime de AniList, el cruce con TMDB por Wikidata (F5c). Con la bandera
-  // apagada no se pide nada más y la ficha sale igual que siempre.
-  const salaExtras = sala
-    ? await loadSalaFichaExtras(item, {
-        locale,
-        hasTrailer: Boolean(data.trailerKey),
-        hasProviders: data.providers.length > 0,
-      })
-    : null;
 
   // Miga de pan: la misma en pantalla y en el JSON-LD. El formato enlaza a su
   // ranking del año cuando existe (los hubs `/best/[format]` llegan con F-16).
@@ -223,6 +244,7 @@ export async function renderFicha({
         shareRating={shareRatingFor(user, profile?.username, initialEntry, item, locale)}
         sala={sala}
         salaExtras={salaExtras}
+        salaDepth={salaDepth}
         // Sin «También existe como…» (F-29): Víctor no quiere que se vea
         // (22-11-2026). Se borró la sección y ya no se consulta Wikidata
         // desde la ficha; la carga de datos (src/lib/adaptations) sigue.

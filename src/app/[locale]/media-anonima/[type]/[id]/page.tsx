@@ -16,7 +16,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { loadMediaDetailResult } from "@/lib/media/detail-data";
-import { salaFlagMode } from "@/lib/flags/sala";
+import { salaFicha3dForAll, salaFlagMode } from "@/lib/flags/sala";
 import { fichaMetadata, renderFicha } from "@/lib/media/ficha-page";
 
 /** 6 h: la nota media de KULTURA y «Dónde ver» pueden ir hasta 6 h atrasados. */
@@ -67,5 +67,7 @@ export default async function FichaAnonimaPage({ params }: Props) {
     // «Sala» solo con la bandera en `1`: con `prueba` la ve quien trae la
     // cookie, y esas peticiones no llegan aquí (van a la ficha de siempre).
     sala: Promise.resolve(salaFlagMode(process.env.SALA_FICHA) === "on"),
+    // El 3D de la sala (3D-3a), igual: solo con `SALA_FICHA_3D=1`.
+    sala3d: Promise.resolve(salaFicha3dForAll()),
   });
 }

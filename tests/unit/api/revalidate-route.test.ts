@@ -57,6 +57,20 @@ describe("POST /api/revalidate", () => {
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
+  it("acepta las etiquetas de mapas por imagen solo si están bien formadas, y como mucho 200", async () => {
+    const ok = await POST(post(`Bearer ${SECRET}`, { tags: ["media-depth:6134119c901c9f11"] }));
+    expect(ok.status).toBe(200);
+    expect(revalidateTag).toHaveBeenCalledWith("media-depth:6134119c901c9f11");
+
+    vi.mocked(revalidateTag).mockClear();
+    for (const tag of ["media-depth", "media-depth:", "media-depth:6134119C901C9F11", "media-depth:6134119c901c9f1", "media-depth:../x"]) {
+      expect((await POST(post(`Bearer ${SECRET}`, { tags: [tag] }))).status).toBe(400);
+    }
+    const many = Array.from({ length: 201 }, (_, i) => `media-depth:${i.toString(16).padStart(16, "0")}`);
+    expect((await POST(post(`Bearer ${SECRET}`, { tags: many }))).status).toBe(400);
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
   it("limita los intentos por IP", async () => {
     for (let i = 0; i < 10; i++) await POST(post("Bearer otro"));
     expect((await POST(post(`Bearer ${SECRET}`))).status).toBe(429);

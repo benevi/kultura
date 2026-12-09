@@ -26,7 +26,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getViewer } from "@/lib/media/viewer";
 import { loadMediaDetailResult } from "@/lib/media/detail-data";
-import { salaFichaEnabled } from "@/lib/flags/sala";
+import { salaFicha3dEnabled, salaFichaEnabled } from "@/lib/flags/sala";
 import { fichaMetadata, renderFicha } from "@/lib/media/ficha-page";
 
 interface Props {
@@ -54,5 +54,5 @@ export default async function MediaDetailPage({ params }: Props) {
   if (r.status === "unavailable") throw new Error("ficha no disponible ahora");
   const data = r.data;
   const viewer = await getViewer();
-  return renderFicha({ locale, data, viewer, sala: salaFichaEnabled() });
+  return renderFicha({ locale, data, viewer, sala: salaFichaEnabled(), sala3d: salaFicha3dEnabled() });
 }
