@@ -2081,7 +2081,7 @@
       "title": "Política de privacidad",
       "metaDescription": "Qué datos trata KULTURA, para qué, con qué proveedores, cuánto tiempo y cómo ejercer tus derechos, explicado sin rodeos.",
       "updated": "Última actualización: 9 de diciembre de 2026",
-      "version": "Versión 2026-12-09.1",
+      "version": "Versión 2026-12-09.2",
       "summary": {
         "s1": "KULTURA la hago yo, Víctor Franco, como proyecto personal gratuito y sin anuncios. Para cualquier cosa sobre tus datos, escríbeme a <mail>{email}</mail>.",
         "s2": "Solo trato lo necesario para que la app funcione (tu correo, tu nombre de usuario y lo que guardas y compartes) y lo que tú activas, como el resumen semanal por correo. No vendo datos ni hago publicidad.",
@@ -2127,7 +2127,8 @@
           "title": "Inteligencia artificial",
           "p1": "Las recomendaciones de «Para ti» las genera Claude, un modelo de Anthropic, solo cuando pulsas «Recomiéndame». Se envían hasta 15 títulos de tu biblioteca que has terminado o puntuado alto (título, tipo, año y nota), tus géneros favoritos y el idioma de la app. No se envían tu nombre, tu correo ni tu identificador de usuario.",
           "p2": "Por persona se hace como mucho una petición al día, salvo un reintento si falla. La respuesta se guarda ese día para no repetirla y se borra al generar la siguiente. Según las condiciones comerciales de Anthropic, lo que recibe por su API no se usa para entrenar sus modelos.",
-          "p3": "También uso IA para traducir algunas sinopsis del catálogo. Ahí solo viaja el texto de la sinopsis, sin ningún dato tuyo."
+          "p3": "También uso IA para traducir algunas sinopsis del catálogo. Ahí solo viaja el texto de la sinopsis, sin ningún dato tuyo.",
+          "p4": "Esas siluetas y mapas de profundidad los calculan dos modelos de IA de código abierto (BiRefNet y Depth Anything V2) que se ejecutan en la propia tarea de KULTURA, sin enviar nada a otra empresa. Solo procesan la imagen oficial de la obra, nunca datos tuyos."
         },
         "visibility": {
           "title": "Quién ve lo que compartes",
@@ -2157,6 +2158,7 @@
           },
           "p2": "Varios son empresas de EE. UU. o pueden acceder desde allí para dar soporte. Esas <b>transferencias internacionales</b> se amparan en el Marco de Privacidad de Datos UE-EE. UU. cuando la empresa está adherida y, en todo caso, en las cláusulas contractuales tipo de la Comisión Europea incluidas en sus condiciones de tratamiento (arts. 45 y 46 RGPD).",
           "p3": "La información de los títulos sale de catálogos públicos: TMDB (con datos de JustWatch para «Dónde ver»), RAWG, Steam, AniList, MangaDex, Open Library, Google Books y Comic Vine. Para saber que un mismo título está en varios catálogos (por ejemplo, un anime de AniList y su ficha en TMDB) se consulta Wikidata. Las consultas las hace el servidor de KULTURA con el texto de la búsqueda o el identificador público del título, sin tu IP ni tu cuenta. Las portadas se muestran de dos formas: muchas se cargan directamente desde los servidores de imágenes de esos catálogos, que reciben tu IP como al visitar cualquier web; otras pasan por el servicio de imágenes de Vercel, que las descarga, las adapta al tamaño de tu pantalla y guarda una copia temporal en caché, que caduca sola, para servirlas más rápido. En ese caso el catálogo no recibe tu IP. Las imágenes para compartir enlaces pueden incluir la portada del título. Para la portada de la web, KULTURA guarda además copias recortadas de algunas portadas e imágenes, que pueden salir de TMDB, Steam, MangaDex, RAWG u Open Library, y, de casi todas, un mapa de profundidad para el efecto de relieve. Las de cada semana se guardan en Supabase, en la UE (Fráncfort), y se borran solas a las pocas semanas de renovarse; unas pocas, fijas, van con los archivos de la propia web para cuando falten las de la semana. No contienen datos tuyos.",
+          "p3b": "En la ficha de algunas películas, series, animes y videojuegos, la imagen de la obra se mueve con relieve. Para eso KULTURA guarda en Supabase, en la UE (Fráncfort), dos imágenes en escala de grises por obra, calculadas a partir de su imagen oficial de TMDB o RAWG: la silueta de lo que está en primer plano y un mapa de profundidad. La imagen original no se guarda. Se calculan fuera de tu dispositivo, en una tarea automática de KULTURA, y se renuevan o se borran a los 6 meses. No contienen datos tuyos ni dicen quién ha visto la obra.",
           "p4": "Los tráileres de algunas fichas son de YouTube (Google): el tráiler se carga desde youtube-nocookie.com solo cuando pulsas reproducir; a partir de ese momento se aplica la política de Google.",
           "p5": "Ningún proveedor recibe datos para publicidad, y no vendo ni cedo datos a nadie salvo obligación legal."
         },
@@ -2296,8 +2298,8 @@
     "notice": {
       "title": "Aviso legal",
       "metaDescription": "Quién está detrás de KULTURA, cómo contactar, el punto de contacto del Reglamento de Servicios Digitales y cómo denunciar contenido.",
-      "updated": "Última actualización: 17 de noviembre de 2026",
-      "version": "Versión 2026-11",
+      "updated": "Última actualización: 9 de diciembre de 2026",
+      "version": "Versión 2026-12-09",
       "summary": {
         "s1": "Responsable: Víctor Franco. Contacto: <mail>{email}</mail>.",
         "s2": "Para denunciar contenido, incluso sin cuenta, usa el <report>formulario de denuncia</report>.",
@@ -2332,7 +2334,7 @@
           "title": "Retirada de imágenes y datos de terceros",
           "p1": "Si tienes derechos sobre una portada, una imagen, un logotipo o los datos de un título que aparece en KULTURA, o eres el catálogo del que salen, puedes pedirme que lo retire escribiendo a <mail>{email}</mail> con el asunto «Retirada». No hace falta tener cuenta.",
           "p2": "Indica qué es (el enlace a la ficha o a la página donde aparece), qué derecho tienes sobre ello y cómo contactarte.",
-          "p3": "Te respondo y, si procede, lo retiro en 7 días como máximo: dejo de mostrarlo, lo borro de la caché de imágenes y de la portada de la web y, si hace falta, dejo de usar ese catálogo. Si no lo retiro, te explico por qué."
+          "p3": "Te respondo y, si procede, lo retiro en 7 días como máximo: dejo de mostrarlo, lo borro de la caché de imágenes, de la portada de la web y de los mapas de relieve de las fichas y, si hace falta, dejo de usar ese catálogo. Si no lo retiro, te explico por qué."
         },
         "security": {
           "title": "Seguridad y avisos de vulnerabilidades",
