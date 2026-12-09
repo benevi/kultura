@@ -23,6 +23,9 @@ import { whenIdle, whenImage, whenLoaded, whenVisible } from "./waits";
  * Si el sistema o la app piden menos movimiento (o más contraste) con el 3D
  * ya montado, se desmonta al momento. En pantallas táctiles hay deriva
  * automática, y con ella el botón «Movimiento» para pararla (WCAG 2.2.2).
+ * Donde el navegador da la orientación sin pedir permiso, el motor usa el
+ * giroscopio en vez de la deriva (3D-3b, sin botón); «Movimiento» lo para
+ * igual: en pausa no se escucha el sensor.
  */
 export interface SalaFicha3DGateProps {
   depth: SalaDepth;

@@ -2082,7 +2082,7 @@
       "title": "Política de privacidad",
       "metaDescription": "Qué datos trata KULTURA, para qué, con qué proveedores, cuánto tiempo y cómo ejercer tus derechos, explicado sin rodeos.",
       "updated": "Última actualización: 9 de diciembre de 2026",
-      "version": "Versión 2026-12-09.2",
+      "version": "Versión 2026-12-09.3",
       "summary": {
         "s1": "KULTURA la hago yo, Víctor Franco, como proyecto personal gratuito y sin anuncios. Para cualquier cosa sobre tus datos, escríbeme a <mail>{email}</mail>.",
         "s2": "Solo trato lo necesario para que la app funcione (tu correo, tu nombre de usuario y lo que guardas y compartes) y lo que tú activas, como el resumen semanal por correo. No vendo datos ni hago publicidad.",
@@ -2174,7 +2174,8 @@
             "import": "<b>Avance de una importación</b> (almacenamiento local): si importas tu biblioteca de otro servicio, el navegador guarda lo que ya se ha emparejado (título y año de cada obra, nunca el archivo) para seguir por donde ibas si cierras la página. Va ligado a tu cuenta y se borra al cerrar sesión, con «Empezar de cero» o, si ha pasado más de una semana, la próxima vez que importes.",
             "install": "<b>Aviso de instalar la app</b> (almacenamiento local): solo si respondes al aviso, el navegador recuerda que pulsaste «Ahora no» (y cuándo, para no volver a ofrecerla en 30 días) o que ya la instalaste. No cuenta tus visitas. Se borra al borrar los datos de este sitio en el navegador.",
             "push": "<b>Oferta de notificaciones</b> (almacenamiento local y de sesión): si pulsas «Ahora no», el navegador lo recuerda para no volver a ofrecértelas; además, mientras dura la visita, recuerda que ya se ofrecieron para hacerlo como mucho una vez.",
-            "cache": "<b>Caché de la app</b>: con la sesión iniciada, el navegador guarda los archivos de la web (código, estilos y fuentes) y una página «sin conexión», para cargar más rápido y avisarte si no hay red. Nunca guarda páginas con tus datos."
+            "cache": "<b>Caché de la app</b>: con la sesión iniciada, el navegador guarda los archivos de la web (código, estilos y fuentes) y una página «sin conexión», para cargar más rápido y avisarte si no hay red. Nunca guarda páginas con tus datos.",
+            "motion": "<b>Sensor de movimiento</b>: en el móvil, al ver una ficha con la imagen en relieve, el navegador lee la inclinación del dispositivo para mover la imagen. Se usa en ese momento y en tu navegador: no se envía a KULTURA ni se guarda. No se usa si tu sistema pide reducir el movimiento o si pausas el movimiento."
           },
           "p2": "Las visitas se cuentan con Vercel Web Analytics, que no usa cookies: cuenta páginas vistas con una huella temporal que se descarta en 24 horas y no permite identificarte.",
           "p3": "Además, KULTURA puede registrar eventos de uso de las personas registradas (por ejemplo, el alta, el primer título guardado o una invitación aceptada) y por dónde llegaste al registrarte (un enlace de invitación o de una campaña), para estudiarlos de forma agregada, sin cookies y sin rastreo entre webs."

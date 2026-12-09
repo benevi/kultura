@@ -29,6 +29,7 @@
 import { compileProgram, isSoftwareRenderer, loadCorsImage, rendererName, uniformLocations } from "@/lib/gl";
 import { imageIsTextureSafe } from "./texture-url";
 import { titleMask, type TitleMask } from "./title-mask";
+import { GYRO_GAIN, gyroAuto, gyroState, gyroTarget } from "./gyro";
 
 export interface Sala3DOpts {
   /** La sala (`[data-sala-stage]`): de ella salen la caja y el puntero. */
@@ -62,7 +63,7 @@ export interface Sala3DStats {
 export interface Sala3DHandle {
   /** Hay deriva automática (pantalla táctil): la isla enseña el botón de pausa (WCAG 2.2.2). */
   readonly ambient: boolean;
-  /** Para o reanuda el movimiento automático. */
+  /** Para o reanuda el movimiento: la deriva y el giroscopio (deja de escuchar el sensor). */
   setPaused(paused: boolean): void;
   /** Volver a medir (tamaño, fuente, velo). */
   sync(): void;
@@ -475,7 +476,9 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   const m = { x: 0, y: 0, tx: 0, ty: 0, scroll: 0, tscroll: 0, wake: 0, t0: 0 };
   let visible = true, inView = true;
   let raf = 0, last = 0, lastDraw = "";
-  const ambient = () => coarse && !paused;
+  let gyro = false;
+  // Con el giroscopio activo no hay deriva: en reposo, cero fotogramas.
+  const ambient = () => coarse && !paused && !gyro;
 
   const deltas: number[] = [];
   let long = 0, frames = 0, sinceCheck = 0;
@@ -524,7 +527,8 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
       g.uniform1i(U[name], i);
     });
     g.uniform2f(U.uRes, geo.w, geo.h);
-    g.uniform2f(U.uOff, ox * OFF[0] * wakeK, (oy * OFF[1] - m.scroll * 0.02) * wakeK);
+    const gx = gyro ? GYRO_GAIN[0] : 1, gy = gyro ? GYRO_GAIN[1] : 1;
+    g.uniform2f(U.uOff, ox * OFF[0] * gx * wakeK, (oy * OFF[1] * gy - m.scroll * 0.02) * wakeK);
     g.uniform4f(U.uBox, geo.box[0], geo.box[1], geo.box[2], geo.box[3]);
     g.uniform4f(U.uFit, geo.fit[0], geo.fit[1], geo.fit[2], geo.fit[3]);
     g.uniform4f(U.uTRect, geo.trect[0], geo.trect[1], geo.trect[2], geo.trect[3]);
@@ -611,6 +615,42 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
       wake();
     }, { passive: true });
   }
+  // ── Giroscopio (3D-3b), automático y sin botón ──────────────
+  // Solo en táctil y donde el navegador da la orientación sin pedir permiso
+  // (Android, Chrome y similares; en iOS no se pide nada: solo deriva). Hasta
+  // la primera lectura con datos sigue la deriva; sin lecturas, nada cambia.
+  // Se escucha solo con la sala en marcha: fuera al pausar, con la pestaña
+  // oculta y al desmontar. La inclinación solo se convierte en `m.tx`/`m.ty`.
+  const gs = gyroState();
+  const gyroOk = coarse && gyroAuto();
+  let listening = false;
+  const onOrient = ((e: DeviceOrientationEvent) => {
+    const target = gyroTarget(gs, e.beta, e.gamma, screen.orientation?.angle ?? 0, performance.now());
+    if (!target || paused) return;
+    if (!gyro) lastDraw = "";
+    gyro = true; // con sensor, se para la deriva
+    [m.tx, m.ty] = target;
+    wake();
+  }) as EventListener;
+  const syncGyro = () => {
+    const want = gyroOk && alive && !paused && visible;
+    if (want === listening) return;
+    listening = want;
+    if (want) {
+      gs.c0 = null; // se recentra en la postura de ahora
+      window.addEventListener("deviceorientation", onOrient, { passive: true });
+    } else {
+      window.removeEventListener("deviceorientation", onOrient);
+      gyro = false;
+      m.tx = 0;
+      m.ty = 0;
+    }
+  };
+  offs.push(() => {
+    window.removeEventListener("deviceorientation", onOrient);
+    listening = false;
+  });
+
   const onScroll = () => {
     const r = stage.getBoundingClientRect();
     m.tscroll = clamp(-r.top / Math.max(1, r.height), 0, 1);
@@ -619,6 +659,7 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   listen(window, "scroll", onScroll, { passive: true });
   listen(document, "visibilitychange", () => {
     visible = document.visibilityState === "visible";
+    syncGyro();
     if (visible) wake();
     else stop();
   });
@@ -693,11 +734,13 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     destroy();
     return fail("medida");
   }
+  syncGyro();
 
   return {
     ambient: coarse,
     setPaused(p) {
       paused = p;
+      syncGyro();
       lastDraw = "";
       wake();
     },
