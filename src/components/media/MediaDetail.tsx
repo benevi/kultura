@@ -23,7 +23,7 @@ import { googleBooksUrl, googleBooksVolumeId } from "@/lib/media/google-books";
 import type { KulturaRating } from "@/lib/media/kultura-rating";
 import { mediaPath } from "@/lib/media/seo";
 import { synopsisLang } from "@/lib/media/synopsis-lang";
-import { languageName, originalTitleFact, originalTitleOf, shownTitleLang } from "@/lib/media/original-title";
+import { languageName, originalTitleFact, shownTitleLang } from "@/lib/media/original-title";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
 import { IconSparkles } from "@/components/icons";
@@ -407,25 +407,12 @@ export async function MediaDetail({
       </SalaFichaSection>
     </>
   );
-  // F4: el título original con su idioma («Sen to Chihiro no Kamikakushi · japonés»), marcado con `lang`.
-  // Si es el mismo que ya va bajo el rótulo de la sala, no se repite: solo
-  // «Idioma original: japonés» (decisión de Víctor).
+  // F4: el título original ya va bajo el rótulo de la sala (en letras latinas
+  // si las hay), así que la franja no lo repite: solo «Idioma original: japonés»
+  // (decisión de Víctor).
   function salaOriginalFact(): SalaFichaFact[] {
-    const original = originalTitleFact(item);
-    if (!original) return [];
-    const name = languageName(original.lang, locale);
-    if (original.text === originalTitleOf(item)?.text) {
-      return name ? [{ key: "original-language", label: t("originalLanguage"), value: name }] : [];
-    }
-    return [
-      {
-        key: "original-title",
-        label: t("originalTitle"),
-        value: original.text,
-        ...(original.lang ? { valueLang: original.lang } : {}),
-        ...(name ? { hint: name } : {}),
-      },
-    ];
+    const name = languageName(originalTitleFact(item)?.lang ?? null, locale);
+    return name ? [{ key: "original-language", label: t("originalLanguage"), value: name }] : [];
   }
   // F4: un anime que es una película (AniList, `format: MOVIE`) tiene su propio
   // formato en la franja y, en vez de «Episodios: 1», lo que dura. Solo con «Sala».

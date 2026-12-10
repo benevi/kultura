@@ -4,7 +4,7 @@ import { SalaStage } from "@/components/sala/SalaStage";
 import { SalaTitle } from "@/components/sala/SalaTitle";
 import { SALA_TITLE_CSS } from "@/lib/design/sala-title-css";
 import { salaPosterFill, salaPosterSizes, salaPosterSource } from "@/lib/design/sala-poster";
-import { originalTitleOf, shownTitleLang, type TitleSource } from "@/lib/media/original-title";
+import { originalTitleFact, shownTitleLang, type TitleSource } from "@/lib/media/original-title";
 import { cn } from "@/lib/utils/index";
 import type { MediaItem, MediaType } from "@/types/media";
 import { depthSourceKey } from "@/lib/sala/depth-key";
@@ -111,7 +111,8 @@ export function SalaFichaHero({ item, threeD }: { item: MediaItem; threeD?: Sala
   const titleLang = salaFichaTitleLang(item, useLocale());
   const layout = salaFichaLayout(item);
   const sala3d = layout === "stage" ? salaFicha3DFor(item, threeD) : null;
-  const original = originalTitleOf(item);
+  // En letras latinas (romaji) si las hay, como la ficha de hoy (Víctor, 09-12).
+  const original = originalTitleFact(item);
   // Con idioma, el original va marcado (y con su fuente); sin él, se enseña igual, sin marcar.
   const marked = original?.lang ? { text: original.text, lang: original.lang } : null;
   const unmarked =

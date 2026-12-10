@@ -650,7 +650,7 @@ describe("MediaDetail con sala=true (F2a)", () => {
     expect(document.querySelector('[data-fact^="original-"]')).toBeNull();
   });
 
-  it("F4: si el rótulo enseña otro (el nativo), la franja da el título original con su idioma", async () => {
+  it("F4: anime: bajo el rótulo, el original en letras latinas (romaji); la franja, solo el idioma", async () => {
     render(
       await sala({
         id: "anime_al-199",
@@ -661,13 +661,14 @@ describe("MediaDetail con sala=true (F2a)", () => {
         metadata: { nativeTitle: "千と千尋の神隠し" },
       })
     );
-    const fact = document.querySelector('[data-fact="original-title"]')!;
-    expect(within(fact as HTMLElement).getByText("originalTitle")).toBeInTheDocument();
-    const romaji = within(fact as HTMLElement).getByText("Sen to Chihiro no Kamikakushi");
-    expect(romaji).toHaveAttribute("lang", "ja-Latn");
-    // El nombre del idioma, en el de la página y fuera del `lang` del título.
-    expect(fact.querySelector("dd")!.textContent).toBe("Sen to Chihiro no Kamikakushi · japonés");
-    expect(document.querySelector('[data-fact="original-language"]')).toBeNull();
+    // Como la ficha de hoy: el romaji, con su `lang`; el nativo no se enseña (Víctor, 09-12).
+    const romaji = screen.getAllByText("Sen to Chihiro no Kamikakushi");
+    expect(romaji).toHaveLength(1);
+    expect(romaji[0].closest("[lang]")).toHaveAttribute("lang", "ja-Latn");
+    expect(screen.queryByText("千と千尋の神隠し")).toBeNull();
+    expect(document.querySelector('[data-fact="original-title"]')).toBeNull();
+    const fact = document.querySelector('[data-fact="original-language"]')!;
+    expect(fact.querySelector("dd")!.textContent).toBe("japonés");
   });
 
   it("F4: anime sin apaisada: la vertical grande de AniList llena la sala hasta 480 px; luego, libro", async () => {
