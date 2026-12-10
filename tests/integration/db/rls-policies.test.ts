@@ -158,4 +158,34 @@ describe("RLS — notifications table", () => {
     const foreignNotif = notifs?.find((n) => n.user_id !== userA.user!.id);
     expect(foreignNotif).toBeUndefined();
   });
+
+  // Av0h (20261231000013): sin sesión no hay permiso sobre la tabla, y con
+  // sesión no se crean avisos (solo los crea el servidor con el service role).
+  it("anon no tiene permiso: ni leer ni crear avisos", async () => {
+    const anon = clientAnon();
+    const read = await anon.from("notifications").select("id").limit(1);
+    expect(read.error?.code).toBe("42501");
+    expect(read.error?.message).toMatch(/permission denied/i);
+    const write = await anon
+      .from("notifications")
+      .insert({ user_id: "00000000-0000-0000-0000-000000000000", type: "recommendation", payload: {} });
+    expect(write.error?.message).toMatch(/permission denied/i);
+  });
+
+  it("con sesión se leen y marcan los propios, pero no se crean (permiso, no RLS)", async () => {
+    const clientA = await clientAs(USER_A_EMAIL, USER_A_PASSWORD);
+    const { data: userA } = await clientA.auth.getUser();
+    const read = await clientA.from("notifications").select("id").limit(1);
+    expect(read.error).toBeNull();
+    const mark = await clientA
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", "00000000-0000-0000-0000-000000000000");
+    expect(mark.error).toBeNull();
+    const write = await clientA
+      .from("notifications")
+      .insert({ user_id: userA.user!.id, type: "recommendation", payload: {} });
+    expect(write.error?.code).toBe("42501");
+    expect(write.error?.message).toMatch(/permission denied/i);
+  });
 });
