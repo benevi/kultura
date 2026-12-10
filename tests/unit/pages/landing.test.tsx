@@ -146,6 +146,16 @@ describe("Landing v2 · secciones", () => {
     expect(container.querySelectorAll(".kl-win")).toHaveLength(4 + 1 + 3);
   });
 
+  it("los botones de escena se nombran con el título y su `lang` (no con `aria-label`)", async () => {
+    weekly.media = [{ ...FALLBACK_MEDIA[0], title: "葬送のフリーレン", image: "https://x.supabase.co/h.jpg" }];
+    const { container } = await renderPage();
+    const first = container.querySelector<HTMLButtonElement>('.kl-segs button[data-i="0"]')!;
+    expect(first.hasAttribute("aria-label")).toBe(false);
+    expect(first.firstElementChild!.tagName).toBe("I");
+    expect(first.querySelector('.kl-sr [lang="ja"]')!.textContent).toBe("葬送のフリーレン");
+    expect(screen.getByRole("button", { name: "葬送のフリーレン" })).toBe(first);
+  });
+
   // F0 §7.3: el bloque de rankings sale de la portada hasta v2.0 (sin suelo de
   // votos que lo haga creíble). Ni notas ni enlaces a /best.
   it("sin rankings: ni notas, ni enlaces a /best, ni ancla #rankings", async () => {

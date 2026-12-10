@@ -378,8 +378,13 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
               {heroScenes.length > 1 && (
                 <div className="kl-segs" role="group" aria-label={copy.hero.scenes}>
                   {heroScenes.map((s, i) => (
-                    <button key={s.image} type="button" data-i={i} aria-label={s.caption} aria-current={i === 0}>
+                    // El nombre sale del texto oculto (no de `aria-label`) para que el
+                    // título lleve su `lang`. `<i>` va primero: el motor lo busca así.
+                    <button key={s.image} type="button" data-i={i} aria-current={i === 0}>
                       <i />
+                      <span className="kl-sr">
+                        {s.captionLang ? <span lang={s.captionLang}>{s.caption}</span> : s.caption}
+                      </span>
                     </button>
                   ))}
                   <button
