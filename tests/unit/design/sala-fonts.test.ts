@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { dirname, join, relative, resolve, sep } from "path";
-import { SALA_FAMILY } from "@/lib/design/sala-tokens";
+import { SALA_FAMILY, SALA_TYPE } from "@/lib/design/sala-tokens";
 
 const ROOT = resolve(__dirname, "../../..");
 const SHEETS_DIR = join(ROOT, "src/styles/sala");
@@ -105,6 +105,19 @@ describe("@font-face de «Sala»", () => {
     for (const f of SHEETS.latin.filter((x) => x.family === SALA_FAMILY.display)) {
       expect(f.css).toMatch(/font-weight:\s*100 900;/);
       expect(f.css).toMatch(/font-stretch:\s*50% 150%;/);
+    }
+  });
+
+  it("Instrument Sans va con la anchura fijada en 100 % (la mitad de bytes) y ningún papel de texto pide otra", () => {
+    const text = SHEETS.latin.filter((x) => x.family === SALA_FAMILY.text);
+    expect(text).toHaveLength(2);
+    for (const f of text) {
+      expect(f.css).toMatch(/font-weight:\s*400 700;/);
+      expect(f.css).toMatch(/font-stretch:\s*100%;/);
+      expect(statSync(join(ROOT, f.file)).size, f.file).toBeLessThan(32_000);
+    }
+    for (const [name, role] of Object.entries(SALA_TYPE)) {
+      if (role.font === "text") expect(role.stretch ?? "100%", name).toBe("100%");
     }
   });
 

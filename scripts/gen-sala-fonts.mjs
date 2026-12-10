@@ -16,8 +16,14 @@
 // script se para. También se para si un archivo del repo no es, byte a byte,
 // el del paquete.
 //
+// `pin` fija un eje en su valor por defecto (scripts/pin-font-axis.py, con
+// fonttools y brotli): Instrument Sans solo se usa a anchura 100 %, y así pesa
+// la mitad con los mismos dibujos y avances. Esos archivos no son byte a byte
+// los del paquete: el script los vuelve a sacar de él cada vez.
+//
 // `tests/unit/design/sala-fonts.test.ts` comprueba que lo generado y los
 // archivos del repo casan uno a uno.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -48,7 +54,8 @@ const FAMILIES = [
     css: "standard.css",
     dir: "instrument-sans",
     family: "Instrument Sans",
-    local: (subset) => `InstrumentSans-${subset}-wdth-wght.woff2`,
+    local: (subset) => `InstrumentSans-${subset}-wght.woff2`,
+    pin: { axis: "wdth", value: 100 },
     pattern: /instrument-sans-(latin|latin-ext)-standard-normal\.woff2/,
   },
   {
@@ -121,7 +128,14 @@ for (const fam of FAMILIES) {
     if (!existsSync(join(FONTS_DIR, fam.dir, local))) continue; // trozo que no se guarda
     const packaged = join(pkgDir, "files", file[0]);
     if (!existsSync(packaged)) throw new Error(`${local}: el paquete no trae ${packaged}`);
-    if (sha256(packaged) !== sha256(join(FONTS_DIR, fam.dir, local))) {
+    if (fam.pin) {
+      execFileSync(process.env.PYTHON ?? "python", [
+        join(ROOT, "scripts/pin-font-axis.py"),
+        packaged,
+        join(FONTS_DIR, fam.dir, local),
+        `${fam.pin.axis}=${fam.pin.value}`,
+      ]);
+    } else if (sha256(packaged) !== sha256(join(FONTS_DIR, fam.dir, local))) {
       throw new Error(`${local}: no es el mismo archivo que ${file[0]} de @fontsource-variable/${fam.pkg}@${version}`);
     }
     const prop = (name) => new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1].trim();
@@ -129,7 +143,8 @@ for (const fam of FAMILIES) {
     if (!range) throw new Error(`${local}: sin unicode-range en ${cssPath}`);
     const weight = prop("font-weight");
     if (!weight) throw new Error(`${local}: sin font-weight en ${cssPath}`);
-    const stretch = prop("font-stretch");
+    if (fam.pin && fam.pin.axis !== "wdth") throw new Error(`${local}: solo se sabe fijar wdth`);
+    const stretch = fam.pin ? `${fam.pin.value}%` : prop("font-stretch");
     rules.push(
       [
         "@font-face {",
