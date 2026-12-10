@@ -6,8 +6,10 @@
 // KR / JP). Lo que da cada proveedor:
 //   - TMDB: `originalTitle` (en su escritura) y su idioma (`originalLanguage`;
 //     en películas desde F4).
-//   - AniList: el nativo (`metadata.nativeTitle`, japonés casi siempre); si
-//     no lo hay, el romaji (`ja-Latn`).
+//   - AniList: el nativo (`metadata.nativeTitle`); si no lo hay, el romaji
+//     (`ja-Latn`). Su idioma sale de la escritura y, si solo hay caracteres
+//     chinos (han), del país (`metadata.countryOfOrigin`: un donghua chino
+//     no es japonés).
 // Sin idioma seguro devuelve `lang: null`: se enseña, pero sin marcar.
 // `originalTitleFact` es el de la franja de datos (F4): el original tal como
 // lo da el proveedor (el romaji en AniList), con el nombre de su idioma.
@@ -40,9 +42,21 @@ export function scriptLang(text: string): string | null {
   return null;
 }
 
-/** Idioma del título nativo de AniList: sin hangul ni kana, un título solo con kanji sigue siendo japonés. */
-export function nativeTitleLang(native: string): string | null {
-  return scriptLang(native) ?? (HAN.test(native) ? "ja" : null);
+/** País de origen de AniList (`countryOfOrigin`, ISO 3166) → idioma. */
+const COUNTRY_LANG: Record<string, string> = { JP: "ja", KR: "ko", CN: "zh", TW: "zh" };
+
+/** Idioma de una obra de AniList por su país; `null` si no lo da o no se conoce. */
+export function countryLang(country: unknown): string | null {
+  return typeof country === "string" ? (COUNTRY_LANG[country.toUpperCase()] ?? null) : null;
+}
+
+/**
+ * Idioma del título nativo de AniList: el de su escritura (hangul, kana) y,
+ * si solo tiene caracteres chinos (han), el de su país (un manhua es chino);
+ * sin país, japonés, como casi todo AniList.
+ */
+export function nativeTitleLang(native: string, country?: unknown): string | null {
+  return scriptLang(native) ?? (HAN.test(native) ? (countryLang(country) ?? "ja") : null);
 }
 
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
@@ -56,7 +70,7 @@ export function originalTitleOf(item: TitleSource): OriginalTitle | null {
 
   const native = text(m.nativeTitle);
   if (native && native !== item.title) {
-    return { text: native, lang: nativeTitleLang(native) };
+    return { text: native, lang: nativeTitleLang(native, m.countryOfOrigin) };
   }
 
   const original = text(item.originalTitle);
@@ -81,7 +95,7 @@ export function shownTitleLang(item: TitleSource, locale: string): string | null
   const japaneseSource = item.type === "anime" || item.type === "manga";
 
   let lang: string | null;
-  if (native && native === title) lang = nativeTitleLang(native);
+  if (native && native === title) lang = nativeTitleLang(native, item.metadata?.countryOfOrigin);
   else if (japaneseSource && native) lang = scriptLang(title);
   else if (!original || original === title)
     lang = bcp47(text(item.metadata?.originalLanguage)?.toLowerCase()) ?? scriptLang(title);
@@ -96,8 +110,9 @@ function originalLang(item: TitleSource, original: string, japaneseSource: boole
   if (declared) return declared;
   const byScript = scriptLang(original);
   if (byScript) return byScript;
-  // El romaji de AniList y MangaDex: japonés en letra latina.
-  if (japaneseSource && !HAN.test(original)) return "ja-Latn";
+  // El romaji de AniList y MangaDex: el idioma de su país (japonés si no lo
+  // da) en letra latina; el pinyin de un donghua es `zh-Latn`.
+  if (japaneseSource && !HAN.test(original)) return `${countryLang(item.metadata?.countryOfOrigin) ?? "ja"}-Latn`;
   return null;
 }
 

@@ -21,6 +21,8 @@ export interface ProviderNames {
   originalLanguage?: string | null
   /** AniList `title.native`. */
   nativeTitle?: string | null
+  /** AniList `countryOfOrigin` (JP, KR, CN, TW): el idioma de un nativo solo con han. */
+  countryOfOrigin?: string | null
 }
 
 const clean = (v: string | null | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : null)
@@ -40,10 +42,11 @@ export function calendarNames(
   const originalTitle = clean(names.originalTitle)
   const nativeTitle = clean(names.nativeTitle)
   const originalLanguage = clean(names.originalLanguage)?.toLowerCase()
+  const countryOfOrigin = clean(names.countryOfOrigin)
   const japaneseSource = c.type === 'anime' || c.type === 'manga'
 
   let lang: string | null
-  if (nativeTitle && nativeTitle === title) lang = nativeTitleLang(nativeTitle)
+  if (nativeTitle && nativeTitle === title) lang = nativeTitleLang(nativeTitle, countryOfOrigin)
   else if (originalTitle && originalTitle === title)
     // El romaji de AniList no se marca: los lectores de pantalla solo miran
     // «ja» y lo leerían con voz japonesa, letra a letra. La de la página lo lee bien.
@@ -59,6 +62,7 @@ export function calendarNames(
     metadata: {
       ...(nativeTitle ? { nativeTitle } : {}),
       ...(originalLanguage ? { originalLanguage } : {}),
+      ...(countryOfOrigin ? { countryOfOrigin } : {}),
     },
   })
   return {

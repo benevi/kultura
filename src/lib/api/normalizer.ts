@@ -226,6 +226,7 @@ export function normalizeAniListAnime(raw: AniListMedia): MediaItem {
       // F-06: el título japonés permite cruzar con TMDB (título y sinopsis en
       // español) solo cuando coincide exacto, nunca por parecido.
       nativeTitle: raw.title.native ?? undefined,
+      ...(raw.countryOfOrigin ? { countryOfOrigin: raw.countryOfOrigin } : {}),
       episodes: raw.episodes ?? undefined,
       status: raw.status,
       studio: raw.studios?.nodes?.[0]?.name ?? undefined,
