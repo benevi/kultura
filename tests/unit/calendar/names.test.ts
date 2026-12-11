@@ -33,6 +33,15 @@ describe('calendarNames', () => {
     })
   })
 
+  it('donghua de AniList (nativo solo con han, país CN): el original debajo en chino, no en japonés', () => {
+    expect(
+      calendarNames({ type: 'anime', title: 'Link Click' }, { originalTitle: 'Shiguang Dailiren', nativeTitle: '时光代理人', countryOfOrigin: 'CN' }, 'es')
+    ).toEqual({ originalTitle: { text: '时光代理人', lang: 'zh' } })
+    expect(
+      calendarNames({ type: 'anime', title: '时光代理人' }, { originalTitle: 'Shiguang Dailiren', nativeTitle: '时光代理人', countryOfOrigin: 'CN' }, 'es')
+    ).toEqual({ titleLang: 'zh' })
+  })
+
   it('TMDB: el título es el original en coreano (idioma declarado)', () => {
     expect(calendarNames({ type: 'tv', title: '오징어 게임' }, { originalTitle: '오징어 게임', originalLanguage: 'ko' }, 'es')).toEqual({ titleLang: 'ko' })
   })

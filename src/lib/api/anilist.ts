@@ -35,6 +35,8 @@ export interface AniListTitle {
 export interface AniListMedia {
   id: number;
   title: AniListTitle;
+  /** ISO 3166 (JP, KR, CN, TW): el idioma del título nativo cuando solo tiene han. */
+  countryOfOrigin?: string | null;
   coverImage: { extraLarge: string | null; large: string | null };
   description: string | null;
   genres: string[];
@@ -137,6 +139,7 @@ async function anilistFetch<T>(
 const MEDIA_FIELDS = `
   id
   title { romaji english native }
+  countryOfOrigin
   coverImage { extraLarge large }
   description(asHtml: false)
   genres
@@ -367,6 +370,7 @@ const MANGA_FIELDS = `
   id
   idMal
   title { romaji english native }
+  countryOfOrigin
   synonyms
   coverImage { extraLarge large }
   description(asHtml: false)
@@ -403,6 +407,7 @@ export interface AniListManga {
   id: number;
   idMal?: number | null;
   title: AniListTitle;
+  countryOfOrigin?: string | null;
   synonyms?: string[] | null;
   coverImage?: { extraLarge?: string | null; large?: string | null } | null;
   description?: string | null;
@@ -482,6 +487,7 @@ export function normalizeAniListManga(raw: AniListManga): MediaItem {
     ratingSource: "AniList",
     metadata: {
       nativeTitle: raw.title.native ?? undefined,
+      ...(raw.countryOfOrigin ? { countryOfOrigin: raw.countryOfOrigin } : {}),
       altTitles: [raw.title.romaji, raw.title.english, ...(raw.synonyms ?? [])].filter(
         (t): t is string => typeof t === "string" && t.length > 0
       ),

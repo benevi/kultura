@@ -78,6 +78,26 @@ describe("originalTitleOf", () => {
       originalTitleOf(item({ type: "anime", title: "Jujutsu Kaisen", originalTitle: "Jujutsu Kaisen", metadata: { nativeTitle: "呪術廻戦" } }))
     ).toEqual({ text: "呪術廻戦", lang: "ja" });
   });
+  it("AniList: solo han y país CN o TW es chino; KR, coreano; sin país, japonés", () => {
+    const of = (countryOfOrigin?: string) =>
+      originalTitleOf(item({ type: "anime", title: "Link Click", metadata: { nativeTitle: "时光代理人", ...(countryOfOrigin ? { countryOfOrigin } : {}) } }))?.lang;
+    expect(of("CN")).toBe("zh");
+    expect(of("TW")).toBe("zh");
+    expect(of("KR")).toBe("ko");
+    expect(of("JP")).toBe("ja");
+    expect(of()).toBe("ja");
+    expect(of("XX")).toBe("ja");
+  });
+  it("la escritura manda sobre el país: kana es japonés aunque el país diga otra cosa", () => {
+    expect(
+      originalTitleOf(item({ type: "anime", title: "X", metadata: { nativeTitle: "ひだまり", countryOfOrigin: "CN" } }))?.lang
+    ).toBe("ja");
+  });
+  it("el romaji de un donghua es chino en letra latina", () => {
+    expect(
+      originalTitleOf(item({ type: "anime", title: "Link Click", originalTitle: "Shiguang Dailiren", metadata: { countryOfOrigin: "CN" } }))
+    ).toEqual({ text: "Shiguang Dailiren", lang: "zh-Latn" });
+  });
   it("el romaji, como japonés en letra latina", () => {
     expect(originalTitleOf(item({ type: "anime", title: "Attack on Titan", originalTitle: "Shingeki no Kyojin" }))).toEqual({
       text: "Shingeki no Kyojin",

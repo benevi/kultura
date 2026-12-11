@@ -112,6 +112,7 @@ const anilistCalendarMedia = z.looseObject({
   idMal: z.number().nullable().optional(),
   type: z.string().optional(),
   title: z.looseObject({ romaji: z.string().nullable().optional(), native: z.string().nullable().optional() }).nullable().optional(),
+  countryOfOrigin: z.string().nullable().optional(),
   status: z.string().nullable().optional(),
   startDate: anilistDate,
   nextAiringEpisode: z.looseObject({ airingAt: z.number(), episode: z.number() }).nullable().optional(),
@@ -306,7 +307,7 @@ function anilistStart(d: AniListCalendarMedia['startDate']): { date: string; pre
 }
 
 export function parseAniList(c: CalendarCandidate, raw: AniListCalendarMedia, w: CalendarWindow): CalendarEvent[] {
-  return withNames(parseAniListDates(c, raw, w), c, { originalTitle: raw.title?.romaji, nativeTitle: raw.title?.native }, w)
+  return withNames(parseAniListDates(c, raw, w), c, { originalTitle: raw.title?.romaji, nativeTitle: raw.title?.native, countryOfOrigin: raw.countryOfOrigin }, w)
 }
 
 function parseAniListDates(c: CalendarCandidate, raw: AniListCalendarMedia, w: CalendarWindow): CalendarEvent[] {
@@ -481,7 +482,7 @@ export async function fetchMangaDexFeed(id: string, locale: string): Promise<Man
   })
 }
 
-const ANILIST_FIELDS = 'id idMal type title { romaji native } status startDate { year month day } nextAiringEpisode { airingAt episode }'
+const ANILIST_FIELDS = 'id idMal type title { romaji native } countryOfOrigin status startDate { year month day } nextAiringEpisode { airingAt episode }'
 
 /**
  * Una sola consulta GraphQL para todos los ids de AniList (por id propio y por
