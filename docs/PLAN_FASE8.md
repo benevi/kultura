@@ -47,6 +47,7 @@ Leyenda: **[P]** pendiente del «sí» de Víctor · **[E]** estimación orienta
 | 2026-11-24 | **Biblioteca (B1, B2) y Descubrir (D1, D2):** con «Sala», la edición rápida sale siempre; los contadores filtran por estado; panel «Filtros» cerrado al entrar; nota mínima en desplegable y «Solo favoritos» como interruptor; obras sin portada con respaldo (no se esconden); rejilla uniforme; barra de Descubrir no fija; tipos en desplegable en el móvil; al cambiar de página, el foco pasa a la lista; nombres oficiales de plataforma | Víctor |
 | 2026-11-25 | **Vercel pausa el proyecto** por agotar dos límites del plan Hobby: CPU de funciones (4 h) y transformaciones de imagen (5.000). **Se espera a la reanudación (hacia el 24-12-2026), sin pasar a Pro.** Mientras tanto se recorta el consumo. La fase sigue: se fusiona en `master` y sale a producción al reanudarse | Víctor |
 | 2026-11-25 | **Fondos de TMDB de la ficha:** dejan de servirse a tamaño original por el optimizador de Vercel. Pasan a cargarse directamente de TMDB, con el tamaño según la pantalla y sin cambiar el diseño | Víctor |
+| 2026-12-09 | **La portada vuelve a renovarse cada semana:** `landing-media.yml` recupera el `schedule` semanal (lunes 04:41 UTC), con copias propias y mapas de profundidad. Riesgo legal asumido (TMDB §1.C, RAWG §6.2). Los mapas nuevos usan Depth Anything V2 **Small** (Apache 2.0), como pide §9.8; textos y campañas no cambian. Levanta la pausa del 16-11 (#175). Detalle en `docs/legal/hoy-inventario.md` | Víctor |
 
 ### Riesgos que Víctor asume (escritos para que consten)
 
