@@ -32,8 +32,8 @@ const atLeast = (v: string, min: string) => {
 
 describe("versiones (D-03)", () => {
   it("Next 15.5 parcheado y eslint-config-next de la misma versión", () => {
-    expect(pkg.dependencies.next).toBe("15.5.28");
-    expect(installed("next")).toBe("15.5.28");
+    expect(pkg.dependencies.next).toBe("15.5.29");
+    expect(installed("next")).toBe("15.5.29");
     expect(pkg.devDependencies["eslint-config-next"]).toBe(pkg.dependencies.next);
   });
 
