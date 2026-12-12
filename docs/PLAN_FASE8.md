@@ -85,7 +85,7 @@ Detalle en [`legal/terminos/README.md`](legal/terminos/README.md).
 |---|---|---|---|
 | **8.0 Preparación** | Ya hecho: `/privacy` (#173), inventario de portadas (#174), licencias (#176), notificaciones (#177), plan de Vercel (#178), canal de retirada (#179), términos de proveedores (#210), borradores de correo (#212) | Este plan aprobado | — |
 | **8.1 API oficiales y atribución** | **Hecha (17-11-2026):** #216, #217, #218, #219. Ver §5 | Ninguna llamada a una API no oficial; atribución completa | — |
-| **8.2 Crecer** | **Hecha (17-11-2026):** #221–#226. Ver §6. Falta encender tres banderas en Vercel | Línea base medida; acciones rápidas fusionadas | — |
+| **8.2 Crecer** | **Hecha (17-11-2026):** #221–#226. Ver §6. Banderas encendidas en producción; `WELCOME_RATE_FIRST` ya quitada (#413) | Línea base medida; acciones rápidas fusionadas | — |
 | **8.3 Dirección visual y prototipo 3D** | **Hecha (18-11-2026).** Ver §7 | **P-Gusto** y **P-3D** pasadas: dirección «Sala» firmada y 3D dentro del plan | — |
 | **8.4 Sistema y deuda de interfaz** | **Hecha (21-11-2026):** #233–#266. Ver §11 | Componentes con estados y sin fallos graves de accesibilidad | — |
 | **8.5 Pantallas** | **En curso.** Ver §12. Rediseño pantalla a pantalla, cada una detrás de una bandera; **P-Uso** antes del 100 %. El 3D de la ficha entra aquí (P-3D pasada). El hero se renueva cada mes con lo nuevo (§1, 20-11-2026) | Todas las pantallas con el diseño nuevo | 5–9 |
@@ -127,11 +127,11 @@ Migraciones, si la conversión de ids las necesita: expandir → usar → contra
 - **Registrar más rápido.** «+» en las tarjetas de Descubrir: guarda como Pendiente y avisa con «Deshacer» (#222, bandera `QUICK_ADD`). Estado y nota desde la tarjeta de la Biblioteca, con el diálogo de la ficha (#226, bandera `LIBRARY_QUICK_EDIT`).
 - **Volver** (#223, sin bandera). La fila «Continúa donde lo dejaste» y el «+1» ya existían; ahora lo que está en curso va primero y caben 12 tarjetas.
 - **Invitar** (#224, sin bandera). El perfil con su imagen de enlace y la invitación con enlace firmado ya existían; la lista pública tiene ahora su propia imagen de enlace.
-- **Llegar** (#225, bandera `WELCOME_RATE_FIRST`). La bienvenida empieza por puntuar: notas → nombre → recomendaciones. El alta con Google sin la casilla de edad y términos conserva el orden de siempre.
+- **Llegar** (#225, bandera `WELCOME_RATE_FIRST`, quitada en #413 con un solo camino). La bienvenida empieza por puntuar: notas → recomendaciones → nombre. El alta con Google sin la casilla de edad y términos conserva el orden de siempre.
 
 **Pendiente:**
-- Encender en Vercel (producción) `QUICK_ADD=1`, `WELCOME_RATE_FIRST=1` y `LIBRARY_QUICK_EDIT=1`, redesplegar y pasar `produccion` a `on` en `banderas.json`. Las tres caducan el 16-01-2027 (60 días): antes, se quita la bandera y queda un solo camino.
-- **P-Números:** repetir la medición hacia el 15-12-2026 (4 semanas) y añadirla a la línea base.
+- ~~Encender en Vercel las tres banderas~~. Hecho: `QUICK_ADD` y `LIBRARY_QUICK_EDIT` están en `on` en producción (`banderas.json`) y `WELCOME_RATE_FIRST` se quitó en #413. Antes del 16-01-2027 (60 días) se quitan también `QUICK_ADD` y `LIBRARY_QUICK_EDIT`: queda un solo camino.
+- **P-Números:** repetir la medición y añadirla a la línea base. Aplazada por la caída de Vercel: ~21-01-2027, 4 semanas después de la reanudación (§12).
 - Comprobar en Supabase que la confirmación de correo sigue apagada en producción; con ella encendida, el alta con correo no cabe en un minuto.
 
 Lo que sigue es el encargo con el que arrancó la fase.
