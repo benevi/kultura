@@ -85,7 +85,7 @@ Detalle en [`legal/terminos/README.md`](legal/terminos/README.md).
 |---|---|---|---|
 | **8.0 Preparación** | Ya hecho: `/privacy` (#173), inventario de portadas (#174), licencias (#176), notificaciones (#177), plan de Vercel (#178), canal de retirada (#179), términos de proveedores (#210), borradores de correo (#212) | Este plan aprobado | — |
 | **8.1 API oficiales y atribución** | **Hecha (17-11-2026):** #216, #217, #218, #219. Ver §5 | Ninguna llamada a una API no oficial; atribución completa | — |
-| **8.2 Crecer** | **Hecha (17-11-2026):** #221–#226. Ver §6. Falta encender tres banderas en Vercel | Línea base medida; acciones rápidas fusionadas | — |
+| **8.2 Crecer** | **Hecha (17-11-2026):** #221–#226. Ver §6. Banderas encendidas en producción; `WELCOME_RATE_FIRST` ya quitada (#413) | Línea base medida; acciones rápidas fusionadas | — |
 | **8.3 Dirección visual y prototipo 3D** | **Hecha (18-11-2026).** Ver §7 | **P-Gusto** y **P-3D** pasadas: dirección «Sala» firmada y 3D dentro del plan | — |
 | **8.4 Sistema y deuda de interfaz** | **Hecha (21-11-2026):** #233–#266. Ver §11 | Componentes con estados y sin fallos graves de accesibilidad | — |
 | **8.5 Pantallas** | **En curso.** Ver §12. Rediseño pantalla a pantalla, cada una detrás de una bandera; **P-Uso** antes del 100 %. El 3D de la ficha entra aquí (P-3D pasada). El hero se renueva cada mes con lo nuevo (§1, 20-11-2026) | Todas las pantallas con el diseño nuevo | 5–9 |
@@ -127,11 +127,11 @@ Migraciones, si la conversión de ids las necesita: expandir → usar → contra
 - **Registrar más rápido.** «+» en las tarjetas de Descubrir: guarda como Pendiente y avisa con «Deshacer» (#222, bandera `QUICK_ADD`). Estado y nota desde la tarjeta de la Biblioteca, con el diálogo de la ficha (#226, bandera `LIBRARY_QUICK_EDIT`).
 - **Volver** (#223, sin bandera). La fila «Continúa donde lo dejaste» y el «+1» ya existían; ahora lo que está en curso va primero y caben 12 tarjetas.
 - **Invitar** (#224, sin bandera). El perfil con su imagen de enlace y la invitación con enlace firmado ya existían; la lista pública tiene ahora su propia imagen de enlace.
-- **Llegar** (#225, bandera `WELCOME_RATE_FIRST`). La bienvenida empieza por puntuar: notas → nombre → recomendaciones. El alta con Google sin la casilla de edad y términos conserva el orden de siempre.
+- **Llegar** (#225, bandera `WELCOME_RATE_FIRST`, quitada en #413 con un solo camino). La bienvenida empieza por puntuar: notas → recomendaciones → nombre. El alta con Google sin la casilla de edad y términos conserva el orden de siempre.
 
 **Pendiente:**
-- Encender en Vercel (producción) `QUICK_ADD=1`, `WELCOME_RATE_FIRST=1` y `LIBRARY_QUICK_EDIT=1`, redesplegar y pasar `produccion` a `on` en `banderas.json`. Las tres caducan el 16-01-2027 (60 días): antes, se quita la bandera y queda un solo camino.
-- **P-Números:** repetir la medición hacia el 15-12-2026 (4 semanas) y añadirla a la línea base.
+- ~~Encender en Vercel las tres banderas~~. Hecho: `QUICK_ADD` y `LIBRARY_QUICK_EDIT` están en `on` en producción (`banderas.json`) y `WELCOME_RATE_FIRST` se quitó en #413. Antes del 16-01-2027 (60 días) se quitan también `QUICK_ADD` y `LIBRARY_QUICK_EDIT`: queda un solo camino.
+- **P-Números:** repetir la medición y añadirla a la línea base. Aplazada por la caída de Vercel: ~21-01-2027, 4 semanas después de la reanudación (§12).
 - Comprobar en Supabase que la confirmación de correo sigue apagada en producción; con ella encendida, el alta con correo no cabe en un minuto.
 
 Lo que sigue es el encargo con el que arrancó la fase.
@@ -266,55 +266,59 @@ Recogidas enseñándole una lista de webs y apps; son sus palabras, resumidas.
 - En Descubrir: dos botones × con el mismo nombre, un error de carga que no se anuncia y el botón de pausa cambia `aria-pressed` y `aria-label` a la vez.
 - El simulado de Supabase del arnés de accesibilidad no cubre los embebidos por columna ni `discover_groups`.
 
-## 12. Fase 8.5 · Estado y desviaciones (25-11-2026)
+## 12. Fase 8.5 · Estado y desviaciones (12-12-2026)
 
 Plan de PRs: [`fase8/8-5-pantallas.md`](fase8/8-5-pantallas.md).
 
 ### Hecho (en `master`)
 
-| Pantalla | PRs | Bandera | Producción |
-|---|---|---|---|
-| Ficha | F1 #270 · F2 #273–#278 · F3 #279 · F4 #281–#283 · F5 #284–#286 · F6 (preparación) #287–#290 | `SALA_FICHA` | `prueba` |
-| Biblioteca | B1 #291 · B2 #292 | `SALA_BIBLIOTECA` | `prueba` |
-| Descubrir | D1 #299 · D2 #300 · nombres de plataforma #301 | `SALA_DESCUBRIR` | `prueba` |
-| Inicio | I1 #303 · I2a #306 · I2b-1 #311 · I2b-2 #312 | `SALA_INICIO` | apagada |
+Todas las pantallas del plan tienen su versión «Sala», cada una detrás de su bandera. Ninguna ha pasado todavía P-Uso ni está al 100 %.
 
-Ninguna pantalla ha pasado todavía P-Uso ni está al 100 %.
+| Pantalla | PRs | Bandera | Producción | Caduca (60 días) |
+|---|---|---|---|---|
+| Ficha | F1 #270 · F2 #273–#278 · F3 #279 · F4 #281–#283 · F5 #284–#286 · F6 #287–#298 · #433, #436, #437, #442 | `SALA_FICHA` | `prueba` | 20-01-2027 |
+| Biblioteca | B1 #291 · B2 #292 | `SALA_BIBLIOTECA` | `prueba` | 23-01-2027 |
+| Descubrir | D1 #299 · D2 #300 · #301 | `SALA_DESCUBRIR` | `prueba` | 23-01-2027 |
+| Inicio | I1 #303 · I2a #306 · I2b-1 #311 · I2b-2 #312 · #313 | `SALA_INICIO` | apagada | 24-01-2027 |
+| Perfil y páginas públicas | P1–P4 #316–#319 · privacidad #320–#323 | `SALA_PERFIL` | apagada | 25-01-2027 |
+| Listas | L1–L5 #324, #326, #327, #329, #330 | `SALA_LISTAS` | apagada | 26-01-2027 |
+| Marca y armazón | M1 #328 · M2 #331 · M3 #332 | `SALA_MARCA` | apagada | 27-01-2027 |
+| Ajustes | A0–A5 #334–#338, #340 · exportación #341 | `SALA_AJUSTES` | apagada | 29-01-2027 |
+| Amigos | AM0 #342, #343 · AM1–AM4 #344–#347 · #434 | `SALA_AMIGOS` | apagada | 29-01-2027 |
+| Grupos | G0 #349–#352, #355 · G1–G6 #353, #354, #356–#359 | `SALA_GRUPOS` | apagada | 30-01-2027 |
+| Chat | C0 #361, #362, #364 · C1–C6 #365–#370 · #439 | `SALA_CHAT` | apagada | 31-01-2027 |
+| Calendario | Cal0 #372–#375 · Cal1–Cal5b #378–#383 | `SALA_CALENDARIO` | apagada | 31-01-2027 |
+| Avisos | Av0 #385–#395, #441 · Av1–Av4 #396–#399 | `SALA_AVISOS` | apagada | 02-02-2027 |
+| Entrada (portada, acceso y bienvenida) | En0 #400–#413 · En1–En6 #414–#418, #420–#422, #424–#429, #438, #440 | `SALA_ENTRADA` | apagada | 06-02-2027 |
+| 3D de la ficha | 3D-1 #430 · 3D-3a #431 · 3D-3b #435 · 3D-3c #432 | `SALA_FICHA_3D` | apagada | 07-02-2027 |
+
+Migraciones de la 8.5 ya aplicadas en producción, con copia previa: 000007 (miembros de listas), 000008 (volver a una conversación), 000009 (avisos huérfanos), 000010 (la demo no ve bibliotecas «Cualquiera con cuenta»), 000011 (nadie se hace amigo de la demo), 000012 (`media_depth`, 3D-1) y 000013 (permisos de `notifications`).
 
 ### Desviaciones respecto al plan
 
-1. **Coste.** No se ha pagado nada, pero se agotaron los límites gratuitos de Vercel y la web está caída hasta la reanudación (§1, 25-11-2026). El plan solo vigilaba el presupuesto de Lighthouse, no el consumo de CPU ni de imágenes.
-   - Se está analizando qué consume y se recorta en PRs pequeños.
-   - MangaDex, ComicVine y Steam siguen por el optimizador (§1, 17-11-2026).
-2. **En anchura, sin cerrar pantallas.** Hay cuatro pantallas en «Sala» y ninguna al 100 %. Con la caída, el margen hasta las caducidades se estrecha (ver calendario).
-3. **P-Números (8.2) se aplaza.** Medir el 15-12-2026 con la web caída daría una bajada que no se debe al diseño. Se mide 4 semanas después de la reanudación.
-4. **El 3D de la ficha** (3D-1 a 3D-4) no ha empezado.
-5. **El hero mensual** (#269) depende del texto de `/privacy` (#271), que tiene conflictos desde el 21-11. Falta decidir en qué hueco de la 8.5 entra.
-6. **El saneamiento** cerró la fase 12, pero la 10 (monitorización) sigue a medias: métricas base y errores de Sentry por semana.
+1. **Coste.** No se ha pagado nada, pero se agotaron los límites gratuitos de Vercel y la web está caída hasta la reanudación (§1, 25-11-2026). Se recortó el consumo en #305, #307–#310; `FICHA_ISR` sigue apagada. Víctor decidió el 09-12 no pagar Pro y esperar.
+2. **En anchura, sin cerrar pantallas.** Todo está construido, pero nada ha pasado P-Uso. Las 15 banderas caducan entre el 20-01 y el 07-02-2027: o pasan P-Uso y se quedan al 100 %, o hay que prorrogarlas con motivo.
+3. **P-Uso necesita probadores invitados.** No hay usuarios activos: los «3 usuarios actuales» de §3 no existen todavía.
+4. **P-Números (8.2) se aplaza.** Se mide 4 semanas después de la reanudación.
+5. **El 3D de la ficha** tiene hecho el motor, el giroscopio y los textos legales. Falta 3D-2a/2b (el endpoint que genera los mapas, en Vercel) y probarlo en un móvil real.
+6. **La portada vuelve a renovarse cada semana** (#423, abierto): Víctor eligió el 09-12 «con copias y relieve» en lugar del hero mensual. El hero mensual (#269) sigue abierto sin decidir.
+7. **El saneamiento** cerró la fase 12, pero la 10 (monitorización) sigue a medias.
 
 ### Calendario
 
 | Fecha | Qué |
 |---|---|
-| ~24-12-2026 | Vercel reanuda. Se comprueba la producción y el consumo |
-| 24-12 → 16-01-2027 | P-Uso de ficha, biblioteca y Descubrir (3 probadores, enlace de prueba, `f6-p-uso`) |
-| antes del 16-01-2027 | Quitar las banderas `QUICK_ADD`, `WELCOME_RATE_FIRST` y `LIBRARY_QUICK_EDIT` (caducan): queda un solo camino |
-| antes del 20-01-2027 | `SALA_FICHA` al 100 % y retirada de la ficha vieja y de `SalaButtonLazy`, o prórroga justificada en `banderas.json` |
-| antes del 23-01-2027 | Lo mismo con `SALA_BIBLIOTECA` y `SALA_DESCUBRIR` |
+| ~24-12-2026 | Vercel reanuda: comprobar producción y consumo; preview de `SALA_ENTRADA`; prueba en seco de #423 y después WebP con `srcset` en las imágenes de la portada; 3D-2a/2b |
+| 24-12 → 16-01-2027 | P-Uso de ficha, biblioteca y Descubrir (3 probadores con el enlace de prueba) y después del resto, por orden de caducidad |
+| antes del 16-01-2027 | Quitar `QUICK_ADD` y `LIBRARY_QUICK_EDIT` (caducan): queda un solo camino. `WELCOME_RATE_FIRST` ya se quitó en #413 |
+| 20-01 → 07-02-2027 | Cada bandera de «Sala» al 100 % y fuera el camino viejo, o prórroga justificada en `banderas.json` (fechas en la tabla) |
 | ~21-01-2027 | P-Números: 4 semanas después de la reanudación |
 
 ### Sin programar
 
-- **Ficha:**
-  - Da 404 cuando el proveedor tarda (§7).
-- **Biblioteca:**
-  - Orden «Actualizados hace menos» (toca servidor).
-  - Gráficas de seguimiento (opcional).
-- **Descubrir:**
-  - Tráiler al pasar el ratón: necesita una preferencia o un cambio en `/privacy`.
-- **Amigos:**
-  - «Buscar amigo» sin etiqueta accesible (§11).
-- **Supabase:**
-  - Comprobar que la confirmación de correo sigue apagada en producción (§6).
-- **Pruebas:**
-  - Lector de pantalla real, Safari y Firefox (§7).
+- **Biblioteca:** orden «Actualizados hace menos» (toca servidor); gráficas de seguimiento (opcional).
+- **Descubrir:** tráiler al pasar el ratón (necesita una preferencia o un cambio en `/privacy`).
+- **Portada:** WebP y varios tamaños en las imágenes del Storage, después de #423.
+- **Supabase:** comprobar que la confirmación de correo sigue apagada en producción (§6).
+- **Usuarios:** quitar los permisos de columnas de `users` («(b) PR 2»), tras desplegar #412.
+- **Pruebas:** lector de pantalla real, Safari y Firefox (§7).
