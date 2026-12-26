@@ -1,8 +1,8 @@
 {
   "_comentario": "Saneamiento 12.3. Cada bandera de entorno que enciende o apaga una función. scripts/check-flags.mjs (CI) falla si una bandera del código no está aquí, si una de aquí ya no está en el código, o si una no permanente pasa de 60 días desde `desde`: entonces se quita (el código se queda con un solo camino) o se renueva cambiando `desde` con el motivo en el PR. `produccion`: on, off o ? (sin comprobar).",
   "banderas": [
-    { "nombre": "WEEKLY_EMAIL", "dueno": "benevi", "desde": "2026-10-26", "produccion": "off", "para": "Resumen semanal por email (fuera del saneamiento, Q22)" },
-    { "nombre": "PUSH_ENABLED", "dueno": "benevi", "desde": "2026-10-26", "produccion": "off", "para": "Notificaciones push (fuera del saneamiento, Q14)" },
+    { "nombre": "WEEKLY_EMAIL", "dueno": "benevi", "desde": "2026-12-26", "produccion": "off", "para": "Resumen semanal por email (fuera del saneamiento, Q22). Renovada el 26-12-2026: sigue apagada y en los planes" },
+    { "nombre": "PUSH_ENABLED", "dueno": "benevi", "desde": "2026-12-26", "produccion": "off", "para": "Notificaciones push (fuera del saneamiento, Q14). Renovada el 26-12-2026: sigue apagada y en los planes" },
     { "nombre": "ANALYTICS_DISABLED", "dueno": "benevi", "desde": "2026-10-23", "produccion": "off", "para": "Interruptor de emergencia de la analítica", "permanente": "interruptor de apagado, no un despliegue gradual" },
     { "nombre": "QUICK_ADD", "dueno": "benevi", "desde": "2026-11-17", "produccion": "on", "para": "Fase 8.2: botón «+» en las tarjetas de Descubrir (añadir como Pendiente en un toque, con deshacer)" },
     { "nombre": "LIBRARY_QUICK_EDIT", "dueno": "benevi", "desde": "2026-11-17", "produccion": "on", "para": "Fase 8.2: cambiar estado y nota desde la tarjeta de la Biblioteca, sin entrar en la ficha" },
