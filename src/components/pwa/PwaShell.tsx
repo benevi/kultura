@@ -10,10 +10,10 @@ import { InstallPrompt, type InstallLabels } from "./InstallPrompt";
  * entre navegaciones; los textos llegan ya traducidos del servidor (sin
  * namespace extra en el proveedor del cliente).
  */
-export function PwaShell({ installLabels }: { installLabels: InstallLabels }) {
+export function PwaShell({ installLabels, sala = false }: { installLabels: InstallLabels; sala?: boolean }) {
   useEffect(() => {
     void setupServiceWorker();
   }, []);
 
-  return <InstallPrompt labels={installLabels} />;
+  return <InstallPrompt labels={installLabels} sala={sala} />;
 }

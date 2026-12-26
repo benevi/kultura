@@ -20,6 +20,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type 
 import { usePathname } from "next/navigation";
 import { KButton } from "@/components/ui/KButton";
 import { Logo } from "@/components/layout/Logo";
+import { SalaInstallCardLazy } from "./sala/SalaInstallCardLazy";
 import {
   detectPlatform,
   dismiss,
@@ -68,7 +69,8 @@ export function reportInstalled(platform: InstallPlatform, source: "banner" | "b
   }
 }
 
-export function InstallPrompt({ labels }: { labels: InstallLabels }) {
+/** `sala` (bandera SALA_MARCA, la lee el servidor): la tarjeta en «Sala». */
+export function InstallPrompt({ labels, sala = false }: { labels: InstallLabels; sala?: boolean }) {
   const pathname = usePathname();
   const titleId = useId();
   const [platform, setPlatform] = useState<InstallPlatform>("desktop");
@@ -166,6 +168,21 @@ export function InstallPrompt({ labels }: { labels: InstallLabels }) {
 
   if (!open) return null;
   const ios = platform === "ios";
+
+  if (sala) {
+    return (
+      <SalaInstallCardLazy
+        cardRef={cardRef}
+        titleId={titleId}
+        labels={labels}
+        ios={ios}
+        onInstall={install}
+        onLater={later}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}
+      />
+    );
+  }
 
   return (
     <aside
