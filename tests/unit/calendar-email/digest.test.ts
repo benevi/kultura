@@ -4,7 +4,7 @@
 // lotes, con baja en 1 clic (RFC 8058) y sin datos personales en los logs.
 // ============================================================
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
 import {
   runWeeklyDigest,
   supabaseDigestStore,
@@ -231,6 +231,10 @@ describe('runWeeklyDigest', () => {
   })
 
   it('fallo de red (¿salió o no?): se reintenta solo dentro de la ventana de la clave', async () => {
+    // El almacén de prueba sella `created_at` con la hora del sistema: se fija en
+    // el lunes para que el resultado no dependa del día en que corre el test.
+    vi.useFakeTimers({ now: MONDAY, toFake: ['Date'] })
+    onTestFinished(() => void vi.useRealTimers())
     const store = memoryStore([{ user_id: U1, consented_at: '2026-12-01T00:00:00Z' }], { [U1]: 'ana@example.com' })
     const monday = deps(store, { send: async () => ({ ok: false, reason: 'network_error' }) })
     await runWeeklyDigest(monday.d)
