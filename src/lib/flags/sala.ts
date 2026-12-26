@@ -241,6 +241,15 @@ export function salaMarcaForAll(): boolean {
 }
 
 /**
+ * `SALA_MARCA` para las tarjetas al compartir de /u (lista, perfil y nota).
+ * Las piden los servidores de WhatsApp, X…, que no traen la cookie de prueba:
+ * con `prueba` también salen en «Sala», para todos (Víctor, 26-12-2026).
+ */
+export function salaTarjetasEnabled(): boolean {
+  return salaFlagMode(process.env.SALA_MARCA) !== "off";
+}
+
+/**
  * `SALA_ENTRADA` para la portada (fase 8.5 En5, [Q3]): solo con `1`, sin leer
  * cookies, para que siga estática y en el CDN (un HTML por idioma). Con
  * `prueba` la portada sale como hoy; se revisa con capturas y un preview.

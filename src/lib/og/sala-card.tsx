@@ -1,6 +1,7 @@
 // ============================================================
 // KULTURA — Plantilla de tarjeta para compartir (OG) en «Sala» (fase 8.5, M1).
-// Aún no la usa ninguna ruta: M2 la conecta detrás de `SALA_MARCA`.
+// `SalaSiteCard` aún no la usa ninguna ruta; `SalaCoversCard`, las tarjetas de
+// /u (lista, perfil y nota) detrás de `SALA_MARCA` (`salaTarjetasEnabled`).
 //
 // 1200×630, fondo de «Sala» de noche, el logotipo en trazados (no depende de
 // la fuente), el titular en Anybody 800 y el lema en Instrument Sans. A la
@@ -9,7 +10,8 @@
 // de next/og no entiende OKLCH ni variables CSS: van los hex de los tokens.
 // ============================================================
 
-import { loadFont } from "@/lib/og/brand";
+import { ImageResponse } from "next/og";
+import { fontsOption, loadFont } from "@/lib/og/brand";
 import { SALA_COLOR } from "@/lib/design/sala-tokens";
 import { SALA_LOGO_HEIGHT, SALA_LOGOTYPE_WIDTH, SALA_SYMBOL_PATH, SALA_WORD_PATH } from "@/lib/brand/sala-logo";
 
@@ -82,4 +84,105 @@ export function SalaSiteCard({ title, lema, image }: SalaSiteCardProps) {
       )}
     </div>
   );
+}
+
+// ------------------------------------------------------------
+// Tarjetas de /u: una lista, un perfil o la nota de una obra.
+// Texto a la izquierda y hasta cuatro portadas enteras (2:3, sin recortar) a
+// la derecha: una llena la columna; de dos a cuatro, en cuadrícula de 2×2.
+// ------------------------------------------------------------
+
+const COVERS_W = 420;
+const COVERS_H = SALA_OG_SIZE.height;
+const TEXT_W = SALA_OG_SIZE.width - COVERS_W;
+const PADDING = 56;
+
+/** Ancho aproximado de una mayúscula de Anybody 800, en em. */
+const CAP_EM = 0.74;
+
+/** Cuerpo del titular: menor cuanto más largo, y que la palabra más larga quepa en la columna. */
+export function salaCardTitleSize(title: string): number {
+  const base = title.length <= 14 ? 96 : title.length <= 30 ? 76 : title.length <= 60 ? 60 : 46;
+  const longest = Math.max(1, ...title.split(/\s+/).map((w) => w.length));
+  return Math.min(base, Math.floor((TEXT_W - 2 * PADDING) / (longest * CAP_EM)));
+}
+
+export interface SalaCoversCardProps {
+  title: string;
+  /** Líneas debajo del titular (de quién es, cuántos títulos). */
+  lines: string[];
+  /** Portadas como data URI; `null`, un hueco del color del panel. */
+  covers: Array<string | null>;
+}
+
+export function SalaCoversCard({ title, lines, covers }: SalaCoversCardProps) {
+  const single = covers.length <= 1;
+  const cells = single ? [covers[0] ?? null] : Array.from({ length: 4 }, (_, i) => covers[i] ?? null);
+  const w = single ? COVERS_W : COVERS_W / 2;
+  const h = single ? COVERS_H : COVERS_H / 2;
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", background: DARK.background, color: DARK.ink }}>
+      <div
+        style={{
+          width: TEXT_W,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: PADDING,
+        }}
+      >
+        <SalaLogotype height={56} />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div
+            style={{
+              display: "flex",
+              fontFamily: "Anybody",
+              fontWeight: 800,
+              fontSize: salaCardTitleSize(title),
+              lineHeight: 1,
+              textTransform: "uppercase",
+            }}
+          >
+            {title}
+          </div>
+          {lines.filter(Boolean).map((line, i) => (
+            <div
+              key={i}
+              style={{
+                display: "flex",
+                fontFamily: "Instrument Sans",
+                fontWeight: 500,
+                fontSize: 30,
+                color: DARK.inkSecondary,
+                marginTop: i === 0 ? 24 : 8,
+              }}
+            >
+              {line}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ width: COVERS_W, height: "100%", display: "flex", flexWrap: "wrap", background: DARK.panel }}>
+        {cells.map((src, i) =>
+          src ? (
+            // eslint-disable-next-line @next/next/no-img-element -- satori pinta <img>, no next/image
+            <img key={i} src={src} alt="" width={w} height={h} style={{ objectFit: "cover" }} />
+          ) : (
+            <div key={i} style={{ width: w, height: h, background: DARK.panel }} />
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** La respuesta entera de una tarjeta de /u, con sus fuentes y la caché que diga quien la usa. */
+export async function salaCoversResponse(props: SalaCoversCardProps, cacheControl: string): Promise<ImageResponse> {
+  const fonts = await salaCardFonts(props.title, props.lines.join(""));
+  return new ImageResponse(<SalaCoversCard {...props} />, {
+    ...SALA_OG_SIZE,
+    ...fontsOption(fonts),
+    headers: { "cache-control": cacheControl },
+  });
 }
