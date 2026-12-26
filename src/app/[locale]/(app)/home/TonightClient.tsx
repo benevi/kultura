@@ -1,27 +1,20 @@
 'use client'
 
 // ============================================================
-// KULTURA — «Esta noche en tus plataformas» + «Sorpréndeme» (F-25, PRO-6)
+// KULTURA — «Esta noche en tus plataformas» (F-25, PRO-6)
 // Recibe del servidor SOLO los pendientes que ya se sabe que están en las
-// plataformas del usuario; «Sorpréndeme» elige uno al azar entre ellos (sin
-// repetir el anterior) y lo anuncia. Ninguna petición desde el navegador.
+// plataformas del usuario. Ninguna petición desde el navegador.
 // ============================================================
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { KButton } from '@/components/ui/KButton'
 import { PosterFrame } from '@/components/media/PosterFrame'
-import { IconDice } from '@/components/icons'
 import type { TonightPick } from '@/lib/home/tonight'
-import { pickIndex } from '@/lib/home/tonight-pick'
 
 function hrefOf(item: TonightPick): string {
   return `/media/${item.type}/${item.mediaId.split('_').slice(1).join('_')}`
 }
-
-// Compartido con «Sala» (`SalaHomeTonight`).
-export { pickIndex }
 
 function Poster({ item, sizes }: { item: TonightPick; sizes: string }) {
   return (
@@ -41,13 +34,6 @@ function Poster({ item, sizes }: { item: TonightPick; sizes: string }) {
 
 export function TonightClient({ picks, platforms }: { picks: TonightPick[]; platforms: string[] }) {
   const t = useTranslations('platforms')
-  const [index, setIndex] = useState<number | null>(null)
-  const pick = index === null ? null : picks[index]
-
-  function surprise() {
-    setIndex((prev) => pickIndex(picks.length, prev))
-  }
-
   return (
     <section aria-labelledby="tonight-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -59,42 +45,6 @@ export function TonightClient({ picks, platforms }: { picks: TonightPick[]; plat
             {t('tonightHint', { platforms: platforms.join(', ') })}
           </p>
         </div>
-        {picks.length > 0 && (
-          <KButton size="sm" onClick={surprise}>
-            <IconDice aria-hidden="true" className="mr-1.5 h-4 w-4" />
-            {pick ? t('surpriseAgain') : t('surprise')}
-          </KButton>
-        )}
-      </div>
-
-      {/* El resultado se anuncia en una frase (status) sin mover el foco del
-          botón; la tarjeta con el enlace va aparte. */}
-      <p role="status" className="sr-only">
-        {pick ? t('surprisePick', { title: pick.title, platforms: pick.platforms.join(', ') }) : ''}
-      </p>
-      <div>
-        {pick ? (
-          <div
-            className="flex items-center gap-4 rounded-bento border-2 border-accent-lime/60 bg-surface-default p-4"
-          >
-            <div className="w-20 flex-shrink-0 sm:w-24">
-              <Poster item={pick} sizes="96px" />
-            </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <p className="font-body text-xs font-extrabold uppercase tracking-wide text-text-tertiary">
-                {t('surpriseLabel')}
-              </p>
-              <p className="font-display text-lg font-extrabold leading-tight text-text-primary">{pick.title}</p>
-              <p className="font-body text-sm text-text-secondary">{t('surpriseOn', { platforms: pick.platforms.join(', ') })}</p>
-              <Link
-                href={hrefOf(pick)}
-                className="inline-flex min-h-11 items-center self-start font-body text-sm font-bold text-accent-pink underline-offset-4 hover:underline"
-              >
-                {t('surpriseOpen', { title: pick.title })}
-              </Link>
-            </div>
-          </div>
-        ) : null}
       </div>
 
       {picks.length === 0 ? (

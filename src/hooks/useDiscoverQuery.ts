@@ -7,7 +7,7 @@
 // única fuente de verdad y el servidor aplica todos los filtros.
 // ============================================================
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { MediaItem } from "@/types/media";
 import type { DiscoverResult } from "@/lib/api/discover";
 import { ApiError, apiFetch } from "@/lib/api/client";
@@ -20,8 +20,6 @@ export interface DiscoverQueryInput {
   /** Búsqueda de texto (E-DISCOVER-SEARCH-MERGE); vacía = catálogo. */
   query: string;
   locale: string;
-  /** Se llama al terminar cada petición vigente (con éxito o con error). */
-  onSettled?: () => void;
 }
 
 export interface DiscoverQueryState {
@@ -42,7 +40,6 @@ export function useDiscoverQuery({
   filterQuery,
   query,
   locale,
-  onSettled,
 }: DiscoverQueryInput): DiscoverQueryState {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -51,9 +48,6 @@ export function useDiscoverQuery({
   const [loading, setLoading] = useState(true);
   // Cada «Reintentar» sube el contador y el efecto vuelve a pedir.
   const [attempt, setAttempt] = useState(0);
-  // El aviso de fin no es una dependencia del fetch: cambiarlo no re-pide.
-  const settled = useRef(onSettled);
-  settled.current = onSettled;
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +77,6 @@ export function useDiscoverQuery({
       .finally(() => {
         if (!cancelled) {
           setLoading(false);
-          settled.current?.();
         }
       });
     return () => {

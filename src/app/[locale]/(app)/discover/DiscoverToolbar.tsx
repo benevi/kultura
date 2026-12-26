@@ -12,20 +12,17 @@ import { SearchBar } from "@/components/search/SearchBar";
 import { FilterBar, type FilterGroup } from "@/components/ui/FilterBar";
 import { TYPE_ORDER, type DiscoverType } from "@/lib/discover/type-filters";
 import { cn } from "@/lib/utils/index";
-import { IconDice, IconClose } from "@/components/icons";
+import { IconClose } from "@/components/icons";
 import { TYPE_ICONS } from "@/components/discover/discover-icons";
 
 export interface DiscoverToolbarProps {
   type: DiscoverType;
   query: string;
   isSearching: boolean;
-  /** Sin resultados, "Sorpréndeme" se deshabilita (pero sigue visible). */
-  canRandomize: boolean;
   filterGroups: FilterGroup[];
   activeFilters: Record<string, string | string[]>;
   onSearch: (query: string) => void;
   onClearSearch: () => void;
-  onRandom: () => void;
   onTypeChange: (type: string) => void;
   onFilterChange: (key: string, value: string | string[]) => void;
 }
@@ -34,12 +31,10 @@ export function DiscoverToolbar({
   type,
   query,
   isSearching,
-  canRandomize,
   filterGroups,
   activeFilters,
   onSearch,
   onClearSearch,
-  onRandom,
   onTypeChange,
   onFilterChange,
 }: DiscoverToolbarProps) {
@@ -61,28 +56,6 @@ export function DiscoverToolbar({
           type={type}
           className="flex-1 min-w-0"
         />
-        {/* "Sorpréndeme": SIEMPRE visible, solo deshabilitado sin resultados. */}
-        <button
-          type="button"
-          onClick={onRandom}
-          disabled={!canRandomize}
-          aria-label={tS("randomize")}
-          title={tS("randomize")}
-          className={cn(
-            "shrink-0 inline-flex items-center justify-center gap-1.5 rounded-button border px-3 py-2",
-            "text-sm font-body font-medium whitespace-nowrap",
-            "transition-all duration-150 ease-out",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-pink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base",
-            !canRandomize
-              ? // Deshabilitado sin apagarlo con opacidad (se quedaba por debajo
-                // de 4,5:1): texto terciario y borde discontinuo.
-                "bg-surface-elevated text-text-tertiary border-dashed border-surface-border cursor-not-allowed"
-              : "bg-surface-elevated text-text-secondary border-surface-border hover:text-text-primary hover:border-text-tertiary active:scale-[0.97] cursor-pointer"
-          )}
-        >
-          <IconDice className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden md:inline">{tS("randomize")}</span>
-        </button>
       </div>
 
       {/* Chip de búsqueda activa, con salida rápida al catálogo. */}

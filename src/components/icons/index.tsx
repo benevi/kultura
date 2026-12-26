@@ -296,21 +296,6 @@ export const IconChevronUp: KIcon = (props) => (
   </svg>
 )
 
-/** Dado — cara "5": cuerpo redondeado + 5 pips (círculos huecos vía evenodd). */
-export const IconDice: KIcon = (props) => (
-  <svg {...base(props)}>
-    <path
-      fillRule="evenodd"
-      d="M5.5,3 H18.5 A2.5,2.5 0 0 1 21,5.5 V18.5 A2.5,2.5 0 0 1 18.5,21 H5.5 A2.5,2.5 0 0 1 3,18.5 V5.5 A2.5,2.5 0 0 1 5.5,3 Z
-         M7.1,5.7 A1.6,1.6 0 1 0 7.1,8.9 A1.6,1.6 0 1 0 7.1,5.7 Z
-         M16.9,5.7 A1.6,1.6 0 1 0 16.9,8.9 A1.6,1.6 0 1 0 16.9,5.7 Z
-         M7.1,15.1 A1.6,1.6 0 1 0 7.1,18.3 A1.6,1.6 0 1 0 7.1,15.1 Z
-         M16.9,15.1 A1.6,1.6 0 1 0 16.9,18.3 A1.6,1.6 0 1 0 16.9,15.1 Z
-         M12,10.4 A1.6,1.6 0 1 0 12,13.6 A1.6,1.6 0 1 0 12,10.4 Z"
-    />
-  </svg>
-)
-
 /** Película — claqueta: barra superior a rayas + cuerpo. */
 export const IconFilm: KIcon = (props) => (
   <svg {...base(props)}>

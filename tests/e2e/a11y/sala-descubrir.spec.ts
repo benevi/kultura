@@ -1,5 +1,5 @@
 /**
- * Descubrir con «Sala» (fase 8.5 D1): buscador, tipos, «Sorpréndeme», la
+ * Descubrir con «Sala» (fase 8.5 D1): buscador, tipos, la
  * rejilla de `SalaWorkCard` y la paginación. D2: el panel de filtros, el
  * orden y el foco al cambiar de página. La red arranca con
  * `SALA_DESCUBRIR=prueba` (`env.cjs`) y este spec entra con la cookie de
@@ -155,7 +155,7 @@ test.describe("con «Sala»", () => {
     await expect(page.getByRole("alert").filter({ hasText: es.discover.sala.errorTitle })).toHaveCount(0);
   });
 
-  test("aria-pressed: los tipos (desde sm) y «Sorpréndeme», que se apaga pulsándolo otra vez", async ({ page }) => {
+  test("aria-pressed: los tipos (desde sm)", async ({ page }) => {
     // Los botones de tipo, desde 640 px; por debajo, el desplegable (prueba de 320 y 375 px).
     await page.setViewportSize({ width: 1024, height: 800 });
     await mockDiscover(page);
@@ -163,17 +163,6 @@ test.describe("con «Sala»", () => {
     const types = page.getByRole("group", { name: es.filters.type, exact: true });
     await expect(types.getByRole("button", { name: es.filters.movie, exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(types.getByRole("button", { name: es.filters.tv, exact: true })).toHaveAttribute("aria-pressed", "false");
-
-    const random = page.getByRole("button", { name: es.search.randomize, exact: true });
-    await expect(random).toHaveAttribute("aria-pressed", "false");
-    await random.focus();
-    await page.keyboard.press("Enter");
-    await expect(random).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("list", { name: GRID }).getByRole("listitem")).toHaveCount(1);
-    await expect(page.getByRole("status").filter({ hasText: "1 resultado aleatorio de 3" })).toBeVisible();
-    await page.keyboard.press("Enter");
-    await expect(random).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByRole("list", { name: GRID }).getByRole("listitem")).toHaveCount(3);
 
     await expect(page.getByRole("combobox", { name: es.filters.type, exact: true })).toBeHidden();
     await types.getByRole("button", { name: es.filters.tv, exact: true }).click();
@@ -184,7 +173,7 @@ test.describe("con «Sala»", () => {
     await mockDiscover(page, { hasMore: true });
     await openDiscover(page);
     const stops = await walkTab(page, 60);
-    const inView = stops.filter((s) => ["Matrix", es.discover.sala.searchLabel, es.search.randomize, es.discover.next].some((n) => s.name.includes(n)) || s.tag === "input");
+    const inView = stops.filter((s) => ["Matrix", es.discover.sala.searchLabel, es.discover.next].some((n) => s.name.includes(n)) || s.tag === "input");
     expect(inView.length, JSON.stringify(stops)).toBeGreaterThanOrEqual(3);
     // El anillo de las tarjetas va en el `::after` del enlace (cubre la tarjeta entera): se mide aparte.
     const titles = ITEMS.map((i) => i.title);
