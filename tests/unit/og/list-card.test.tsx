@@ -7,7 +7,7 @@
 // ============================================================
 
 // @vitest-environment node
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const h = vi.hoisted(() => ({
   responses: [] as Array<{ element: unknown; options: Record<string, unknown> }>,
@@ -80,5 +80,26 @@ describe("tarjeta OG de una lista pública", () => {
     expect(h.responses).toHaveLength(2);
     expect(h.posterDataUri).not.toHaveBeenCalled();
     expect(text(h.responses[0].element)).not.toContain("títulos");
+  });
+});
+
+describe("tarjeta de una lista en «Sala» (SALA_MARCA)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  // `prueba` también: quien la pide (WhatsApp, X…) no trae la cookie.
+  it.each(["prueba", "1"])("con SALA_MARCA=%s: mismos datos, portadas y caché", async (mode) => {
+    vi.stubEnv("SALA_MARCA", mode);
+    h.getPublicList.mockResolvedValue({
+      owner: { username: "Ana" },
+      list: { id: "l1", name: "Cine para un domingo", mediaType: "movie", items: [item(1, "a"), item(2, "b")] },
+    });
+    await card.default({ params: PARAMS });
+    const [{ element, options }] = h.responses;
+    const { props } = element as { props: { title: string; lines: string[]; covers: string[] } };
+    expect(props.title).toBe("Cine para un domingo");
+    expect(props.lines).toEqual(["Una lista de Ana en KULTURA.", "2 títulos"]);
+    expect(props.covers).toEqual(["data:image/jpeg;base64,a", "data:image/jpeg;base64,b"]);
+    expect(options).toMatchObject({ width: 1200, height: 630 });
+    expect((options.headers as Record<string, string>)["cache-control"]).toBe("public, max-age=300, s-maxage=600");
   });
 });
