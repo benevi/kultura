@@ -114,7 +114,7 @@ export function SalaDiscoverFilters({ groups, activeFilters, onChange, onClear }
   // Filtros puestos (uno por grupo, como la biblioteca); el orden no cuenta.
   const active = panelGroups.filter((g) => (isMulti(g) ? multi(activeFilters[g.key]).length > 0 : single(activeFilters[g.key]) !== "all")).length;
 
-  // Sin orden en la URL, el de la primera opción (el del proveedor), como hoy.
+  // Sin orden en la URL, el de la primera opción: el de por defecto.
   const sortValue = sortGroup ? single(activeFilters[sortGroup.key]) : "all";
   const sortShown = sortGroup?.options.some((o) => o.value === sortValue) ? sortValue : (sortGroup?.options[0]?.value ?? "");
 

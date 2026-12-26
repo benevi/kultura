@@ -83,7 +83,8 @@ export const RAWG_PLATFORM: Record<string, number> = {
 export const RAWG_ORDERING: Record<string, string> = {
   popularity: "-added",
   rating: "-rating",
-  release_desc: "-released",
+  // No «-released»: abre por juegos que nadie ha añadido. Ver `rawgRecentWindow`.
+  release_desc: "-added",
   release_asc: "released",
   title_az: "name",
   title_za: "-name",
@@ -162,6 +163,19 @@ export function rawgDatesWindow(
   return `${clamped.start},${clamped.end}`;
 }
 
+/**
+ * «Más recientes» (medido el 26-12-2026): RAWG no deja pedir un mínimo de
+ * gente, y Metacritic no cubre lo de los dos últimos años. Se piden los más
+ * añadidos de los últimos 90 días (365 con género o plataforma, que tienen
+ * menos) y cada página se ordena por fecha (`families/game.ts`). Con un año
+ * elegido, los de ese año.
+ */
+export function rawgRecentWindow(filters: RawgFilters, today: Date = new Date()): string {
+  if (rawgDates(filters.year)) return rawgDatesWindow(filters.year, today);
+  const days = filters.genre?.length || filters.platform?.length ? 365 : 90;
+  return `${todayIso(new Date(today.getTime() - days * 86_400_000))},${todayIso(today)}`;
+}
+
 // ── Filtros de entrada (subconjunto canónico relevante a RAWG) ───────────────────
 // Nota: status/horas se aceptan en el tipo pero se IGNORAN (oculto para game).
 
@@ -221,7 +235,7 @@ export function buildRawgDiscoverParams(
   if (platforms.length > 0) params.platforms = platforms.join(",");
 
   // Siempre presente: acota el catálogo a lo ya publicado (E-GAMES-FUTURO).
-  params.dates = rawgDatesWindow(filters.year);
+  params.dates = filters.sort === "release_desc" ? rawgRecentWindow(filters) : rawgDatesWindow(filters.year);
 
   return params;
 }

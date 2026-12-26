@@ -269,7 +269,8 @@ export function buildTmdbDiscoverParams(
   const wantsUpcoming = mediaType === "tv" && filters.status === "upcoming";
 
   const params: Record<string, string> = {
-    sort_by: tmdbSortBy(mediaType, filters.sort),
+    // De lo que no se ha estrenado no hay «más recientes»: saldría lo más lejano.
+    sort_by: tmdbSortBy(mediaType, wantsUpcoming && filters.sort === "release_desc" ? "popularity" : filters.sort),
   };
 
   // Suelo de votos (E94): descarta contenido con muy pocos votos. Mismo umbral
