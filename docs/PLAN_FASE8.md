@@ -272,24 +272,24 @@ Plan de PRs: [`fase8/8-5-pantallas.md`](fase8/8-5-pantallas.md).
 
 ### Hecho (en `master`)
 
-Todas las pantallas del plan tienen su versión «Sala», cada una detrás de su bandera. Ninguna ha pasado todavía P-Uso ni está al 100 %.
+Todas las pantallas del plan tienen su versión «Sala», cada una detrás de su bandera. Producción se desplegó el 26-12-2026 (`9257fe80`), con todas en `prueba` salvo el 3D. Ninguna ha pasado todavía P-Uso ni está al 100 %.
 
 | Pantalla | PRs | Bandera | Producción | Caduca (60 días) |
 |---|---|---|---|---|
 | Ficha | F1 #270 · F2 #273–#278 · F3 #279 · F4 #281–#283 · F5 #284–#286 · F6 #287–#298 · #433, #436, #437, #442 | `SALA_FICHA` | `prueba` | 20-01-2027 |
 | Biblioteca | B1 #291 · B2 #292 | `SALA_BIBLIOTECA` | `prueba` | 23-01-2027 |
 | Descubrir | D1 #299 · D2 #300 · #301 | `SALA_DESCUBRIR` | `prueba` | 23-01-2027 |
-| Inicio | I1 #303 · I2a #306 · I2b-1 #311 · I2b-2 #312 · #313 | `SALA_INICIO` | apagada | 24-01-2027 |
-| Perfil y páginas públicas | P1–P4 #316–#319 · privacidad #320–#323 | `SALA_PERFIL` | apagada | 25-01-2027 |
-| Listas | L1–L5 #324, #326, #327, #329, #330 | `SALA_LISTAS` | apagada | 26-01-2027 |
-| Marca y armazón | M1 #328 · M2 #331 · M3 #332 | `SALA_MARCA` | apagada | 27-01-2027 |
-| Ajustes | A0–A5 #334–#338, #340 · exportación #341 | `SALA_AJUSTES` | apagada | 29-01-2027 |
-| Amigos | AM0 #342, #343 · AM1–AM4 #344–#347 · #434 | `SALA_AMIGOS` | apagada | 29-01-2027 |
-| Grupos | G0 #349–#352, #355 · G1–G6 #353, #354, #356–#359 | `SALA_GRUPOS` | apagada | 30-01-2027 |
-| Chat | C0 #361, #362, #364 · C1–C6 #365–#370 · #439 | `SALA_CHAT` | apagada | 31-01-2027 |
-| Calendario | Cal0 #372–#375 · Cal1–Cal5b #378–#383 | `SALA_CALENDARIO` | apagada | 31-01-2027 |
-| Avisos | Av0 #385–#395, #441 · Av1–Av4 #396–#399 | `SALA_AVISOS` | apagada | 02-02-2027 |
-| Entrada (portada, acceso y bienvenida) | En0 #400–#413 · En1–En6 #414–#418, #420–#422, #424–#429, #438, #440 | `SALA_ENTRADA` | apagada | 06-02-2027 |
+| Inicio | I1 #303 · I2a #306 · I2b-1 #311 · I2b-2 #312 · #313 | `SALA_INICIO` | `prueba` | 24-01-2027 |
+| Perfil y páginas públicas | P1–P4 #316–#319 · privacidad #320–#323 | `SALA_PERFIL` | `prueba` | 25-01-2027 |
+| Listas | L1–L5 #324, #326, #327, #329, #330 | `SALA_LISTAS` | `prueba` | 26-01-2027 |
+| Marca y armazón | M1 #328 · M2 #331 · M3 #332 | `SALA_MARCA` | `prueba` | 27-01-2027 |
+| Ajustes | A0–A5 #334–#338, #340 · exportación #341 | `SALA_AJUSTES` | `prueba` | 29-01-2027 |
+| Amigos | AM0 #342, #343 · AM1–AM4 #344–#347 · #434 | `SALA_AMIGOS` | `prueba` | 29-01-2027 |
+| Grupos | G0 #349–#352, #355 · G1–G6 #353, #354, #356–#359 | `SALA_GRUPOS` | `prueba` | 30-01-2027 |
+| Chat | C0 #361, #362, #364 · C1–C6 #365–#370 · #439 | `SALA_CHAT` | `prueba` | 31-01-2027 |
+| Calendario | Cal0 #372–#375 · Cal1–Cal5b #378–#383 | `SALA_CALENDARIO` | `prueba` | 31-01-2027 |
+| Avisos | Av0 #385–#395, #441 · Av1–Av4 #396–#399 | `SALA_AVISOS` | `prueba` | 02-02-2027 |
+| Entrada (portada, acceso y bienvenida) | En0 #400–#413 · En1–En6 #414–#418, #420–#422, #424–#429, #438, #440 | `SALA_ENTRADA` | `prueba` | 06-02-2027 |
 | 3D de la ficha | 3D-1 #430 · 3D-3a #431 · 3D-3b #435 · 3D-3c #432 | `SALA_FICHA_3D` | apagada | 07-02-2027 |
 
 Migraciones de la 8.5 ya aplicadas en producción, con copia previa: 000007 (miembros de listas), 000008 (volver a una conversación), 000009 (avisos huérfanos), 000010 (la demo no ve bibliotecas «Cualquiera con cuenta»), 000011 (nadie se hace amigo de la demo), 000012 (`media_depth`, 3D-1) y 000013 (permisos de `notifications`).
