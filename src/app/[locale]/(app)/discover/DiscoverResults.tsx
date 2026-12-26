@@ -1,6 +1,6 @@
 "use client";
 
-// KULTURA — Cuerpo de Descubrir: esqueleto, rejilla (con el aleatorio) o
+// KULTURA — Cuerpo de Descubrir: esqueleto, rejilla o
 // estado vacío según haya búsqueda, filtros o nada.
 
 import { useTranslations } from "next-intl";
@@ -10,14 +10,11 @@ import { QuickAddButton } from "@/components/media/QuickAddButton";
 import { GoogleBooksAttribution } from "@/components/media/GoogleBooksAttribution";
 import { googleBooksVolumeId } from "@/lib/media/google-books";
 import { cn } from "@/lib/utils/index";
-import { IconDice, IconClose } from "@/components/icons";
 import { DISCOVER_SKELETON_CELLS } from "@/components/discover/discover-icons";
 
 export interface DiscoverResultsProps {
   loading: boolean;
   items: MediaItem[];
-  /** "Sorpréndeme": si hay uno elegido, la rejilla muestra solo ese. */
-  randomItem: MediaItem | null;
   /** Agregado: badge de tipo por card (aquí los tipos se mezclan). */
   showType: boolean;
   /** Fase 8.2 (bandera QUICK_ADD): botón «+» en cada tarjeta. */
@@ -25,8 +22,6 @@ export interface DiscoverResultsProps {
   query: string;
   isSearching: boolean;
   hasActiveFilters: boolean;
-  onRandom: () => void;
-  onClearRandom: () => void;
   onClearSearch: () => void;
   onClearFilters: () => void;
 }
@@ -34,14 +29,11 @@ export interface DiscoverResultsProps {
 export function DiscoverResults({
   loading,
   items,
-  randomItem,
   showType,
   quickAdd = false,
   query,
   isSearching,
   hasActiveFilters,
-  onRandom,
-  onClearRandom,
   onClearSearch,
   onClearFilters,
 }: DiscoverResultsProps) {
@@ -60,38 +52,12 @@ export function DiscoverResults({
   }
 
   if (items.length > 0) {
-    const shown = randomItem ? [randomItem] : items;
     // Respaldo de la búsqueda de libros y de cómic: resultados de Google Books.
-    const fromGoogleBooks = shown.some((item) => googleBooksVolumeId(item) !== null);
+    const fromGoogleBooks = items.some((item) => googleBooksVolumeId(item) !== null);
     return (
       <>
-        {randomItem && (
-          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-accent-positive/30 bg-accent-positive/10 px-3 py-2 text-sm">
-            <span className="inline-flex items-center gap-1.5 text-text-primary">
-              <IconDice className="h-4 w-4 text-accent-positive" aria-hidden="true" />
-              {tS("showingRandom", { count: items.length })}
-            </span>
-            <div className="ml-auto flex items-center gap-3">
-              <button
-                type="button"
-                onClick={onRandom}
-                className="text-accent-info hover:text-accent-info/80 transition-colors"
-              >
-                {tS("randomizeAgain")}
-              </button>
-              <button
-                type="button"
-                onClick={onClearRandom}
-                aria-label={tF("reset")}
-                className="text-muted hover:text-text-primary transition-colors"
-              >
-                <IconClose className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        )}
         <MediaGrid
-          items={shown}
+          items={items}
           showType={showType}
           layout="bento"
           renderAction={quickAdd ? (item) => <QuickAddButton mediaId={item.id} title={item.title} /> : undefined}

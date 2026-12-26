@@ -308,9 +308,6 @@
     "noResults": "No encontramos nada para",
     "resultsFor": "Resultados para",
     "all": "Todos",
-    "randomize": "Sorpréndeme",
-    "randomizeAgain": "Otra vez",
-    "showingRandom": "1 resultado aleatorio de {count}",
     "googleBooksResults": "Resultados de búsqueda de Google Libros",
     "suggestionsLabel": "Sugerencias",
     "suggestionsCount": "{count, plural, =0 {Sin sugerencias} one {# sugerencia: usa las flechas para recorrerla} other {# sugerencias: usa las flechas para recorrerlas}}"
@@ -1495,13 +1492,7 @@
     "tonightEmptyHint": "Apunta películas o series como pendientes, o revisa qué plataformas tienes marcadas.",
     "tonightSetup": "¿Qué veo esta noche? Marca tus plataformas y te diremos cuáles de tus pendientes están en ellas.",
     "tonightSetupCta": "Elegir mis plataformas",
-    "editPlatforms": "Cambiar plataformas",
-    "surprise": "Sorpréndeme",
-    "surpriseAgain": "Otro",
-    "surpriseLabel": "Esta noche",
-    "surprisePick": "Esta noche: {title}, en {platforms}.",
-    "surpriseOn": "En {platforms}",
-    "surpriseOpen": "Ver «{title}»"
+    "editPlatforms": "Cambiar plataformas"
   },
   "calendar": {
     "nav": {

@@ -2,11 +2,11 @@
 // KULTURA — Inicio en «Sala», I2b-2: «Para ti», «Esta noche» y la actividad.
 // «Para ti» se comporta como `AiRecommendations` (nada se pide al montar, la
 // misma línea de privacidad con su enlace, error y límite con «Reintentar»);
-// «Sorpréndeme» elige y lo anuncia sin mover el foco; la actividad enseña sus
+// «Esta noche» enseña las que están en tus plataformas; la actividad enseña sus
 // tres estados.
 // ============================================================
 
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
 vi.mock('@/i18n/navigation', () => ({
@@ -129,20 +129,14 @@ const PICKS = [
 ]
 
 describe('«Esta noche» en «Sala»', () => {
-  it('«Sorpréndeme» elige una, lo anuncia y el foco se queda en el botón', () => {
+  it('las de tus plataformas, sin «Sorpréndeme»', () => {
     render(<SalaHomeTonight picks={PICKS} platforms={['Netflix', 'Max']} />)
     expect(screen.getAllByTestId('card')).toHaveLength(2)
-    const button = screen.getByRole('button', { name: 'surprise' })
-    button.focus()
-    act(() => fireEvent.click(button))
-    expect(screen.getAllByRole('status').find((el) => el.textContent?.startsWith('surprisePick'))).toHaveTextContent(/surprisePick\((Uno\|Netflix|Dos\|Max)\)/)
-    expect(screen.getAllByTestId('card')).toHaveLength(3)
-    expect(screen.getByRole('button', { name: 'surpriseAgain' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: /surprise/ })).not.toBeInTheDocument()
   })
 
-  it('sin nada esta noche: estado de bloque con la salida a Ajustes y sin «Sorpréndeme»', () => {
+  it('sin nada esta noche: estado de bloque con la salida a Ajustes', () => {
     render(<SalaHomeTonight picks={[]} platforms={['Netflix']} />)
-    expect(screen.queryByRole('button', { name: 'surprise' })).not.toBeInTheDocument()
     expect(screen.getByText('tonightEmpty')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'editPlatforms' })).toHaveAttribute('href', '/settings#platforms')
   })

@@ -1,6 +1,6 @@
 // ============================================================
 // Fase 8.5 · D1: Descubrir en «Sala» (SALA_DESCUBRIR). Buscador, tipos,
-// «Sorpréndeme», rejilla, error, vacíos y paginación; y los cuatro fallos que
+// rejilla, error, vacíos y paginación; y los cuatro fallos que
 // arregla de paso (imagen rota, × repetidas, error sin anunciar, aria-pressed).
 // ============================================================
 
@@ -54,9 +54,6 @@ function props(over: Partial<SalaDiscoverViewProps> = {}): SalaDiscoverViewProps
     items: ITEMS,
     fetchErrorKind: null,
     onRetry: vi.fn(),
-    randomItem: null,
-    onRandom: vi.fn(),
-    onClearRandom: vi.fn(),
     filterGroups: [],
     activeFilters: {},
     hasActiveFilters: false,
@@ -139,32 +136,16 @@ describe('SalaDiscoverView', () => {
     expect(p.onTypeChange).toHaveBeenCalledWith('tv')
   })
 
-  it('aria-pressed en los tipos y en «Sorpréndeme»', () => {
+  it('aria-pressed en los tipos', () => {
     const p = props()
-    const { rerender } = render(<SalaDiscoverView {...p} />)
+    render(<SalaDiscoverView {...p} />)
     const group = screen.getByRole('group', { name: 'filters.type' })
     expect(within(group).getByRole('button', { name: 'filters.movie' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(group).getByRole('button', { name: 'filters.tv' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(within(group).getByRole('button', { name: 'filters.tv' }))
     expect(p.onTypeChange).toHaveBeenCalledWith('tv')
-
-    const random = screen.getByRole('button', { name: 'search.randomize' })
-    expect(random).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(random)
-    expect(p.onRandom).toHaveBeenCalled()
-
-    rerender(<SalaDiscoverView {...p} randomItem={ITEMS[1]} />)
-    const pressed = screen.getByRole('button', { name: 'search.randomize' })
-    expect(pressed).toHaveAttribute('aria-pressed', 'true')
-    expect(within(screen.getByRole('list', { name: 'discover.sala.gridLabel' })).getAllByRole('listitem')).toHaveLength(1)
-    expect(screen.getByText('search.showingRandom:{"count":3}')).toHaveAttribute('role', 'status')
-    fireEvent.click(pressed)
-    expect(p.onClearRandom).toHaveBeenCalled()
-  })
-
-  it('«Sorpréndeme» sin obras: deshabilitado', () => {
-    render(<SalaDiscoverView {...props({ items: [] })} />)
-    expect(screen.getByRole('button', { name: 'search.randomize' })).toBeDisabled()
+    // Sin «Sorpréndeme» (26-12-2026).
+    expect(screen.queryByRole('button', { name: /random/i })).toBeNull()
   })
 
   it('error anunciado: la región alert existe antes y el aviso entra en ella, con «Reintentar»', () => {

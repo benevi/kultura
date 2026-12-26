@@ -414,50 +414,12 @@ describe("DiscoverClient — E59 F5e", () => {
     expect(screen.getByRole("group", { name: "filters" })).toBeInTheDocument();
   });
 
-  // ── E-RANDOMIZE-ALWAYS: "Sorpréndeme" siempre presente ──────────────────────
-
-  it("el botón Sorpréndeme está presente y deshabilitado con 0 resultados (nunca oculto)", async () => {
-    mockFetchOk([], 1);
-    current = new URLSearchParams("type=movie&page=1");
-    render(<DiscoverClient currentType="movie" currentPage={1} />);
-
-    const btn = await screen.findByRole("button", { name: "randomize" });
-    await waitFor(() => expect(btn).toBeDisabled());
-  });
-
-  it("con resultados, Sorpréndeme está habilitado y al pulsarlo muestra un único item con banner", async () => {
-    mockFetchOk([{ id: "a" }, { id: "b" }, { id: "c" }], 1);
-    current = new URLSearchParams("type=movie&page=1");
-    render(<DiscoverClient currentType="movie" currentPage={1} />);
-
-    const btn = await screen.findByRole("button", { name: "randomize" });
-    await waitFor(() => expect(btn).toBeEnabled());
-
-    fireEvent.click(btn);
-
-    // El grid pasa a mostrar solo 1 item (el aleatorio elegido).
-    await waitFor(() =>
-      expect(screen.getByTestId("media-grid")).toHaveTextContent("1")
-    );
-    expect(screen.getByText("randomizeAgain")).toBeInTheDocument();
-  });
-
-  it("quitar el aleatorio (X del banner) vuelve a mostrar el grid completo", async () => {
+  it("sin «Sorpréndeme»: junto al buscador no hay botón de obra al azar", async () => {
     mockFetchOk([{ id: "a" }, { id: "b" }], 1);
     current = new URLSearchParams("type=movie&page=1");
     render(<DiscoverClient currentType="movie" currentPage={1} />);
-
-    const btn = await screen.findByRole("button", { name: "randomize" });
-    await waitFor(() => expect(btn).toBeEnabled());
-    fireEvent.click(btn);
-    await waitFor(() =>
-      expect(screen.getByTestId("media-grid")).toHaveTextContent("1")
-    );
-
-    fireEvent.click(screen.getByLabelText("reset"));
-    await waitFor(() =>
-      expect(screen.getByTestId("media-grid")).toHaveTextContent("2")
-    );
+    await waitFor(() => expect(screen.getByTestId("media-grid")).toHaveTextContent("2"));
+    expect(screen.queryByRole("button", { name: /random/i })).toBeNull();
   });
 
   // ── E78: pills de tipo llevan icono propio, no emoji ────────────────────

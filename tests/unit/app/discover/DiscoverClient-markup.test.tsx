@@ -8,7 +8,7 @@
 // si cambia, algo de «Sala» se ha colado.
 // ============================================================
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MediaItem } from '@/types/media'
 
@@ -117,18 +117,6 @@ describe('DiscoverClient (sin «Sala»): marcado de hoy', () => {
     expect(container.innerHTML).toMatchSnapshot()
   })
 
-  it('aleatorio', async () => {
-    mockDiscover({ items: ITEMS, hasMore: false, totalPages: 1, fetchErrorKind: null })
-    vi.spyOn(Math, 'random').mockReturnValue(0)
-    const { container } = render(<DiscoverClient currentType="movie" currentPage={1} />)
-    await settle()
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'search.randomize' }))
-    })
-    expect(container.innerHTML).toMatchSnapshot()
-    vi.mocked(Math.random).mockRestore()
-  })
-
   it('error del catálogo (genérico)', async () => {
     mockDiscover({ items: [], hasMore: false, totalPages: 1, fetchErrorKind: 'generic' })
     const { container } = render(<DiscoverClient currentType="movie" currentPage={1} />)
@@ -195,7 +183,6 @@ describe('DiscoverClient con «Sala» (SALA_DESCUBRIR)', () => {
       isSearching: true,
       items: ITEMS,
       fetchErrorKind: null,
-      randomItem: null,
       currentPage: 2,
       hasMore: true,
       totalPages: 3,

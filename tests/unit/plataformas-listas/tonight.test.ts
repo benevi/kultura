@@ -1,6 +1,6 @@
 // ============================================================
 // F-25 (PRO-6) — «¿Qué veo esta noche?»: con Netflix y Filmin marcados,
-// solo salen (y «Sorpréndeme» solo elige) pendientes que están en ellas.
+// solo salen pendientes que están en ellas.
 // ============================================================
 
 import { describe, it, expect, vi } from 'vitest'
@@ -11,11 +11,9 @@ import {
   platformRegionFor,
 } from '@/lib/platforms/platforms'
 import { availableTonight, matchPlatforms, tmdbRefOf, TONIGHT_MAX_CHECKS } from '@/lib/home/tonight'
-import { pickIndex } from '@/app/[locale]/(app)/home/TonightClient'
 import type { TmdbProvidersResponse } from '@/lib/api/tmdb'
 
 vi.mock('@/lib/api/tmdb', () => ({ getMovieProviders: vi.fn(), getTVProviders: vi.fn() }))
-vi.mock('@/i18n/navigation', () => ({ Link: () => null }))
 
 const NETFLIX = 8
 const FILMIN = 63
@@ -108,13 +106,5 @@ describe('availableTonight', () => {
     const movie = vi.fn(async () => offer('ES', { flatrate: [[NETFLIX, 'Netflix']] }))
     await availableTonight(many, [NETFLIX], 'ES', 'es', { movie, tv: movie })
     expect(movie).toHaveBeenCalledTimes(TONIGHT_MAX_CHECKS)
-  })
-})
-
-describe('Sorpréndeme: pickIndex', () => {
-  it('nunca repite el anterior si hay más de uno', () => {
-    expect(pickIndex(3, 1, () => 0.4)).toBe(2)
-    expect(pickIndex(3, null, () => 0.4)).toBe(1)
-    expect(pickIndex(1, 0, () => 0.9)).toBe(0)
   })
 })
