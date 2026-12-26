@@ -16,6 +16,10 @@
 // de `discoverFilters.options.genre.<slug>` en el idioma pedido. Lo que no
 // está en ninguna tabla se deja como venía: mejor un chip en otro idioma que
 // inventar una traducción.
+//
+// Libros: Google Books encadena la jerarquía en una sola cadena ("Fiction /
+// Literary"). Se traduce por tramos y se quitan los que no dicen nada
+// ("General") o sobran al lado de uno concreto ("Fiction").
 // ============================================================
 
 // SOLO SERVIDOR: importa los JSON de textos completos para leer un subárbol.
@@ -30,6 +34,13 @@ import { resolveApiLocale } from "@/lib/api/locale";
 import { TMDB_GENRE_LABEL } from "@/lib/api/tmdb-maps";
 import { RAWG_GENRE_LABEL } from "@/lib/api/rawg-maps";
 import { ANILIST_GENRE_LABEL } from "@/lib/api/anilist-maps";
+import {
+  BOOK_BROAD_SLUGS,
+  BOOK_COMMA_HEADS,
+  BOOK_FICTION_SLUGS,
+  BOOK_GENERIC_SEGMENTS,
+  BOOK_GENRE_LABEL,
+} from "@/lib/api/book-genre-maps";
 
 /** Solo el subárbol `discoverFilters.options.genre` de cada idioma. */
 const LABELS: Record<"es" | "en", Record<string, string>> = {
@@ -73,6 +84,7 @@ export function genreLabelSlug(name: string): string | null {
     TMDB_GENRE_LABEL[key] ??
     ANILIST_GENRE_LABEL[key] ??
     RAWG_GENRE_LABEL[key] ??
+    BOOK_GENRE_LABEL[key] ??
     LABEL_TEXT_TO_SLUG[key] ??
     null
   );
@@ -85,15 +97,55 @@ export function localizeGenreLabel(name: string, locale?: string | null): string
   return LABELS[resolveApiLocale(locale)][slug] ?? name;
 }
 
-/** Lista de géneros en el idioma pedido, sin repetidos y en el mismo orden. */
+/** Un trozo de género: su slug si se conoce y, si no, el texto como venía. */
+type GenrePart = { slug: string | null; text: string };
+
+/** Tramos de una jerarquía de libros, o `null` si el nombre no es una. */
+function bookSegments(name: string): string[] | null {
+  const split = (sep: string) => name.split(sep).map((s) => s.trim()).filter(Boolean);
+  if (name.includes("/")) return split("/");
+  if (!name.includes(",")) return null;
+  const parts = split(",");
+  return parts.length > 1 && BOOK_COMMA_HEADS.has(normalizeGenreName(parts[0])) ? parts : null;
+}
+
+function genreParts(name: string): GenrePart[] {
+  const whole = genreLabelSlug(name);
+  const segments = whole ? null : bookSegments(name);
+  if (!segments) return [{ slug: whole, text: name }];
+  const head = genreLabelSlug(segments[0]);
+  const parts: GenrePart[] = [];
+  for (const text of segments) {
+    const key = normalizeGenreName(text);
+    if (BOOK_GENERIC_SEGMENTS.has(key)) continue;
+    // "Biography & Autobiography / Literary" no es ficción literaria.
+    if (key === "literary" && !(head && BOOK_FICTION_SLUGS.has(head))) continue;
+    parts.push({ slug: genreLabelSlug(text), text });
+  }
+  return parts.some((p) => p.slug) ? parts : [{ slug: null, text: name }];
+}
+
+/**
+ * Lista de géneros en el idioma pedido, sin repetidos y en el mismo orden. Una
+ * jerarquía de libros puede dar varias etiquetas; en español, el tramo que no
+ * se conoce se quita si el resto sí se ha traducido.
+ */
 export function localizeGenreLabels(
   genres: readonly string[] | undefined | null,
   locale?: string | null
 ): string[] {
-  const out: string[] = [];
+  const lang = resolveApiLocale(locale);
+  const parts: GenrePart[] = [];
   for (const g of genres ?? []) {
     if (typeof g !== "string" || !g.trim()) continue;
-    const label = localizeGenreLabel(g, locale);
+    const own = genreParts(g);
+    const someKnown = own.some((p) => p.slug);
+    parts.push(...own.filter((p) => p.slug || lang === "en" || !someKnown));
+  }
+  const specific = parts.filter((p) => !p.slug || !BOOK_BROAD_SLUGS.has(p.slug));
+  const out: string[] = [];
+  for (const { slug, text } of specific.length > 0 ? specific : parts) {
+    const label = (slug && LABELS[lang][slug]) || text;
     if (!out.includes(label)) out.push(label);
   }
   return out;

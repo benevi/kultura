@@ -8,6 +8,7 @@ import { discoverByGenre, TMDB_GENRE_MAP } from '@/lib/api/tmdb'
 import { normalizeMovie, normalizeTV } from '@/lib/api/normalizer'
 import type { TmdbSearchResponse, TmdbTVSearchResponse } from '@/lib/api/tmdb'
 import type { MediaItem } from '@/types/media'
+import { localizeGenreLabels } from '@/lib/api/genre-label-maps'
 
 /**
  * Convierte nombres de géneros a IDs TMDB.
@@ -49,7 +50,7 @@ export function localizeGenreNames(names: string[], locale?: string | null): str
   const out: string[] = []
   for (const name of names) {
     const id = TMDB_GENRE_MAP[name]
-    const label = id !== undefined ? labels[id] ?? name : name
+    const label = (id !== undefined ? labels[id] : undefined) ?? localizeGenreLabels([name], locale)[0] ?? name
     if (!out.includes(label)) out.push(label)
   }
   return out
