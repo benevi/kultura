@@ -242,3 +242,52 @@ describe("InstallPrompt", () => {
     spy.mockRestore();
   });
 });
+
+describe("InstallPrompt en «Sala» (SALA_MARCA)", () => {
+  it("mismos textos y botones, con el símbolo nuevo y sin las piezas de hoy", async () => {
+    inLibrary();
+    const { container } = render(<InstallPrompt labels={labels} sala />);
+    const event = fireBeforeInstallPrompt("accepted");
+    const card = await screen.findByRole("complementary", { name: labels.title });
+    expect(card).toHaveAttribute("data-sala-install");
+    expect(card).toHaveTextContent(labels.body);
+    expect(container.querySelector("[data-sala-logo]")).not.toBeNull();
+    expect(card.className).not.toMatch(/surface-|rounded/);
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: labels.action }));
+    });
+    expect(event.prompt).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("install-prompt")).toBeNull();
+  });
+
+  it("Escape la cierra y devuelve el foco adonde estaba", async () => {
+    inLibrary();
+    render(
+      <>
+        <button type="button">antes</button>
+        <InstallPrompt labels={labels} sala />
+      </>,
+    );
+    fireBeforeInstallPrompt();
+    const later = await screen.findByRole("button", { name: labels.later });
+    const before = screen.getByRole("button", { name: "antes" });
+    before.focus();
+    act(() => later.focus());
+    fireEvent.keyDown(later, { key: "Escape" });
+    expect(screen.queryByTestId("install-prompt")).toBeNull();
+    expect(document.activeElement).toBe(before);
+    expect(JSON.parse(window.localStorage.getItem(INSTALL_STORAGE_KEY)!).dismissedAt).toEqual(expect.any(Number));
+  });
+
+  it("iOS: los dos pasos y «Entendido»", async () => {
+    setUserAgent(IPHONE);
+    inLibrary();
+    render(<InstallPrompt labels={labels} sala />);
+    const card = await screen.findByRole("complementary", { name: labels.iosTitle });
+    expect(card).toHaveTextContent(labels.iosStepShare);
+    expect(card).toHaveTextContent(labels.iosStepAdd);
+    fireEvent.click(screen.getByRole("button", { name: labels.iosDone }));
+    expect(screen.queryByTestId("install-prompt")).toBeNull();
+  });
+});

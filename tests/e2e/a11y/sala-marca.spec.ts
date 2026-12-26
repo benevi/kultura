@@ -177,4 +177,34 @@ test.describe("pública con SALA_MARCA=1", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await expectNoHorizontalScroll(page, 320);
   });
+
+  test("el aviso «Instala KULTURA»: en «Sala», axe limpio, botones de 48 px y cabe en 320 px", async ({ page }) => {
+    await open(page, "/es/library");
+    // Chromium sin ventana no lanza `beforeinstallprompt`: se simula uno.
+    await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & Record<string, unknown>;
+      event.prompt = async () => undefined;
+      event.userChoice = Promise.resolve({ outcome: "dismissed" });
+      window.dispatchEvent(event);
+    });
+    const card = page.locator("[data-sala-install]");
+    await expect(card).toBeVisible();
+    await expect(card.locator("[data-sala-logo]")).toBeVisible();
+    await expectNoBlockingViolations(page, "aviso de instalar", "[data-sala-install]");
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const name of [es.pwa.install.action, es.pwa.install.later]) {
+        const box = await card.getByRole("button", { name, exact: true }).boundingBox();
+        expect(box!.height, `${name} a ${width}`).toBeGreaterThanOrEqual(48);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      }
+      // No tapa la barra inferior ni queda debajo de ella.
+      const bar = await page.locator(BOTTOM).boundingBox();
+      const box = await card.boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
+    }
+    await expectNoHorizontalScroll(page);
+    await card.getByRole("button", { name: es.pwa.install.later, exact: true }).click();
+    await expect(card).toHaveCount(0);
+  });
 });

@@ -270,6 +270,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/media/sala/SalaFichaStyles.tsx",
       "src/components/profile/sala/SalaProfile.tsx",
       "src/components/profile/sala/SalaProfileSkeleton.tsx",
+      "src/components/pwa/sala/SalaInstallCard.tsx",
       "src/components/sala/SalaScriptFonts.tsx",
       "src/components/settings/sala/SalaSettings.tsx",
       "src/components/settings/sala/SalaSettingsSkeleton.tsx",
