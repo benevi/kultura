@@ -8,7 +8,7 @@
 // NO inyecta la opción "all": eso lo hace FilterBar para kind single/min.
 // ============================================================
 
-import type { DiscoverType } from "@/lib/discover/type-filters";
+import { DEFAULT_DISCOVER_SORT, type DiscoverType } from "@/lib/discover/type-filters";
 import {
   TMDB_GENRE_MOVIE,
   TMDB_GENRE_TV,
@@ -160,7 +160,10 @@ export function getFilterOptions(
       }));
     }
     case "sort":
-      return optionsFromKeys(SORT_BY_TYPE[type]);
+      // El de por defecto, el primero; el resto, en el orden de la tabla.
+      return optionsFromKeys(SORT_BY_TYPE[type]).sort(
+        (a, b) => Number(b.value === DEFAULT_DISCOVER_SORT) - Number(a.value === DEFAULT_DISCOVER_SORT)
+      );
     case "status": {
       const record = STATUS_BY_TYPE[type];
       return record ? optionsFromKeys(record) : [];

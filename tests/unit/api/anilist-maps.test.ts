@@ -158,3 +158,26 @@ describe("aniListDateRange", () => {
     expect(aniListDateRange("")).toBeNull();
   });
 });
+
+describe("«Más recientes» en anime", () => {
+  it("con fecha, ya estrenado y con seguidores", () => {
+    const p = buildAniListDiscoverParams({ sort: "release_desc" });
+    expect(p).toMatchObject({ startDate_greater: 10000000, popularity_greater: 500, status_in: ["RELEASING", "FINISHED"] });
+    expect(p.startDate_lesser).toBeDefined();
+  });
+
+  it("el estado y el año elegidos mandan", () => {
+    const p = buildAniListDiscoverParams({ sort: "release_desc", status: "airing", year: "2020" });
+    expect(p).toMatchObject({ status: "RELEASING", startDate_greater: 20191231 });
+    expect(p.status_in).toBeUndefined();
+  });
+
+  it("lo que no se ha estrenado, por popularidad y sin mínimo; los demás órdenes no cambian", () => {
+    const up = buildAniListDiscoverParams({ sort: "release_desc", status: "upcoming" });
+    expect(up.sort).toEqual(["POPULARITY_DESC"]);
+    for (const p of [up, buildAniListDiscoverParams({ sort: "rating" })]) {
+      expect(p.popularity_greater).toBeUndefined();
+      expect(p.status_in).toBeUndefined();
+    }
+  });
+});

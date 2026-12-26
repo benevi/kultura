@@ -10,7 +10,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
-import { TYPE_FILTERS, paramKeyFor, type DiscoverType } from "@/lib/discover/type-filters";
+import { DEFAULT_DISCOVER_SORT, TYPE_FILTERS, paramKeyFor, type DiscoverType } from "@/lib/discover/type-filters";
 
 /**
  * Todos los parámetros de filtro que /api/discover parsea (discover-params.ts).
@@ -68,6 +68,15 @@ export function useDiscoverUrl(type: DiscoverType, query: string, { shallow = fa
     return out.toString();
   }, [searchParams]);
 
+  // Lo que se pide a la API: sin orden en la URL, el de por defecto viaja
+  // explícito (otra entrada en la caché de borde que la de antes, por
+  // popularidad). La búsqueda va por relevancia y no lo lleva.
+  const fetchQuery = useMemo(() => {
+    const out = new URLSearchParams(filterQuery);
+    if (!isSearching && !out.has("sort")) out.set("sort", DEFAULT_DISCOVER_SORT);
+    return out.toString();
+  }, [filterQuery, isSearching]);
+
   // Filtros activos por clave de UI, leídos por paramKey: multi → array.
   const activeFilters = useMemo(() => {
     const out: Record<string, string | string[]> = {};
@@ -97,7 +106,8 @@ export function useDiscoverUrl(type: DiscoverType, query: string, { shallow = fa
 
   return {
     isSearching,
-    filterQuery,
+    /** Filtros para la API: los de la URL y el orden por defecto si no hay otro. */
+    fetchQuery,
     activeFilters,
     /** Hay algún filtro en la URL (distingue "0 con filtros" de catálogo vacío). */
     hasActiveFilters: filterQuery !== "",

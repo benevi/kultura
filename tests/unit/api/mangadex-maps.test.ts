@@ -131,3 +131,10 @@ describe("filterByMinVolumesDex", () => {
     expect(filterByMinVolumesDex(items, null)).toHaveLength(3);
   });
 });
+
+describe("«Más recientes» en manga", () => {
+  it("por año y, dentro de cada uno, los más seguidos", () => {
+    const orders = buildMangaDexDiscoverParams({ sort: "release_desc" }).filter(([k]) => k.startsWith("order["));
+    expect(orders).toEqual([["order[year]", "desc"], ["order[followedCount]", "desc"]]);
+  });
+});

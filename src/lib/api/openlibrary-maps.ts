@@ -124,6 +124,9 @@ export const OPEN_LIBRARY_SORT: Record<string, string> = {
   release_asc: "old",
 };
 
+/** Lectores que pide «Más recientes». */
+const RECENT_MIN_READERS = 20;
+
 export function openLibrarySort(
   sort: string | null | undefined
 ): string | undefined {
@@ -239,9 +242,14 @@ export function buildOpenLibraryQuery(
       : Math.min(range.to, currentYear)
     : undefined;
 
-  const q = range
+  // «Más recientes» exige un mínimo de lectores: `sort=new` a secas abre por
+  // fichas sin nadie detrás (medido el 26-12-2026; con el suelo, 6.644 libros
+  // en español y 31.989 en inglés, en menos de 1 s).
+  const floor = openLibrarySort(filters.sort) === OPEN_LIBRARY_SORT.release_desc ? ` readinglog_count:[${RECENT_MIN_READERS} TO *]` : "";
+
+  const q = (range
     ? `${base} first_publish_year:[${range.from} TO ${to}]`
-    : base;
+    : base) + floor;
 
   const params: Record<string, string> = {
     language: languageOverride(filters.idioma) ?? openLibraryLanguage(locale),

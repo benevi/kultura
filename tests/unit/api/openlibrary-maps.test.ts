@@ -220,3 +220,11 @@ describe("OPEN_LIBRARY_SORT (E-BOOKS-SORT)", () => {
     expect(openLibrarySort("loquesea")).toBeUndefined();
   });
 });
+
+describe("«Más recientes» en libros", () => {
+  it("pide un mínimo de lectores; los demás órdenes, no", () => {
+    expect(buildOpenLibraryQuery({ sort: "release_desc" }, "es").q).toContain("readinglog_count:[20 TO *]");
+    expect(buildOpenLibraryQuery({ sort: "popularity" }, "es").q).not.toContain("readinglog_count");
+    expect(buildOpenLibraryQuery({}, "es").q).not.toContain("readinglog_count");
+  });
+});

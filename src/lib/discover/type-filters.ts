@@ -58,6 +58,14 @@ export interface FilterTrigger {
   align?: "end";
 }
 
+/**
+ * Orden de Descubrir cuando la URL no trae ninguno: lo más reciente primero
+ * (Víctor, 26-12-2026). Lo pide el cliente a la API de forma explícita
+ * (`useDiscoverUrl`) y es la primera opción del desplegable, la que se enseña
+ * sin nada elegido.
+ */
+export const DEFAULT_DISCOVER_SORT = "release_desc";
+
 // Triggers reutilizables (misma definición en varios tipos).
 const GENRE: FilterTrigger = { key: "genre", kind: "searchable", paramKey: "genre" };
 const YEAR: FilterTrigger = { key: "year", kind: "single", paramKey: "year" };

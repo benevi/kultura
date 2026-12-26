@@ -321,7 +321,7 @@ describe("fetchDiscoverData — books filtros (E-BOOKS-HIBRIDO)", () => {
       "en"
     );
     expect(searchOpenLibrary).toHaveBeenCalledWith(
-      'subject:"fantasy" first_publish_year:[2024 TO 2024]',
+      'subject:"fantasy" first_publish_year:[2024 TO 2024] readinglog_count:[20 TO *]',
       // E-BOOKS-PAGINA-FIJA: la página 2 arranca en la ventana 4, no en la 2
       // — cada página consume hasta tres ventanas.
       4,

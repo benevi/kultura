@@ -52,7 +52,7 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", qu
   const { items, hasMore, totalPages, fetchErrorKind, loading, retry } = useDiscoverQuery({
     type,
     page,
-    filterQuery: url.filterQuery,
+    filterQuery: url.fetchQuery,
     query: currentQuery,
     locale,
   });

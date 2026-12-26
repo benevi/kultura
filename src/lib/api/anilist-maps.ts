@@ -88,6 +88,16 @@ const ANILIST_SORT: Record<string, string> = {
   title_za: "TITLE_ROMAJI_DESC",
 };
 
+/**
+ * «Más recientes» pide además (medido el 26-12-2026): con fecha de estreno
+ * (`START_DATE_DESC` pone delante las obras SIN fecha), ya en emisión o
+ * terminadas, y con un mínimo de gente que la sigue; si no, la primera página
+ * eran cortos y vídeos sin seguidores.
+ */
+const RECENT_MIN_POPULARITY = 500;
+/** FuzzyDateInt por debajo de cualquier fecha real: deja fuera las que no tienen. */
+const ANY_START_DATE = 10000000;
+
 function anilistSort(sort: string | null | undefined): string {
   return (sort && ANILIST_SORT[sort]) || ANILIST_SORT.popularity;
 }
@@ -183,12 +193,18 @@ export function buildAniListDiscoverParams(
   // se resta 1 al umbral*10 para aproximar "≥ umbral" con "> umbral*10 - 1".
   const minScore = valoracionThreshold(filters.valoracion);
 
+  // De lo que no se ha estrenado no hay «más recientes»: por popularidad.
+  const recent = filters.sort === "release_desc" && !wantsUpcoming;
+  const sort = filters.sort === "release_desc" && wantsUpcoming ? "popularity" : filters.sort;
+
   return {
     genre_in: genre_in.length > 0 ? genre_in : undefined,
     status,
-    startDate_greater: range?.startDate_greater,
+    startDate_greater: range?.startDate_greater ?? (recent ? ANY_START_DATE : undefined),
     startDate_lesser,
-    sort: [anilistSort(filters.sort)],
+    ...(recent ? { popularity_greater: RECENT_MIN_POPULARITY } : {}),
+    ...(recent && !status ? { status_in: ["RELEASING", "FINISHED"] } : {}),
+    sort: [anilistSort(sort)],
     averageScore_greater: minScore !== null ? minScore * 10 - 1 : undefined,
   };
 }
