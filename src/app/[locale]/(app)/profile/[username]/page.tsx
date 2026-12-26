@@ -140,7 +140,7 @@ export default async function ProfilePage({ params }: Props) {
   const EMPTY_STATS = { totalItems: 0, totalCompleted: 0, totalInProgress: 0, byType: [], topGenres: [] }
   const [stats, recentCompleted, recentInProgress, recentPending, canShareCollection] = await Promise.all([
     // Biblioteca oculta (D-04b): ni se consulta (la RLS devolvería 0 filas).
-    libraryVisible ? getUserStats(profileUser.id) : Promise.resolve(EMPTY_STATS),
+    libraryVisible ? getUserStats(profileUser.id, { labelLocale: locale }) : Promise.resolve(EMPTY_STATS),
     libraryVisible ? getRecentLibraryByStatus(profileUser.id, 'completed', 8) : Promise.resolve([]),
     libraryVisible ? getRecentLibraryByStatus(profileUser.id, 'in_progress', 8) : Promise.resolve([]),
     // «Sala» no enseña «Pendientes» (decisión de Víctor del 26-11-2026): ni se consulta.

@@ -134,4 +134,18 @@ describe('getUserStats', () => {
     const result = await getUserStats('user-1')
     expect(result).toEqual({ totalItems: 0, totalCompleted: 0, totalInProgress: 0, byType: [], topGenres: [] })
   })
+
+  it('labelLocale: géneros en ese idioma, juntando los que son el mismo', async () => {
+    makeSupabaseResponse([
+      { status: 'completed', media: { type: 'anime', metadata: { genres: ['Action'] } } },
+      { status: 'completed', media: { type: 'movie', metadata: { genres: ['Acción'] } } },
+      { status: 'completed', media: { type: 'book', metadata: { genres: ['Fiction / Literary', 'Fiction / General'] } } },
+    ])
+    const { getUserStats } = await import('@/lib/library/stats')
+    expect((await getUserStats('user-1', { labelLocale: 'es' })).topGenres).toEqual([
+      { genre: 'Acción', count: 2 },
+      { genre: 'Ficción literaria', count: 1 },
+    ])
+    expect((await getUserStats('user-1')).topGenres.map((g) => g.genre)).toContain('Fiction / Literary')
+  })
 })

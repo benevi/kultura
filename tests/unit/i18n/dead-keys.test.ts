@@ -60,6 +60,7 @@ const SAME_TEXT_DIFFERENT_ROLE: { keys: string[]; why: string }[] = [
   { keys: ["legal.notice.sections.law.title", "legal.terms.sections.law.title"], why: "sección de dos documentos distintos" },
   { keys: ["pwa.offline.metaTitle", "pwa.offline.title"], why: "<title> y h1 de la página" },
   { keys: ["collection.heading", "collection.metaTitle"], why: "h1 y <title> de la página" },
+  { keys: ["discoverFilters.options.genre.manga", "discoverFilters.typeBadge.manga"], why: "género de un cómic y formato de la obra" },
 ];
 
 /**

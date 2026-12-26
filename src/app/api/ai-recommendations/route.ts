@@ -19,10 +19,22 @@ import { ok, rateLimit, requireUser } from '@/lib/api/route'
 import { getDailyAiRecommendations, readTodayAiRecommendations } from '@/lib/claude/recommendations'
 import { getStarterItems } from '@/lib/recommendations/starter'
 import { getUserStats } from '@/lib/library/stats'
+import { localizeGenreLabels } from '@/lib/api/genre-label-maps'
+import type { AiRecsResult } from '@/lib/claude/recommendations'
 
 // 5 req/min para GENERAR: frena a quien martillea la ruta cuando no hay nada
 // guardado (cada intento barre proveedores y puede gastar cupo de IA).
 const AI_LIMIT = { windowMs: 60_000, max: 5 }
+
+/** Los géneros se pintan en «por qué te la recomendamos»: van en el idioma de la página. */
+function withGenreLabels(result: AiRecsResult, locale: string): AiRecsResult {
+  return {
+    ...result,
+    recommendations: result.recommendations.map((rec) =>
+      rec.item.genres ? { ...rec, item: { ...rec.item, genres: localizeGenreLabels(rec.item.genres, locale) } } : rec
+    ),
+  }
+}
 
 /** GET /api/ai-recommendations */
 export async function GET(request: Request) {
@@ -38,7 +50,7 @@ export async function GET(request: Request) {
   // pulsaran cinco a la vez. Su biblioteca no cambia: una generación al día
   // les vale a todos.
   const today = await readTodayAiRecommendations(user.id, locale)
-  if (today) return ok(today)
+  if (today) return ok(withGenreLabels(today, locale))
 
   const limited = await rateLimit(request, { key: 'ai-recommendations', limit: AI_LIMIT, userId: user.id })
   if (limited) return limited
@@ -55,5 +67,5 @@ export async function GET(request: Request) {
     return ok({ ...result, starter })
   }
 
-  return ok(result)
+  return ok(withGenreLabels(result, locale))
 }
