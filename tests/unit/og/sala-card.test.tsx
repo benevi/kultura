@@ -11,9 +11,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ReactElement } from "react";
 
 const h = vi.hoisted(() => ({ loadFont: vi.fn() }));
-vi.mock("@/lib/og/brand", () => ({ loadFont: h.loadFont }));
+vi.mock("@/lib/og/brand", () => ({ loadFont: h.loadFont, fontsOption: () => ({}) }));
+vi.mock("next/og", () => ({ ImageResponse: class {} }));
 
-import { SalaSiteCard, SalaLogotype, salaCardFonts, SALA_OG_SIZE } from "@/lib/og/sala-card";
+import { SalaCoversCard, SalaSiteCard, SalaLogotype, salaCardFonts, salaCardTitleSize, SALA_OG_SIZE } from "@/lib/og/sala-card";
 import { SALA_SYMBOL_PATH, SALA_WORD_PATH } from "@/lib/brand/sala-logo";
 
 type Node = ReactElement<{ children?: unknown; src?: string; d?: string }>;
@@ -69,5 +70,30 @@ describe("tarjeta OG de «Sala»", () => {
     expect(h.loadFont).toHaveBeenCalledWith("Anybody", 800, "AL DÍA");
     expect(h.loadFont).toHaveBeenCalledWith("Instrument+Sans", 500, "Gratis");
     expect(fonts).toEqual([{ name: "Anybody" }]);
+  });
+});
+
+describe("tarjetas de /u en «Sala»", () => {
+  const imgs = (covers: Array<string | null>) =>
+    walk(SalaCoversCard({ title: "Cine", lines: ["Una lista de Ana", ""], covers }))
+      .filter((e) => e.type === "img")
+      .map((e) => e.props as { src?: string; width?: number; height?: number });
+
+  it("titular y líneas, sin las vacías", () => {
+    expect(texts(SalaCoversCard({ title: "Cine", lines: ["Una lista de Ana", ""], covers: [] }))).toEqual(["Cine", "Una lista de Ana"]);
+  });
+
+  it("portadas en 2:3, sin recortar: una sola llena la columna; varias, en 2×2", () => {
+    expect(imgs(["a"])).toEqual([expect.objectContaining({ src: "a", width: 420, height: 630 })]);
+    const four = imgs(["a", null, "c", "d"]);
+    expect(four.map((i) => i.src)).toEqual(["a", "c", "d"]);
+    for (const i of four) expect(i.width! / i.height!).toBeCloseTo(2 / 3);
+    expect(imgs([])).toEqual([]);
+  });
+
+  it("el titular encoge si es largo o si una palabra no cabe", () => {
+    expect(salaCardTitleSize("Cine")).toBe(96);
+    expect(salaCardTitleSize("Cine para un domingo")).toBe(76);
+    expect(salaCardTitleSize("w".repeat(20)) * 20 * 0.74).toBeLessThanOrEqual(668);
   });
 });

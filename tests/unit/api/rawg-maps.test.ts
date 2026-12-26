@@ -8,6 +8,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildRawgDiscoverParams,
   rawgOrdering,
+  rawgRecentWindow,
   rawgDates,
   rawgDatesWindow,
   rawgIsoDay,
@@ -41,7 +42,7 @@ describe("rawgOrdering", () => {
   it("claves canónicas → ordering RAWG", () => {
     expect(rawgOrdering("popularity")).toBe("-added");
     expect(rawgOrdering("rating")).toBe("-rating");
-    expect(rawgOrdering("release_desc")).toBe("-released");
+    expect(rawgOrdering("release_desc")).toBe("-added");
     expect(rawgOrdering("title_az")).toBe("name");
   });
 
@@ -152,7 +153,7 @@ describe("buildRawgDiscoverParams", () => {
   });
 
   it("sin filtro de año → ventana [inicio de catálogo, hoy]", () => {
-    const p = buildRawgDiscoverParams({ sort: "release_desc" });
+    const p = buildRawgDiscoverParams({ sort: "popularity" });
     expect(p.dates).toBe(`${RAWG_CATALOG_START},${rawgIsoDay(new Date())}`);
   });
 
@@ -357,5 +358,20 @@ describe("applyGamePostFilters (cadena AND)", () => {
   it("sin post-filtros → intactos", () => {
     const items = [game("a", { metacritic: 10 })];
     expect(applyGamePostFilters(items, {})).toHaveLength(1);
+  });
+});
+
+describe("«Más recientes» en juegos", () => {
+  const today = new Date("2026-12-26T12:00:00Z");
+
+  it("los más añadidos de los últimos 90 días; 365 con género o plataforma", () => {
+    expect(rawgRecentWindow({}, today)).toBe("2026-09-27,2026-12-26");
+    expect(rawgRecentWindow({ genre: ["rol"] }, today)).toBe("2025-12-26,2026-12-26");
+    expect(rawgRecentWindow({ platform: ["mac"] }, today)).toBe("2025-12-26,2026-12-26");
+  });
+
+  it("con un año elegido, los de ese año, sin pasar de hoy", () => {
+    expect(rawgRecentWindow({ year: "2020" }, today)).toBe("2020-01-01,2020-12-31");
+    expect(rawgRecentWindow({ year: "2026" }, today)).toBe("2026-01-01,2026-12-26");
   });
 });

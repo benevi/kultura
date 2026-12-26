@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 import { createTranslator } from "next-intl";
 import { C, loadFont, fontsOption } from "@/lib/og/brand";
 import { posterDataUri } from "@/lib/og/poster";
+import { salaTarjetasEnabled } from "@/lib/flags/sala";
+import { salaCoversResponse } from "@/lib/og/sala-card";
 import { getPublicCollection } from "@/lib/social/public-collection";
 import { PROFILE_OG_ID } from "@/components/pwa/share";
 import es from "../../../../../messages/es.json";
@@ -78,10 +80,15 @@ export default async function Image({ params }: { params: CardParams | Promise<C
     .filter((p): p is string => Boolean(p))
     .slice(0, 4);
   const posters = await Promise.all(sources.map(posterDataUri));
-  while (posters.length < 4) posters.push(null);
 
   const heading = t("ogHeading");
   const meta = t("listsCount", { count: lists.length });
+
+  if (salaTarjetasEnabled()) {
+    return salaCoversResponse({ title: displayName, lines: [heading, lists.length > 0 ? meta : ""], covers: posters }, OG_CACHE_CONTROL);
+  }
+
+  while (posters.length < 4) posters.push(null);
   const fonts = (
     await Promise.all([
       loadFont("Bricolage+Grotesque", 800, `kultura${displayName}`),

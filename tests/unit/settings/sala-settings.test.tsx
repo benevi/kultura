@@ -454,7 +454,8 @@ describe('Ajustes en «Sala» (A3): Avisos', () => {
     expect(putBodies()[0]).toMatchObject({ weekly: false })
     expect(screen.queryByRole('button', { name: 'weeklyEmailCancel' })).toBeNull()
     const sw = screen.getByRole('switch', { name: 'weeklyEmail' })
-    expect(sw).toHaveFocus()
+    // El foco llega en un efecto después de pintar «Anulado».
+    await waitFor(() => expect(sw).toHaveFocus())
     // El estado va también en la descripción del interruptor (el foco llega ahí).
     expect(sw).toHaveAccessibleDescription(expect.stringContaining('weeklyEmailCancelled'))
     expect(screen.getByText('weeklyEmailHowTo')).toBeInTheDocument()

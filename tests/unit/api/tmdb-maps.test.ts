@@ -391,3 +391,9 @@ describe("buildTmdbDiscoverParams — suelo de votos propio (E-BEST-VOTOS)", () 
     expect(buildTmdbDiscoverParams("tv", {})["vote_count.gte"]).toBe("50");
   });
 });
+
+describe("«Más recientes» y series sin estrenar", () => {
+  it("estado=upcoming va por popularidad, no por la fecha más lejana", () => {
+    expect(buildTmdbDiscoverParams("tv", { sort: "release_desc", status: "upcoming" }).sort_by).toBe("popularity.desc");
+  });
+});

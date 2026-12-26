@@ -169,6 +169,8 @@ const DISCOVER_QUERY = `
     $startDate_greater: FuzzyDateInt
     $startDate_lesser: FuzzyDateInt
     $status: MediaStatus
+    $status_in: [MediaStatus]
+    $popularity_greater: Int
     $sort: [MediaSort]
     $averageScore_greater: Int
   ) {
@@ -183,6 +185,8 @@ const DISCOVER_QUERY = `
         startDate_greater: $startDate_greater
         startDate_lesser: $startDate_lesser
         status: $status
+        status_in: $status_in
+        popularity_greater: $popularity_greater
         sort: $sort
         averageScore_greater: $averageScore_greater
       ) {
@@ -216,6 +220,8 @@ export interface AniListDiscoverParams {
   startDate_greater?: number;
   startDate_lesser?: number;
   status?: string;
+  status_in?: string[];
+  popularity_greater?: number;
   sort: string[];
   averageScore_greater?: number;
 }

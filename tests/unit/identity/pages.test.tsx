@@ -235,7 +235,7 @@ describe('/profile/[username] (D-04b y nombres antiguos)', () => {
   it('con permiso se ve como siempre', async () => {
     h.rpc.mockResolvedValue({ data: true, error: null })
     const tree = await page('ana')
-    expect(h.stats).toHaveBeenCalledWith('owner')
+    expect(h.stats).toHaveBeenCalledWith('owner', { labelLocale: 'es' })
     expect(texts(tree)).not.toContain('libraryHidden')
   })
 

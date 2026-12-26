@@ -48,7 +48,7 @@ export default async function AppLayout({
     <AppChrome user={user} profile={profile} unreadCount={unreadCount} sala={sala}>
       {children}
       {/* F-23: service worker y aviso de instalación (MOV-2, MOV-3). */}
-      <PwaShell installLabels={installLabels(t)} />
+      <PwaShell installLabels={installLabels(t)} sala={sala} />
     </AppChrome>
   )
 }

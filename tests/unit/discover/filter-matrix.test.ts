@@ -440,3 +440,9 @@ describe("Bridges naming (front paramKey → field canónico)", () => {
     expect(byKey("duracionmedia").paramKey).toBe("playtime");
   });
 });
+
+describe("orden por defecto (26-12-2026)", () => {
+  it.each(Object.keys(TYPE_FILTERS) as Array<keyof typeof TYPE_FILTERS>)("%s: «Más recientes» es la primera opción y sigue «Popularidad»", (type) => {
+    expect(getFilterOptions(type, "sort").slice(0, 2).map((o) => o.value)).toEqual(["release_desc", "popularity"]);
+  });
+});

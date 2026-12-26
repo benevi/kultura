@@ -11,6 +11,7 @@ import {
 import { TMDB_GENRE_LABEL } from "@/lib/api/tmdb-maps";
 import { RAWG_GENRE_LABEL } from "@/lib/api/rawg-maps";
 import { ANILIST_GENRE_LABEL } from "@/lib/api/anilist-maps";
+import { BOOK_GENRE_LABEL } from "@/lib/api/book-genre-maps";
 
 describe("genre-label-maps (DAT-2)", () => {
   it("traduce los combinados de TMDB TV que llegan en inglés con es-ES", () => {
@@ -38,6 +39,39 @@ describe("genre-label-maps (DAT-2)", () => {
     expect(localizeGenreLabel("Ciencia ficción", "en")).toBe("Sci-Fi");
     expect(localizeGenreLabel("Acción", "en")).toBe("Action");
     expect(localizeGenreLabel("Action", "en")).toBe("Action");
+  });
+
+  it("libros: traduce por tramos las jerarquías de Google Books", () => {
+    // El caso de Víctor: la ficha de «Persuasion».
+    expect(localizeGenreLabels(["Fiction / Literary", "Fiction / General"], "es")).toEqual(["Ficción literaria"]);
+    expect(localizeGenreLabels(["Fiction / Literary", "Fiction / General"], "en")).toEqual(["Literary fiction"]);
+    expect(localizeGenreLabels(["Fiction / Science Fiction / Space Opera"], "es")).toEqual(["Ciencia ficción", "Ópera espacial"]);
+    expect(localizeGenreLabels(["Juvenile Fiction / Fantasy & Magic", "Biography & Autobiography / Personal Memoirs"], "es")).toEqual([
+      "Infantil",
+      "Fantasía",
+      "Biografía",
+      "Memorias",
+    ]);
+    expect(localizeGenreLabels(["Comics & Graphic Novels / Manga / General"], "es")).toEqual(["Cómic y novela gráfica", "Manga"]);
+  });
+
+  it("libros: «Ficción» solo si no hay nada más concreto", () => {
+    expect(localizeGenreLabels(["Fiction"], "es")).toEqual(["Ficción"]);
+    expect(localizeGenreLabels(["Fiction / General"], "es")).toEqual(["Ficción"]);
+    expect(localizeGenreLabels(["Fiction", "Fantasy"], "es")).toEqual(["Fantasía"]);
+  });
+
+  it("libros: el tramo desconocido se quita en español y se conserva en inglés", () => {
+    expect(localizeGenreLabels(["History / Europe / Spain"], "es")).toEqual(["Historia"]);
+    expect(localizeGenreLabels(["History / Europe / Spain"], "en")).toEqual(["History", "Europe", "Spain"]);
+    expect(localizeGenreLabels(["Foo / Bar"], "es")).toEqual(["Foo / Bar"]);
+    expect(localizeGenreLabels(["Biography & Autobiography / Literary"], "es")).toEqual(["Biografía"]);
+  });
+
+  it("libros: comas de Open Library, sin partir nombres que las llevan", () => {
+    expect(localizeGenreLabels(["Fiction, romance, historical, general"], "es")).toEqual(["Romance", "Histórica"]);
+    expect(localizeGenreLabels(["Body, Mind & Spirit"], "es")).toEqual(["Espiritualidad"]);
+    expect(localizeGenreLabels(["Dune, the planet"], "es")).toEqual(["Dune, the planet"]);
   });
 
   it("lo desconocido se deja tal cual y no se repiten etiquetas", () => {
@@ -71,6 +105,7 @@ describe("genre-label-maps (DAT-2)", () => {
       ...Object.values(TMDB_GENRE_LABEL),
       ...Object.values(RAWG_GENRE_LABEL),
       ...Object.values(ANILIST_GENRE_LABEL),
+      ...Object.values(BOOK_GENRE_LABEL),
     ];
     const esGenre = es.discoverFilters.options.genre as Record<string, string>;
     const enGenre = en.discoverFilters.options.genre as Record<string, string>;

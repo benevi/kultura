@@ -118,6 +118,9 @@ export function buildMangaDexDiscoverParams(
 
   const { field, order } = mangaDexSort(filters.sort);
   params.push([`order[${field}]`, order]);
+  // MangaDex solo tiene el AÑO: dentro de cada uno, los más seguidos primero
+  // (sin esto, «Más recientes» abría por obras sin seguidores).
+  if (filters.sort === "release_desc") params.push(["order[followedCount]", "desc"]);
 
   return params;
 }

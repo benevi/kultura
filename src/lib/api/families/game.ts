@@ -13,7 +13,11 @@ export const gameFamily: FamilyAdapter = {
     const res = native ? await discoverGames(page, buildRawgDiscoverParams(filters)) : await getPopularGames(page);
     // POST-filtros (R4c-1): metacritic, estado, modo de juego y duración. No
     // cambian el fetch; se aplican tras normalizar.
-    const items = applyGamePostFilters(res.results.map((g) => normalizeGame(g)), filters);
+    const results =
+      filters.sort === "release_desc"
+        ? [...res.results].sort((a, b) => (b.released ?? "").localeCompare(a.released ?? ""))
+        : res.results;
+    const items = applyGamePostFilters(results.map((g) => normalizeGame(g)), filters);
     // E79-s3: sin tope, RAWG count=900360 daba 45018 páginas fantasma.
     return pageOf(items, page, pagesFromCount(res.count, 20));
   },

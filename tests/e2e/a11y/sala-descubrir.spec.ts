@@ -273,7 +273,9 @@ test.describe("con «Sala»", () => {
 
     // Orden: fuera del panel, otro select.
     const sort = page.getByRole("combobox", { name: es.discover.sala.sortLabel, exact: true });
-    await expect(sort).toHaveValue("popularity");
+    // Por defecto, lo más reciente: se enseña y se pide a la API sin estar en la URL.
+    await expect(sort).toHaveValue("release_desc");
+    expect(seen.at(-1)?.searchParams.get("sort")).toBe("release_desc");
     await sort.selectOption("rating");
     await expect(page).toHaveURL(/[?&]sort=rating/);
     await expect.poll(() => seen.at(-1)?.searchParams.get("sort")).toBe("rating");

@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 import { C, loadFont, fontsOption } from "@/lib/og/brand";
 import { posterDataUri } from "@/lib/og/poster";
+import { salaTarjetasEnabled } from "@/lib/flags/sala";
+import { salaCoversResponse } from "@/lib/og/sala-card";
 import { resolveRatingShare, splitRich, type RatingShareView } from "@/lib/share/rating-share";
 import es from "../../../../../../../messages/es.json";
 import en from "../../../../../../../messages/en.json";
@@ -100,6 +102,10 @@ export async function renderRatedCard(p: CardParams, sig?: string): Promise<Imag
   const footer = view.kind === "rated" ? og.cta : handle;
   const glyphs = parts.map((x) => x.text).join("");
   const long = glyphs.length > 48;
+
+  if (salaTarjetasEnabled()) {
+    return salaCoversResponse({ title: glyphs, lines: [footer], covers: [poster] }, OG_CACHE_CONTROL);
+  }
 
   const fonts = (
     await Promise.all([

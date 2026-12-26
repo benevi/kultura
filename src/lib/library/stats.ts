@@ -5,6 +5,7 @@
 // ============================================================
 
 import { createClient } from '@/lib/supabase/server'
+import { localizeGenreLabels } from '@/lib/api/genre-label-maps'
 
 export interface TypeStats {
   type: string
@@ -30,7 +31,12 @@ interface UserMediaRow {
   media: MediaRow | null
 }
 
-export async function getUserStats(userId: string): Promise<UserStats> {
+/**
+ * `labelLocale`: para PINTAR los géneros, en ese idioma y sumando juntos los
+ * que son el mismo («Action» y «Acción»). Sin él, los nombres del proveedor,
+ * que son los que usan las novedades y las recomendaciones.
+ */
+export async function getUserStats(userId: string, { labelLocale }: { labelLocale?: string } = {}): Promise<UserStats> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -62,7 +68,8 @@ export async function getUserStats(userId: string): Promise<UserStats> {
     typeMap.set(type, existing)
 
     // genres from metadata
-    const genres = (media.metadata?.genres as string[] | undefined) ?? []
+    const raw = (media.metadata?.genres as string[] | undefined) ?? []
+    const genres = labelLocale ? localizeGenreLabels(raw, labelLocale) : raw
     for (const g of genres) {
       genreCount.set(g, (genreCount.get(g) ?? 0) + 1)
     }
