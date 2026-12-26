@@ -162,21 +162,6 @@ test.describe("con «Sala»", () => {
     await expect(page.locator(HEADER)).toBeVisible();
     await expectNoHorizontalScroll(page, 320);
   });
-});
-
-test.describe("pública con SALA_MARCA=1", () => {
-  test.skip(process.env.SALA_MARCA !== "1", "la pública solo cambia con SALA_MARCA=1");
-
-  test("logo, entrar y registrarse, pie de «Sala»; axe y 320 px", async ({ page }) => {
-    await open(page, "/es/privacy");
-    const header = page.locator(HEADER);
-    await expect(header.getByRole("link", { name: es.auth.signIn })).toHaveAttribute("href", "/es/login?mode=login");
-    await expect(header.getByRole("link", { name: es.auth.createAccount })).toHaveAttribute("href", "/es/login?mode=register");
-    await expectNoBlockingViolations(page, "cabecera pública", HEADER);
-    await expectNoBlockingViolations(page, "pie público", FOOTER);
-    await page.setViewportSize({ width: 320, height: 640 });
-    await expectNoHorizontalScroll(page, 320);
-  });
 
   test("el aviso «Instala KULTURA»: en «Sala», axe limpio, botones de 48 px y cabe en 320 px", async ({ page }) => {
     await open(page, "/es/library");
@@ -206,5 +191,20 @@ test.describe("pública con SALA_MARCA=1", () => {
     await expectNoHorizontalScroll(page, 320);
     await card.getByRole("button", { name: es.pwa.install.later, exact: true }).click();
     await expect(card).toHaveCount(0);
+  });
+});
+
+test.describe("pública con SALA_MARCA=1", () => {
+  test.skip(process.env.SALA_MARCA !== "1", "la pública solo cambia con SALA_MARCA=1");
+
+  test("logo, entrar y registrarse, pie de «Sala»; axe y 320 px", async ({ page }) => {
+    await open(page, "/es/privacy");
+    const header = page.locator(HEADER);
+    await expect(header.getByRole("link", { name: es.auth.signIn })).toHaveAttribute("href", "/es/login?mode=login");
+    await expect(header.getByRole("link", { name: es.auth.createAccount })).toHaveAttribute("href", "/es/login?mode=register");
+    await expectNoBlockingViolations(page, "cabecera pública", HEADER);
+    await expectNoBlockingViolations(page, "pie público", FOOTER);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expectNoHorizontalScroll(page, 320);
   });
 });
