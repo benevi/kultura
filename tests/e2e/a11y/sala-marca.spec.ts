@@ -203,7 +203,7 @@ test.describe("pública con SALA_MARCA=1", () => {
       const box = await card.boundingBox();
       expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
     }
-    await expectNoHorizontalScroll(page);
+    await expectNoHorizontalScroll(page, 320);
     await card.getByRole("button", { name: es.pwa.install.later, exact: true }).click();
     await expect(card).toHaveCount(0);
   });
