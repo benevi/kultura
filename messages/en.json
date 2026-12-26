@@ -308,9 +308,6 @@
     "noResults": "No results for",
     "resultsFor": "Results for",
     "all": "All",
-    "randomize": "Surprise me",
-    "randomizeAgain": "Another one",
-    "showingRandom": "1 random result from {count}",
     "googleBooksResults": "Google Books search results",
     "suggestionsLabel": "Suggestions",
     "suggestionsCount": "{count, plural, =0 {No suggestions} one {# suggestion: use the arrow keys to browse it} other {# suggestions: use the arrow keys to browse them}}"
@@ -1495,13 +1492,7 @@
     "tonightEmptyHint": "Save some movies or TV shows for later, or check which services you've ticked.",
     "tonightSetup": "What to watch tonight? Tick your streaming services and we'll tell you which saved titles are on them.",
     "tonightSetupCta": "Choose my services",
-    "editPlatforms": "Change services",
-    "surprise": "Surprise me",
-    "surpriseAgain": "Another one",
-    "surpriseLabel": "Tonight",
-    "surprisePick": "Tonight: {title}, on {platforms}.",
-    "surpriseOn": "On {platforms}",
-    "surpriseOpen": "See “{title}”"
+    "editPlatforms": "Change services"
   },
   "calendar": {
     "nav": {

@@ -115,22 +115,15 @@ describe('TonightClient', () => {
     { mediaId: 'tv_2', title: 'Dos', poster: null, type: 'tv', platforms: ['Filmin'] },
   ]
 
-  it('«Sorpréndeme» elige SOLO entre los disponibles y lo anuncia', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.9)
+  it('enseña los disponibles con su enlace, sin «Sorpréndeme»', () => {
     render(<TonightClient picks={picks} platforms={['Netflix', 'Filmin']} />)
     expect(screen.getByRole('heading', { name: 'platforms.tonightTitle' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /platforms\.surprise/ }))
-    expect(screen.getByRole('status')).toHaveTextContent('platforms.surprisePick{"title":"Dos","platforms":"Filmin"}')
-    expect(screen.getByRole('link', { name: /surpriseOpen/ })).toHaveAttribute('href', '/media/tv/2')
-    // Otro: no repite.
-    fireEvent.click(screen.getByRole('button', { name: 'platforms.surpriseAgain' }))
-    expect(screen.getByRole('status')).toHaveTextContent('"title":"Uno"')
-    vi.restoreAllMocks()
+    expect(screen.getByRole('link', { name: /Dos/ })).toHaveAttribute('href', '/media/tv/2')
+    expect(screen.queryByRole('button', { name: /surprise/ })).toBeNull()
   })
 
-  it('sin disponibles: sin botón y con salida a Ajustes', () => {
+  it('sin disponibles: con salida a Ajustes', () => {
     render(<TonightClient picks={[]} platforms={['Netflix']} />)
-    expect(screen.queryByRole('button', { name: /surprise/ })).toBeNull()
     expect(screen.getByRole('link', { name: 'platforms.editPlatforms' })).toHaveAttribute('href', '/settings#platforms')
   })
 })

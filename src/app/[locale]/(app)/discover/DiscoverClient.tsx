@@ -9,9 +9,7 @@
 // por card porque ahí los tipos se mezclan.
 // ============================================================
 
-import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import type { MediaItem } from "@/types/media";
 import { Pagination } from "@/components/ui/Pagination";
 import { IconCompass } from "@/components/icons";
 import { type DiscoverType } from "@/lib/discover/type-filters";
@@ -51,22 +49,13 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", qu
   const page = sala ? url.page : currentPage;
   const filterGroups = useFilterGroups(type);
 
-  // "Sorpréndeme": un ítem al azar de la página actual; se suelta al llegar
-  // otra página (pertenece a la que se estaba viendo).
-  const [randomItem, setRandomItem] = useState<MediaItem | null>(null);
   const { items, hasMore, totalPages, fetchErrorKind, loading, retry } = useDiscoverQuery({
     type,
     page,
     filterQuery: url.filterQuery,
     query: currentQuery,
     locale,
-    onSettled: () => setRandomItem(null),
   });
-
-  function pickRandom() {
-    if (items.length === 0) return;
-    setRandomItem(items[Math.floor(Math.random() * items.length)]);
-  }
 
   // Con «Sala» (D1), su vista sustituye a toda la pantalla; el estado sigue aquí.
   if (sala) {
@@ -79,9 +68,6 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", qu
         items={items}
         fetchErrorKind={fetchErrorKind}
         onRetry={retry}
-        randomItem={randomItem}
-        onRandom={pickRandom}
-        onClearRandom={() => setRandomItem(null)}
         filterGroups={filterGroups}
         activeFilters={url.activeFilters}
         hasActiveFilters={url.hasActiveFilters}
@@ -120,12 +106,10 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", qu
         type={type}
         query={currentQuery}
         isSearching={url.isSearching}
-        canRandomize={items.length > 0}
         filterGroups={filterGroups}
         activeFilters={url.activeFilters}
         onSearch={url.submitSearch}
         onClearSearch={url.resetToCatalog}
-        onRandom={pickRandom}
         onTypeChange={url.changeType}
         onFilterChange={url.changeFilter}
       />
@@ -133,14 +117,11 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", qu
       <DiscoverResults
         loading={loading}
         items={items}
-        randomItem={randomItem}
         showType={type === "all"}
         quickAdd={quickAdd}
         query={currentQuery}
         isSearching={url.isSearching}
         hasActiveFilters={url.hasActiveFilters}
-        onRandom={pickRandom}
-        onClearRandom={() => setRandomItem(null)}
         onClearSearch={url.resetToCatalog}
         onClearFilters={url.resetToCatalog}
       />

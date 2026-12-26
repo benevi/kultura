@@ -78,7 +78,6 @@ async function settle() {
 describe("Descubrir: HTML y navegación (caracterización)", () => {
   beforeEach(() => {
     push.mockClear();
-    vi.spyOn(Math, "random").mockReturnValue(0.5);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -101,18 +100,6 @@ describe("Descubrir: HTML y navegación (caracterización)", () => {
     expect(container.innerHTML).toMatchSnapshot("html");
     fireEvent.click(screen.getByTestId("pagination"));
     expect(push.mock.calls).toMatchSnapshot("push");
-  });
-
-  it("aleatorio: elegir, repetir y cerrar", async () => {
-    stubFetch({ items: ITEMS, totalPages: 4, hasMore: true, fetchErrorKind: null });
-    current = new URLSearchParams("type=movie&page=1");
-    const { container } = render(<DiscoverClient currentType="movie" currentPage={1} />);
-    await settle();
-    fireEvent.click(screen.getByLabelText("search.randomize"));
-    expect(container.innerHTML).toMatchSnapshot("elegido");
-    fireEvent.click(screen.getByText("search.randomizeAgain"));
-    fireEvent.click(screen.getAllByLabelText("filters.reset").at(-1)!);
-    expect(container.innerHTML).toMatchSnapshot("cerrado");
   });
 
   it("vacío con filtros → limpiar", async () => {

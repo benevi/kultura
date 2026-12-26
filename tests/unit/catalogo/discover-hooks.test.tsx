@@ -27,20 +27,19 @@ describe("useDiscoverQuery", () => {
     );
   });
 
-  it("totalPages null se conserva; ausente cae a 1; onSettled al terminar", async () => {
-    const onSettled = vi.fn();
+  it("totalPages null se conserva; ausente cae a 1", async () => {
     vi.stubGlobal("fetch", vi.fn(() => respond({ items: [{ id: "a" }], totalPages: null, hasMore: true, fetchErrorKind: null })));
-    const { result, rerender } = renderHook((p: typeof base) => useDiscoverQuery({ ...p, onSettled }), {
+    const { result, rerender } = renderHook((p: typeof base) => useDiscoverQuery(p), {
       initialProps: base,
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current).toMatchObject({ totalPages: null, hasMore: true, fetchErrorKind: null });
-    expect(onSettled).toHaveBeenCalledTimes(1);
 
     vi.stubGlobal("fetch", vi.fn(() => respond({ items: [] })));
     rerender({ ...base, page: 2 });
-    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(2));
-    expect(result.current).toMatchObject({ totalPages: 1, hasMore: false, fetchErrorKind: null, items: [] });
+    await waitFor(() =>
+      expect(result.current).toMatchObject({ loading: false, totalPages: 1, hasMore: false, fetchErrorKind: null, items: [] })
+    );
   });
 
   it("fallo de red → error genérico; una respuesta vieja no pisa la nueva", async () => {

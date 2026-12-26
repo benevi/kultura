@@ -5,8 +5,7 @@
 // Su `h2`, las flechas «anteriores / siguientes» desde `md`, la lista de obras
 // nombrada por el `h2` y el hueco del aviso de error con «Reintentar». Nació en
 // Inicio («Continúa», «Popular entre tus amigos», las novedades y «Esta
-// noche», con su explicación debajo del `h2`, «Sorpréndeme» junto a las
-// flechas y la elegida encima de la fila). Desde Perfil P1 vive aquí y la
+// noche», con su explicación debajo del `h2`). Desde Perfil P1 vive aquí y la
 // usan también las filas del perfil («Viendo ahora», «Últimos completados»).
 // ============================================================
 
@@ -43,8 +42,6 @@ interface RowProps {
   description?: ReactNode
   /** Un botón junto a las flechas (y en el móvil, debajo del encabezado). */
   action?: ReactNode
-  /** Lo que va entre el encabezado y la lista. */
-  before?: ReactNode
   /** Lo que va debajo de la lista (un estado vacío). */
   after?: ReactNode
   /** La fila no ha cargado: el aviso con «Reintentar» llama a esto. */
@@ -110,7 +107,7 @@ function useRowEdges(listRef: RefObject<HTMLElement | null>, deps: unknown[]) {
  * nombrada por el `h2`, y el hueco del aviso de error, montado siempre para
  * que un lector lo anuncie al entrar.
  */
-export function SalaRow({ title, name, loading = false, count, children, description, action, before, after, onRetry, headingLevel = 2 }: RowProps) {
+export function SalaRow({ title, name, loading = false, count, children, description, action, after, onRetry, headingLevel = 2 }: RowProps) {
   const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const t = useTranslations('home.sala')
   const id = useId()
@@ -180,7 +177,6 @@ export function SalaRow({ title, name, loading = false, count, children, descrip
           </div>
         ) : null}
       </div>
-      {before}
       {/* Montada siempre mientras haya algo que enseñar: así anuncia la carga una vez. */}
       <SalaWorkList
         ref={listRef}

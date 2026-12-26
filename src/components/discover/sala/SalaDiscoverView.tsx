@@ -2,7 +2,7 @@
 
 // ============================================================
 // KULTURA — SalaDiscoverView (fase 8.5 D1, bandera SALA_DESCUBRIR)
-// Descubrir en «Sala»: cabecera, buscador, «Sorpréndeme», tipos, la rejilla
+// Descubrir en «Sala»: cabecera, buscador, tipos, la rejilla
 // de `SalaWorkCard` y la paginación. Los filtros, en su panel
 // (`SalaDiscoverFilters`, D2).
 //
@@ -16,13 +16,13 @@
 // - **Imagen rota:** `SalaPoster` pone el campo de color con el título si no
 //   hay portada o si falla. Las obras sin portada ya no se esconden.
 // - **× repetidas:** una sola, la de borrar dentro del buscador. Ni chip de
-//   búsqueda con otra ni × en el aleatorio: «Sorpréndeme» se apaga pulsándolo.
+//   búsqueda con otra.
 // - **Error anunciado:** región `alert` montada siempre; el aviso entra en
 //   ella, con «Reintentar».
-// - **`aria-pressed`** en lo que alterna: los tipos y «Sorpréndeme». En el
+// - **`aria-pressed`** en los tipos. En el
 //   móvil los tipos van en un `<select>` nativo (Víctor, #299).
 // - **Resultados anunciados:** la lista dice «Cargando obras» y, al acabar,
-//   «12 obras» (`SalaWorkList`); el aleatorio, por su propia región.
+//   «12 obras» (`SalaWorkList`).
 // - **Foco al cambiar de página (D2):** al llegar la página nueva, el foco
 //   pasa a la lista de obras (o al `h1` si la página llega vacía) y la vista
 //   sube hasta ella: el botón pulsado ya no existe mientras carga.
@@ -62,10 +62,6 @@ export interface SalaDiscoverViewProps {
   items: MediaItem[];
   fetchErrorKind: DiscoverResult["fetchErrorKind"];
   onRetry: () => void;
-  /** «Sorpréndeme»: si hay uno elegido, la rejilla muestra solo ese. */
-  randomItem: MediaItem | null;
-  onRandom: () => void;
-  onClearRandom: () => void;
   filterGroups: FilterGroup[];
   activeFilters: Record<string, string | string[]>;
   hasActiveFilters: boolean;
@@ -93,16 +89,6 @@ const PRIORITY_CARDS = 6;
 /** Esqueletos mientras llega una página: una fila larga en escritorio, tres en el móvil. */
 const SKELETONS = 6;
 
-/** Dado de trazo recto. */
-function DiceIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-      <path d="M3 3h14v14H3z" />
-      <path d="M7 7h.01M13 7h.01M10 10h.01M7 13h.01M13 13h.01" strokeWidth="3" />
-    </svg>
-  );
-}
-
 export function SalaDiscoverView({ toastLabels, ...props }: SalaDiscoverViewProps) {
   return (
     <SalaToastProvider labels={toastLabels}>
@@ -118,12 +104,8 @@ function View(props: ViewProps) {
     type,
     query,
     isSearching,
-    items,
-    randomItem,
     fetchErrorKind,
     onRetry,
-    onRandom,
-    onClearRandom,
     filterGroups,
     activeFilters,
     onFilterChange,
@@ -136,7 +118,6 @@ function View(props: ViewProps) {
   } = props;
   const t = useTranslations("discover");
   const tS = useTranslations("discover.sala");
-  const tSearch = useTranslations("search");
   const tF = useTranslations("filters");
   const typeId = useId();
 
@@ -174,16 +155,6 @@ function View(props: ViewProps) {
           onClear={onClearSearch}
           className="min-w-0 flex-1 basis-64"
         />
-        {/* Alterna: pulsado enseña una obra al azar; otra vez, todas. */}
-        <SalaButton
-          variant={randomItem ? "primary" : "secondary"}
-          icon={<DiceIcon />}
-          aria-pressed={randomItem !== null}
-          disabled={items.length === 0 && randomItem === null}
-          onClick={randomItem ? onClearRandom : onRandom}
-        >
-          {tSearch("randomize")}
-        </SalaButton>
       </div>
 
       {isSearching ? (
@@ -253,13 +224,11 @@ function View(props: ViewProps) {
 function Results({
   loading,
   items,
-  randomItem,
   fetchErrorKind,
   query,
   isSearching,
   hasActiveFilters,
   quickAdd,
-  onRandom,
   onClearSearch,
   onClearFilters,
   listRef,
@@ -270,24 +239,12 @@ function Results({
   const tF = useTranslations("filters");
   const tType = useTranslations("discoverFilters.typeBadge");
 
-  const shown = loading ? [] : randomItem ? [randomItem] : items;
+  const shown = loading ? [] : items;
   const fromGoogleBooks = shown.some((item) => googleBooksVolumeId(item) !== null);
   const empty = !loading && items.length === 0;
 
   return (
     <>
-      {/* El aleatorio se anuncia por su región (la lista no carga al elegirlo). */}
-      <p role="status" className={randomItem ? "mb-4 sala-type-label" : "sr-only"}>
-        {randomItem ? tSearch("showingRandom", { count: items.length }) : ""}
-      </p>
-      {randomItem ? (
-        <div className="mb-6 flex flex-wrap gap-3">
-          <SalaButton variant="secondary" icon={<DiceIcon />} onClick={onRandom}>
-            {tSearch("randomizeAgain")}
-          </SalaButton>
-        </div>
-      ) : null}
-
       {/* Montada siempre (también vacía): así anuncia «Cargando obras» y, al acabar, cuántas hay. */}
       <SalaWorkList
         ref={listRef}
@@ -350,9 +307,9 @@ function Results({
 }
 
 /** Paginación de «Sala»: la misma ventana que la de hoy, con `SalaButton` de 48 px que se parten en filas. */
-function Pages({ loading, hasMore, currentPage, totalPages, onPageChange, randomItem }: ViewProps) {
+function Pages({ loading, hasMore, currentPage, totalPages, onPageChange }: ViewProps) {
   const t = useTranslations("discover");
-  if (loading || randomItem || !(hasMore || currentPage > 1)) return null;
+  if (loading || !(hasMore || currentPage > 1)) return null;
   const entries = buildPageWindow(currentPage, totalPages);
   return (
     <nav aria-label={t("paginationLabel")} className="mt-10">
