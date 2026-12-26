@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { KButton } from '@/components/ui/KButton'
 import { K_FIELD_ERROR, K_FIELD_LABEL } from '@/components/ui/KField'
@@ -8,13 +8,7 @@ import { KInput } from '@/components/ui/KInput'
 import { KTextarea } from '@/components/ui/KTextarea'
 import { cn } from '@/lib/utils/index'
 import { IconCheck } from '@/components/icons'
-import { ApiError, apiFetch } from '@/lib/api/client'
-
-type SuggestionType = 'bug' | 'feature' | 'improvement' | 'other'
-
-const SUBJECT_MIN = 3
-const DESCRIPTION_MIN = 10
-const DESCRIPTION_MAX = 2000
+import { DESCRIPTION_MAX, SUBJECT_MAX, SUGGESTION_TYPES, useSuggestionForm } from '@/hooks/useSuggestionForm'
 
 /**
  * Formulario de sugerencias (ACC-2, ACC-3, ACC-10):
@@ -37,44 +31,12 @@ export function SuggestionsForm() {
   const descriptionRef = useRef<HTMLTextAreaElement>(null)
   const successRef = useRef<HTMLDivElement>(null)
 
-  const [type, setType] = useState<SuggestionType>('feature')
-  const [subject, setSubject] = useState('')
-  const [description, setDescription] = useState('')
-  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
-  const [errorKey, setErrorKey] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<{ subject?: string; description?: string }>({})
+  const { type, setType, subject, setSubject, description, setDescription, status, errorKey, fieldErrors, handleSubmit, reset } =
+    useSuggestionForm((errors) => (errors.subject ? subjectRef : descriptionRef).current?.focus())
 
   useEffect(() => {
     if (status === 'success') successRef.current?.focus()
   }, [status])
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    const s = subject.trim()
-    const d = description.trim()
-    const errors: { subject?: string; description?: string } = {}
-    if (s.length < SUBJECT_MIN) errors.subject = t('errorSubjectShort')
-    if (d.length < DESCRIPTION_MIN) errors.description = t('errorDescriptionShort')
-    setFieldErrors(errors)
-    if (errors.subject || errors.description) {
-      setErrorKey(null)
-      setStatus('idle')
-      ;(errors.subject ? subjectRef : descriptionRef).current?.focus()
-      return
-    }
-    setStatus('sending')
-    setErrorKey(null)
-    try {
-      await apiFetch<null>('/api/suggestions', {
-        method: 'POST',
-        json: { type, subject: s, description: d },
-      })
-      setStatus('success')
-    } catch (err) {
-      setErrorKey(err instanceof ApiError && err.code === 'rate_limited' ? 'errorRateLimit' : 'error')
-      setStatus('error')
-    }
-  }
 
   if (status === 'success') {
     return (
@@ -89,7 +51,7 @@ export function SuggestionsForm() {
         <p className="text-sm text-text-tertiary">{t('successHint')}</p>
         <KButton
           variant="secondary"
-          onClick={() => { setStatus('idle'); setSubject(''); setDescription(''); setFieldErrors({}) }}
+          onClick={reset}
           className="mt-2"
         >
           {t('newFeedback')}
@@ -98,20 +60,13 @@ export function SuggestionsForm() {
     )
   }
 
-  const typeOptions: Array<{ value: SuggestionType; label: string }> = [
-    { value: 'feature', label: t('typeFeature') },
-    { value: 'improvement', label: t('typeImprovement') },
-    { value: 'bug', label: t('typeBug') },
-    { value: 'other', label: t('typeOther') },
-  ]
-
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {/* Type */}
       <fieldset>
         <legend className={cn(K_FIELD_LABEL, 'mb-2 block')}>{t('typeLabel')}</legend>
         <div className="flex flex-wrap gap-2">
-          {typeOptions.map(opt => (
+          {SUGGESTION_TYPES.map(opt => (
             <button
               key={opt.value}
               type="button"
@@ -125,7 +80,7 @@ export function SuggestionsForm() {
                   : 'bg-surface-elevated text-text-tertiary hover:text-text-primary'
               )}
             >
-              {opt.label}
+              {t(opt.labelKey)}
             </button>
           ))}
         </div>
@@ -139,14 +94,9 @@ export function SuggestionsForm() {
         label={t('subjectLabel')}
         error={fieldErrors.subject}
         value={subject}
-        onChange={e => {
-          setSubject(e.target.value)
-          if (fieldErrors.subject && e.target.value.trim().length >= SUBJECT_MIN) {
-            setFieldErrors((f) => ({ ...f, subject: undefined }))
-          }
-        }}
+        onChange={e => setSubject(e.target.value)}
         placeholder={t('subjectPlaceholder')}
-        maxLength={120}
+        maxLength={SUBJECT_MAX}
         aria-required="true"
       />
 
@@ -157,12 +107,7 @@ export function SuggestionsForm() {
           id={descriptionId}
           label={t('descriptionLabel')}
           value={description}
-          onChange={e => {
-            setDescription(e.target.value)
-            if (fieldErrors.description && e.target.value.trim().length >= DESCRIPTION_MIN) {
-              setFieldErrors((f) => ({ ...f, description: undefined }))
-            }
-          }}
+          onChange={e => setDescription(e.target.value)}
           placeholder={t('descriptionPlaceholder')}
           maxLength={DESCRIPTION_MAX}
           rows={5}

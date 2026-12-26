@@ -2,9 +2,13 @@
 // y la tarjeta de `SuggestionsForm` (tipos, asunto, descripción y botón). El
 // pulso solo con `motion-safe`; el texto oculto lo anuncia.
 import { getTranslations } from 'next-intl/server'
+import { salaAjustesEnabled } from '@/lib/flags/sala'
+import { SalaSettingsSkeletonLazy } from '@/components/settings/sala/SalaSettingsSkeletonLazy'
 
 export default async function SuggestionsLoading() {
   const t = await getTranslations('common')
+  // Con `SALA_AJUSTES`, el esqueleto de «Sala»: el título y una columna de campos.
+  if (await salaAjustesEnabled()) return <SalaSettingsSkeletonLazy loadingLabel={t('loading')} rows={[4]} />
   return (
     <main aria-busy="true" className="page-grid [&>*]:max-w-[640px] py-10">
       <p role="status" className="sr-only">{t('loading')}</p>

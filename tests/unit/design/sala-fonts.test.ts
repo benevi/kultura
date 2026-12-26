@@ -274,6 +274,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/settings/sala/SalaSettings.tsx",
       "src/components/settings/sala/SalaSettingsSkeleton.tsx",
       "src/components/settings/sala/import/SalaImport.tsx",
+      "src/components/suggestions/sala/SalaSuggestions.tsx",
       "src/components/welcome/sala/SalaWelcomeTitleStyles.tsx",
     ]);
   });

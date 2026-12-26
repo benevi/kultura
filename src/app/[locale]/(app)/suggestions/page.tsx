@@ -7,6 +7,8 @@ import { PageHeading } from '@/components/layout/PageHeading'
 import { IconIdea } from '@/components/icons'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import { salaAjustesEnabled } from '@/lib/flags/sala'
+import { SalaSuggestionsLazy } from '@/components/suggestions/sala/SalaSuggestionsLazy'
 import { SuggestionsForm } from './SuggestionsForm'
 import type { Metadata } from 'next'
 
@@ -19,6 +21,9 @@ export default async function SuggestionsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+
+  // Con `SALA_AJUSTES`, en «Sala» (como Ajustes e Importar).
+  if (await salaAjustesEnabled()) return <SalaSuggestionsLazy />
 
   const t = await getTranslations('suggestions')
 
