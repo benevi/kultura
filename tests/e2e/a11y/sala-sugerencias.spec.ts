@@ -28,7 +28,7 @@ test.describe("con la cookie de prueba", () => {
     ]);
   });
 
-  test("al llegar y con errores: axe limpio, foco en el primer campo y 320 px", async ({ page }) => {
+  test("al llegar y con errores: axe limpio, foco en el primer campo", async ({ page }) => {
     await open(page, "/es/suggestions");
     await expect(page.locator(PAGE)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
@@ -37,7 +37,16 @@ test.describe("con la cookie de prueba", () => {
     await expect(page.getByRole("textbox", { name: t.subjectLabel })).toBeFocused();
     await expect(page.getByText(t.errorDescriptionShort)).toBeVisible();
     await expectNoBlockingViolations(page, "sugerencias con errores");
+  });
+
+  test("sin scroll horizontal a 320 px, al llegar y con errores", async ({ page }) => {
+    // Como en el resto de specs: la página se abre ya a 320 (no se redimensiona una cargada a 1440).
     await page.setViewportSize({ width: 320, height: 640 });
+    await open(page, "/es/suggestions");
+    await expect(page.locator(PAGE)).toBeVisible();
+    await expectNoHorizontalScroll(page, 320);
+    await page.getByRole("button", { name: t.submit, exact: true }).click();
+    await expect(page.getByText(t.errorDescriptionShort)).toBeVisible();
     await expectNoHorizontalScroll(page, 320);
   });
 
