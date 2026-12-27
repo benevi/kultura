@@ -17,7 +17,8 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { blend, contrastRatio, toSrgb, type Rgb } from "@/lib/design/color";
 import { AVATAR_COLORS } from "@/lib/constants/avatarColors";
-import { ROOT, resolveToken } from "./css-tokens";
+import { SALA_COLOR } from "@/lib/design/sala-tokens";
+import { GLOBALS_CSS, ROOT, resolveToken } from "./css-tokens";
 
 function rgb(token: string): Rgb {
   const value = token.startsWith("--") ? resolveToken(token) : token;
@@ -63,6 +64,27 @@ describe("ACC-4 — contraste de error, campo y foco", () => {
     expect(src).toMatch(/bg-accent-danger-solid/);
     expect(src).toMatch(/text-on-accent-danger/);
     expect(src).not.toMatch(/bg-accent-danger text-on-accent-positive/);
+  });
+});
+
+describe("fondo de la página en «Sala»", () => {
+  const rule = /:root:has\(\[data-sala-header\], \[data-sala-entrada\]\) \{\s*--surface-base: (#[0-9a-f]{6});/.exec(GLOBALS_CSS);
+
+  it("es el fondo oscuro de «Sala»", () => {
+    expect(rule?.[1]).toBe(SALA_COLOR.dark.background);
+  });
+
+  it.each([
+    ["--text-primary", TEXT],
+    ["--text-secondary", TEXT],
+    ["--text-tertiary", TEXT],
+    ["--accent-danger-text", TEXT],
+    ["--accent-info", TEXT],
+    ["--accent-pink", TEXT],
+    ["--focus-ring", NON_TEXT],
+    ["--field-border", NON_TEXT],
+  ] as const)("lo que aún no es «Sala» se lee encima: %s ≥ %s:1", (token, min) => {
+    expect(contrastRatio(rgb(token), rgb(rule![1]))).toBeGreaterThanOrEqual(min);
   });
 });
 
