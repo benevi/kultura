@@ -11,7 +11,7 @@
  *
  * M3: la barra inferior (móvil), los paneles de los menús y el pie.
  */
-import { test, expect, type BrowserContext } from "@playwright/test";
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { expectNoBlockingViolations, expectNoHorizontalScroll, isolateNetwork, open, signIn, walkTab } from "./helpers";
 import es from "../../../messages/es.json";
 
@@ -19,6 +19,11 @@ const HEADER = "[data-sala-header]";
 const FOOTER = "[data-sala-footer]";
 const BOTTOM = "nav[data-bottom-nav]";
 const ROUTES = ["/es/home", "/es/library", "/es/discover", "/es/lists", "/es/notifications", "/es/settings", "/es/media/movie/550", "/es/u/benevi"];
+
+/** `--sala-background` oscuro. Se lee el token: el color del `body` sale en oklch. */
+const SALA_BACKGROUND = "#171614";
+const pageBackground = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--surface-base").trim());
 
 async function salaCookie(context: BrowserContext, baseURL: string) {
   await context.addCookies([
@@ -38,6 +43,7 @@ test.describe("sin la cookie de prueba", () => {
     await open(page, "/es/settings");
     await expect(page.locator(HEADER)).toHaveCount(0);
     await expect(page.locator(FOOTER)).toHaveCount(0);
+    expect(await pageBackground(page), "fondo de hoy").not.toBe(SALA_BACKGROUND);
     const salaSheets = await page.$$eval('link[rel="stylesheet"]', (links) =>
       links.map((l) => (l as HTMLLinkElement).href).filter((href) => /sala/i.test(href))
     );
@@ -61,6 +67,7 @@ test.describe("con «Sala»", () => {
     test(`${route}: axe limpio en la cabecera y en la página`, async ({ page }) => {
       await open(page, route);
       await expect(page.locator(HEADER)).toBeVisible();
+      expect(await pageBackground(page), "fondo de «Sala»").toBe(SALA_BACKGROUND);
       await expectNoBlockingViolations(page, `cabecera en ${route}`, HEADER);
       await expectNoBlockingViolations(page, route);
     });
