@@ -13,9 +13,9 @@
 // Si la ficha cambia de imagen, la clave cambia y la sala sale en 2D: nunca
 // pinta unos mapas desalineados. Otros proveedores: `null` (sin 3D).
 //
-// Es LA ÚNICA función que la calcula. La tarea de Actions (3D-2) tiene su
-// gemela en Python; las dos pasan los mismos casos
-// (`tests/unit/sala/depth-key-cases.json`).
+// Es LA ÚNICA función que la calcula: la tarea de Actions (3D-2) recibe la clave
+// ya hecha y compone con ella la URL que baja (`scripts/sala-depth/build.py`);
+// su prueba lee los mismos casos (`tests/unit/sala/depth-key-cases.json`).
 // ============================================================
 
 /** Proveedores con mapas (decisión del 09-12-2026: TMDB y RAWG). */
@@ -40,7 +40,7 @@ export function depthKeyProvider(key: string): SalaDepthProvider | null {
 /**
  * Partes de una URL absoluta http(s), leídas a mano y no con `new URL` (que
  * resuelve `..`, quita `:443` y pasa el host a minúsculas a su manera): así
- * la gemela en Python aplica exactamente las mismas reglas.
+ * las reglas son las de abajo y ninguna más.
  */
 const ABSOLUTE = /^(https?):\/\/([^/?#:@]+)(?::(\d*))?(\/[^?#]*)?(?:[?#].*)?$/i;
 const DEFAULT_PORT: Record<string, string> = { http: "80", https: "443" };
@@ -51,7 +51,7 @@ const NEXT_IMAGE = "/_next/image?";
  * tiene mapas o la URL no se entiende. Acepta también la URL relativa del
  * optimizador de Next (`/_next/image?url=…`), que envuelve la del proveedor.
  *
- * Normalización explícita (la misma en la gemela de Python):
+ * Normalización explícita:
  * - esquema y host, sin distinguir mayúsculas (se comparan en minúsculas);
  * - puerto: ninguno o el de serie (`:443` en https, `:80` en http); otro → `null`;
  * - ruta: se parte por `/` y se quitan los trozos vacíos (`//` = `/`);

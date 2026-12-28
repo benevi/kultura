@@ -1,6 +1,6 @@
 // ============================================================
 // Fase 8.5 · 3D-3a: la clave de los mapas de la sala (`depth-key.ts`). Los
-// casos están en un JSON que comparte con la gemela en Python (3D-2).
+// casos están en un JSON que comparte con la prueba de la tarea de los mapas (3D-2).
 // ============================================================
 
 import { describe, expect, it } from "vitest";
