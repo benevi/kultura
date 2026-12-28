@@ -13,7 +13,10 @@
 //   manga → UUID (MangaDex) o `al-{n}` (AniList: obras que MangaDex no tiene)
 // Los enteros planos de anime y manga eran ids de MyAnimeList vía Jikan, que se
 // retiró en la fase 8.1 (ninguna fila de producción los usaba).
-//   book  → `OL…W|M` (Open Library) o id de volumen de Google Books
+//   book  → `OL…W` (obra de Open Library) o id de volumen de Google Books, que
+//     siempre tiene 12 caracteres. Con otro largo Google no responde 404 sino
+//     503 («backendFailed»): parecería caído y sumaría para abrir su circuito.
+//     Las ediciones de Open Library (`OL…M`) no tienen ficha.
 // ============================================================
 
 import type { MediaType } from '@/types/media'
@@ -35,7 +38,7 @@ const EXTERNAL_ID_SHAPES: Record<MediaType, RegExp> = {
   comic: /^\d{1,10}$/,
   anime: /^(?:al-\d{1,10}|tmdb-\d{1,10})$/,
   manga: /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|al-\d{1,10})$/i,
-  book: /^(?:OL\d{1,12}[WM]|[A-Za-z0-9_-]{6,24})$/,
+  book: /^(?:OL\d{1,12}W|[A-Za-z0-9_-]{12})$/,
 }
 
 export interface ParsedMediaId {

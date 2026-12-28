@@ -30,7 +30,7 @@ import {
 } from "@/lib/api/anilist";
 import { getAnimeTmdb, isTmdbAnimeId } from "@/lib/api/anime-tmdb";
 import { getManga as getMangaDex, isMangaDexId } from "@/lib/api/mangadex";
-import { getBookDetail } from "@/lib/api/openlibrary";
+import { getBookDetail, OpenLibraryError } from "@/lib/api/openlibrary";
 import { enrichBookWithGoogle } from "@/lib/api/books-enrich";
 import { cleanOpenLibraryDescription } from "@/lib/api/openlibrary-subjects";
 import { getGoogleBookDetail, isOpenLibraryWorkId } from "@/lib/api/googlebooks";
@@ -100,17 +100,24 @@ class MediaUnavailable extends Error {
  * Libro (E-BOOKS-HIBRIDO): `OL…W` → Open Library completado con Google Books
  * (portada y sinopsis vía ISBN); otro id → volumen de Google Books guardado
  * cuando el catálogo lo servía Google (pedírselo a Open Library daría 404).
+ * Si el proveedor dice que el libro no existe, lanza `MediaUnavailable`
+ * definitivo (404 de la página); con cualquier otro fallo, `null` (reintentar).
  */
 async function resolveBook(id: string): Promise<MediaItem | null> {
   if (isOpenLibraryWorkId(id)) {
-    const detail = await getBookDetail(id).catch(() => null);
+    const detail = await getBookDetail(id).catch((e: unknown) => {
+      if (e instanceof OpenLibraryError && e.status === 404) throw new MediaUnavailable(id, true);
+      return null;
+    });
     if (!detail) return null;
     const item = normalizeBookOpenLibrary(detail.doc);
     const description = cleanOpenLibraryDescription(detail.description);
     if (description) item.synopsis = description;
     return enrichBookWithGoogle(item).catch(() => item);
   }
-  const volume = await getGoogleBookDetail(id).catch(() => null);
+  // `null` = Google respondió 404; si falla por otra cosa, lanza.
+  const volume = await getGoogleBookDetail(id).catch(() => undefined);
+  if (volume === null) throw new MediaUnavailable(id, true);
   return volume ? normalizeBookGoogle(volume) : null;
 }
 
