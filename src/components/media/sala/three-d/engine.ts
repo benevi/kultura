@@ -154,6 +154,22 @@ function cssRgba(color: string): [number, number, number, number] | null {
 }
 
 /**
+ * El color del título según el CSS. Con el lienzo puesto, la isla deja el `h1`
+ * con `color: transparent` en línea; al volver a medir (giro, cambio de tamaño,
+ * fuente que llega, bajada de resolución) hay que leerlo sin eso, o el título
+ * del lienzo saldría negro. Se quita y se repone en el mismo paso: no se pinta.
+ */
+export function titleColor(text: HTMLElement): string {
+  const inline = text.style.getPropertyValue("color");
+  if (!inline) return getComputedStyle(text).color;
+  const priority = text.style.getPropertyPriority("color");
+  text.style.removeProperty("color");
+  const color = getComputedStyle(text).color;
+  text.style.setProperty("color", inline, priority);
+  return color;
+}
+
+/**
  * El velo de la sala tal como lo pinta el CSS: el color de la paleta con su
  * opacidad y, encima, el negro fijo de la ficha (`--sala-stage-scrim`). Dos
  * capas → una sola (color y opacidad equivalentes).
@@ -415,7 +431,7 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     const v = veil.getBoundingClientRect();
     const fit = coverFit(img.naturalWidth / img.naturalHeight, b.width, b.height);
     const veilTone = readVeil(stage, veil);
-    const ink = cssRgba(getComputedStyle(text).color);
+    const ink = cssRgba(titleColor(text));
     const mask = await titleMask(text, maskK).catch(() => null);
     if (!alive || run !== maskRun || !res || stale) return;
     if (textChanged()) return retire("texto");
