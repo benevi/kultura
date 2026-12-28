@@ -7,7 +7,7 @@
 // ============================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { coverFit, mountSala3D, pickLetters } from "@/components/media/sala/three-d/engine";
+import { coverFit, mountSala3D, pickLetters, titleColor } from "@/components/media/sala/three-d/engine";
 import { sala3dBlocked, appReducedMotion } from "@/components/media/sala/three-d/conditions";
 import { imageIsTextureSafe } from "@/components/media/sala/three-d/texture-url";
 import { stretchPercent } from "@/components/media/sala/three-d/title-mask";
@@ -127,6 +127,16 @@ describe("piezas del motor", () => {
     expect(stretchPercent("87.5%")).toBe(87.5);
     expect(stretchPercent("condensed")).toBe(75);
     expect(stretchPercent("")).toBe(100);
+  });
+
+  it("el color del título se lee sin el «transparent» que pone la isla, y se repone", () => {
+    const { s } = stage();
+    const text = s.querySelector<HTMLElement>("[data-sala-title-text]")!;
+    s.querySelector<HTMLElement>("h1")!.style.color = "rgb(242, 240, 235)";
+    expect(titleColor(text)).toBe("rgb(242, 240, 235)");
+    text.style.setProperty("color", "transparent");
+    expect(titleColor(text)).toBe("rgb(242, 240, 235)");
+    expect(text.style.color).toBe("transparent");
   });
 
   it("object-fit: cover centrado", () => {
