@@ -73,8 +73,13 @@ export interface Sala3DHandle {
 
 /** Lo tapado de las letras se busca por debajo de esto (título y cada línea). */
 const COVER_TARGET = 0.18;
-/** Una letra que quedaría más tapada que esto va ENTERA por delante de la figura. */
-const CHAR_MAX_FRONT = 0.35;
+/**
+ * Una letra que quedaría más tapada que esto va ENTERA por delante de la figura.
+ * Más estricto que el 35 % del fundido 2D: aquí el corte lo pone la obra que
+ * toque, sin que nadie lo revise, y con 35 % y 20 % salían letras rotas (la «d»
+ * de «and» en Blood and Wine). Elegido mirando fichas reales a 390 y 1280 px.
+ */
+const CHAR_MAX_FRONT = 0.12;
 const ZOOM = 1.06;
 const OFF: [number, number] = [0.018, 0.012];
 /** DPR del lienzo: tope con ratón y en pantallas táctiles. */

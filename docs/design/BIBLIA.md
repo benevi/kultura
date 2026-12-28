@@ -30,7 +30,7 @@ Con personalidad, sin recargar: esquinas rectas, color plano, sin sombras ni lí
 - Siempre en el idioma que elige la persona. Debajo, el título original en su escritura, marcado con su idioma: «Parásitos» / 기생충, «El viaje de Chihiro» / 千と千尋の神隠し.
 - Un solo título real por página, en el HTML del servidor. Lo que se pinte dentro de la imagen o del 3D es adorno que lo repite, oculto a lectores de pantalla.
 - **Letras fundidas:** la imagen puede tapar como mucho el 22 % de la letra, medido sobre los píxeles de letra, en el título entero y en cada línea, a cualquier ancho. Toda la letra visible guarda al menos 3:1 contra lo que tiene detrás. Si una imagen no lo permite, esa obra va sin fundido. Se apaga con `prefers-contrast: more`.
-- El corte sale de una máscara de la figura calculada de antemano, y **cada letra va entera por detrás o entera por delante** de la figura: el corte nunca cae dentro de una letra a medias. Una letra que quedaría tapada más del 35 % pasa entera por delante.
+- El corte sale de una máscara de la figura calculada de antemano, y **cada letra va entera por detrás o entera por delante** de la figura: el corte nunca cae dentro de una letra a medias. Una letra que quedaría tapada más del 35 % pasa entera por delante; en el 3D de la ficha, donde nadie revisa cada obra, más del 12 %.
 - En móvil el título también va dentro de la imagen.
 - Hueco de datos (para la 8.5): solo TMDB da el título traducido. AniList, Open Library, MangaDex y RAWG no. Hace falta una fuente de títulos por idioma.
 
