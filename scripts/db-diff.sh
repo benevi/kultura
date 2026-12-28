@@ -32,9 +32,12 @@ set -euo pipefail
 
 # Versiones fijadas: cambiar a mano y a la vez (mismo resultado en todas partes).
 SUPABASE_CLI_VERSION="2.120.0"
-PGMETA_VERSION="0.100.0"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# postgres-meta y TODO lo que instala, fijados en scripts/pgmeta/package-lock.json
+# (sin él, un paquete de dentro recién publicado podía tumbar el CI).
+PGMETA_DIR="$ROOT/scripts/pgmeta"
+PGMETA_VERSION="$(sed -n 's/.*"@supabase\/postgres-meta": "\([0-9.]*\)".*/\1/p' "$PGMETA_DIR/package.json")"
 TYPES_FILE="$ROOT/src/types/supabase.ts"
 MIGRATIONS_DIR="$ROOT/supabase/migrations"
 BEGIN_MARK="// <supabase-gen-types>"
@@ -78,6 +81,7 @@ case "$GENERATOR" in pgmeta|cli) ;; *) die "--generator debe ser pgmeta o cli" ;
 [[ "$PG_MAJOR" =~ ^[0-9]{2}$ ]] || die "--pg-major no válido: $PG_MAJOR"
 [ -f "$TYPES_FILE" ] || die "no encuentro $TYPES_FILE"
 [ -d "$MIGRATIONS_DIR" ] || die "no encuentro $MIGRATIONS_DIR"
+[ -n "$PGMETA_VERSION" ] || die "no encuentro la versión de postgres-meta en $PGMETA_DIR/package.json"
 command -v node >/dev/null 2>&1 || die "hace falta Node (>= 22) y npx"
 command -v npx >/dev/null 2>&1 || die "hace falta npx (viene con Node)"
 
@@ -112,8 +116,10 @@ generate_types() {
       || { cat "$WORK/gen.err" >&2; die "supabase gen types ha fallado"; }
   else
     echo "· Instalando postgres-meta $PGMETA_VERSION en un directorio temporal…" >&2
-    npm install --prefix "$WORK/pgmeta" --no-save --no-audit --no-fund --ignore-scripts \
-      --loglevel=error "@supabase/postgres-meta@$PGMETA_VERSION" >/dev/null 2>"$WORK/npm.err" \
+    mkdir -p "$WORK/pgmeta"
+    cp "$PGMETA_DIR/package.json" "$PGMETA_DIR/package-lock.json" "$WORK/pgmeta/"
+    npm ci --prefix "$WORK/pgmeta" --no-audit --no-fund --ignore-scripts \
+      --loglevel=error >/dev/null 2>"$WORK/npm.err" \
       || { cat "$WORK/npm.err" >&2; die "no se pudo instalar @supabase/postgres-meta@$PGMETA_VERSION"; }
     PG_META_DB_URL="$(pg_url)" \
     PG_META_GENERATE_TYPES=typescript \

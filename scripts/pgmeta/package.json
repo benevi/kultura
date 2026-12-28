@@ -1,0 +1,8 @@
+{
+  "name": "kultura-pgmeta",
+  "private": true,
+  "description": "Generador de tipos de scripts/db-diff.sh, con todas sus dependencias fijadas en package-lock.json",
+  "dependencies": {
+    "@supabase/postgres-meta": "0.100.0"
+  }
+}
