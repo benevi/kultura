@@ -364,6 +364,9 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
 
   // Fuentes de las texturas (se piden una vez; sirven para rehacerlas si vuelve el contexto).
   const texCap = Math.min(MAX_TEX, g.getParameter(g.MAX_TEXTURE_SIZE) as number);
+  // La proporción, de la imagen ya cargada: al girar, el navegador cambia de tamaño en el `srcset`
+  // y, mientras llega el nuevo, `naturalWidth` vale 0 (la textura sigue siendo la misma).
+  const imgRatio = img.naturalWidth / img.naturalHeight;
   let imgSrc: TexImageSource, depSrc: HTMLImageElement, matSrc: HTMLImageElement;
   let matte: Matte | null;
   try {
@@ -429,7 +432,7 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     const b = stage.getBoundingClientRect();
     const t = text.getBoundingClientRect();
     const v = veil.getBoundingClientRect();
-    const fit = coverFit(img.naturalWidth / img.naturalHeight, b.width, b.height);
+    const fit = coverFit(imgRatio, b.width, b.height);
     const veilTone = readVeil(stage, veil);
     const ink = cssRgba(titleColor(text));
     const mask = await titleMask(text, maskK).catch(() => null);
