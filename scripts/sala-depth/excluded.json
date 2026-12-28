@@ -1,0 +1,6 @@
+{
+  "_comentario": "Retirada a petición de un proveedor o titular (/legal, 7 días). Lo que se apunte aquí se borra del bucket y de media_depth en la siguiente pasada de publish.py y no se vuelve a calcular. providers: \"tmdb\" o \"rawg\"; media: \"movie_603\"; keys: \"tmdb/archivo.jpg\".",
+  "providers": [],
+  "media": [],
+  "keys": []
+}

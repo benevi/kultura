@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-KULTURA — Mapas de la sala de la ficha (fase 8.5, 3D-2a: solo cálculo).
+KULTURA — Mapas de la sala de la ficha (fase 8.5, 3D-2a): el cálculo.
 
 De la imagen apaisada de una obra saca dos mapas en gris, los que lee el motor
 3D (`src/components/media/sala/three-d/engine.ts`):
@@ -13,10 +13,7 @@ La imagen nunca se guarda en ningún servicio: se baja, se mide y se olvida.
 ESTE SCRIPT NO ESCRIBE EN SUPABASE. Procesa una muestra fija (`muestra.json`)
 y dice qué obras valen. Con `--out` deja los mapas y una hoja (`hoja.html`)
 para revisarlos a ojo; esa hoja lleva imágenes de terceros: es para mirarla en
-local, no para subirla. La cola, el bucket y la tabla `media_depth` son 3D-2b.
-
-Registros: solo la muestra, que es pública. Cuando exista la cola (3D-2b), solo
-recuentos: la lista de obras dejaría ver qué guarda la gente (repo público).
+local, no para subirla. Quien guarda los mapas es `publish.py`.
 
 Modelos (pesos fijados por revisión y SHA-256; nunca se suben al repo):
   - BiRefNet lite, licencia MIT, exportado a ONNX por onnx-community.
