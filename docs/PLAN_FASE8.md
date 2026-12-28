@@ -124,13 +124,13 @@ Migraciones, si la conversión de ids las necesita: expandir → usar → contra
 **Hecha el 17-11-2026**, con el diseño actual.
 
 - **Medir** (#221). [`metricas-fase8.sql`](metricas-fase8.sql) y la línea base en [`metricas-fase8-linea-base.md`](metricas-fase8-linea-base.md): 4 cuentas, 1 activo a 30 días, 0 a 7 días. El freno es que llega poca gente, no la velocidad de registro.
-- **Registrar más rápido.** «+» en las tarjetas de Descubrir: guarda como Pendiente y avisa con «Deshacer» (#222, bandera `QUICK_ADD`). Estado y nota desde la tarjeta de la Biblioteca, con el diálogo de la ficha (#226, bandera `LIBRARY_QUICK_EDIT`).
+- **Registrar más rápido.** «+» en las tarjetas de Descubrir: guarda como Pendiente y avisa con «Deshacer» (#222, bandera `QUICK_ADD`, ya quitada). Estado y nota desde la tarjeta de la Biblioteca, con el diálogo de la ficha (#226, bandera `LIBRARY_QUICK_EDIT`, ya quitada).
 - **Volver** (#223, sin bandera). La fila «Continúa donde lo dejaste» y el «+1» ya existían; ahora lo que está en curso va primero y caben 12 tarjetas.
 - **Invitar** (#224, sin bandera). El perfil con su imagen de enlace y la invitación con enlace firmado ya existían; la lista pública tiene ahora su propia imagen de enlace.
 - **Llegar** (#225, bandera `WELCOME_RATE_FIRST`, quitada en #413 con un solo camino). La bienvenida empieza por puntuar: notas → recomendaciones → nombre. El alta con Google sin la casilla de edad y términos conserva el orden de siempre.
 
 **Pendiente:**
-- ~~Encender en Vercel las tres banderas~~. Hecho: `QUICK_ADD` y `LIBRARY_QUICK_EDIT` están en `on` en producción (`banderas.json`) y `WELCOME_RATE_FIRST` se quitó en #413. Antes del 16-01-2027 (60 días) se quitan también `QUICK_ADD` y `LIBRARY_QUICK_EDIT`: queda un solo camino.
+- ~~Encender en Vercel las tres banderas~~. Hecho, y las tres se han quitado con un solo camino: `WELCOME_RATE_FIRST` en #413, `QUICK_ADD` y `LIBRARY_QUICK_EDIT` el 28-12-2026.
 - **P-Números:** repetir la medición y añadirla a la línea base. Aplazada por la caída de Vercel: ~21-01-2027, 4 semanas después de la reanudación (§12).
 - Comprobar en Supabase que la confirmación de correo sigue apagada en producción; con ella encendida, el alta con correo no cabe en un minuto.
 
@@ -310,7 +310,7 @@ Migraciones de la 8.5 ya aplicadas en producción, con copia previa: 000007 (mie
 |---|---|
 | ~24-12-2026 | Vercel reanuda: comprobar producción y consumo; preview de `SALA_ENTRADA`; prueba en seco de #423 y después WebP con `srcset` en las imágenes de la portada; 3D-2a/2b |
 | 24-12 → 16-01-2027 | P-Uso de ficha, biblioteca y Descubrir (3 probadores con el enlace de prueba) y después del resto, por orden de caducidad |
-| antes del 16-01-2027 | Quitar `QUICK_ADD` y `LIBRARY_QUICK_EDIT` (caducan): queda un solo camino. `WELCOME_RATE_FIRST` ya se quitó en #413 |
+| ~~antes del 16-01-2027~~ | Hecho el 28-12-2026: `QUICK_ADD` y `LIBRARY_QUICK_EDIT` quitadas, con un solo camino, como `WELCOME_RATE_FIRST` en #413 |
 | 20-01 → 07-02-2027 | Cada bandera de «Sala» al 100 % y fuera el camino viejo, o prórroga justificada en `banderas.json` (fechas en la tabla) |
 | ~21-01-2027 | P-Números: 4 semanas después de la reanudación |
 

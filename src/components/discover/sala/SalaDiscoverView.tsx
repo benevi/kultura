@@ -75,8 +75,6 @@ export interface SalaDiscoverViewProps {
   hasMore: boolean;
   totalPages: number | null;
   onPageChange: (page: number) => void;
-  /** Fase 8.2 (bandera QUICK_ADD): «+» en cada tarjeta. */
-  quickAdd: boolean;
   /** Textos de la zona de avisos, ya traducidos (los pone el servidor). */
   toastLabels: SalaToastLabels;
 }
@@ -228,7 +226,6 @@ function Results({
   query,
   isSearching,
   hasActiveFilters,
-  quickAdd,
   onClearSearch,
   onClearFilters,
   listRef,
@@ -270,7 +267,7 @@ function Results({
             sizes={SIZES}
             priority={i < PRIORITY_CARDS}
             headingLevel={2}
-            action={quickAdd ? <SalaDiscoverQuickAdd mediaId={item.id} title={item.title} /> : undefined}
+            action={<SalaDiscoverQuickAdd mediaId={item.id} title={item.title} />}
           />
         ))}
       </SalaWorkList>

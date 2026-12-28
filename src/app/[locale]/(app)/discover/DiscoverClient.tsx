@@ -30,8 +30,6 @@ export interface DiscoverClientProps {
    * página la sirve el BUSCADOR del proveedor con la misma forma de respuesta.
    */
   currentQuery?: string;
-  /** Fase 8.2 (bandera QUICK_ADD, la lee el servidor): «+» en las tarjetas. */
-  quickAdd?: boolean;
   /**
    * Fase 8.5 D1 (bandera SALA_DESCUBRIR, la lee el servidor): Descubrir en
    * «Sala» (buscador, tipos, rejilla y paginación). `null`: la de hoy.
@@ -39,7 +37,7 @@ export interface DiscoverClientProps {
   sala?: Pick<SalaDiscoverViewProps, "toastLabels"> | null;
 }
 
-export function DiscoverClient({ currentType, currentPage, currentQuery = "", quickAdd = false, sala = null }: DiscoverClientProps) {
+export function DiscoverClient({ currentType, currentPage, currentQuery = "", sala = null }: DiscoverClientProps) {
   const t = useTranslations("discover");
   const locale = useLocale();
   const type: DiscoverType = isDiscoverType(currentType) ? currentType : "movie";
@@ -80,7 +78,6 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", qu
         hasMore={hasMore}
         totalPages={totalPages}
         onPageChange={url.goToPage}
-        quickAdd={quickAdd}
         toastLabels={sala.toastLabels}
       />
     );
@@ -118,7 +115,6 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", qu
         loading={loading}
         items={items}
         showType={type === "all"}
-        quickAdd={quickAdd}
         query={currentQuery}
         isSearching={url.isSearching}
         hasActiveFilters={url.hasActiveFilters}

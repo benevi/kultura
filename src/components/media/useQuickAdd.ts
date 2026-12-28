@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// KULTURA — Añadir en un toque (fase 8.2, bandera QUICK_ADD): el
+// KULTURA — Añadir en un toque (fase 8.2): el
 // comportamiento, sin el botón. Lo comparten `QuickAddButton` (Descubrir de
 // hoy) y `SalaDiscoverQuickAdd` (Descubrir en «Sala», fase 8.5 D1), cada uno
 // con su zona de avisos (`useToastContext` o `useSalaToast`, misma API).

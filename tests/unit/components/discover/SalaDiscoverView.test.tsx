@@ -66,7 +66,6 @@ function props(over: Partial<SalaDiscoverViewProps> = {}): SalaDiscoverViewProps
     hasMore: false,
     totalPages: 1,
     onPageChange: vi.fn(),
-    quickAdd: false,
     toastLabels: { region: 'Avisos', dismiss: 'Cerrar', hint: 'F8' },
     ...over,
   }
@@ -203,9 +202,9 @@ describe('SalaDiscoverView', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('«+» de QUICK_ADD fuera del enlace, con nombre y aviso de «Sala»', async () => {
+  it('«+» fuera del enlace, con nombre y aviso de «Sala»', async () => {
     mockFetch.mockResolvedValue({ added: ['movie_1'], skipped: [] })
-    render(<SalaDiscoverView {...props({ quickAdd: true })} />)
+    render(<SalaDiscoverView {...props()} />)
     const add = screen.getByRole('button', { name: 'library.quickAdd:{"title":"Obra 1"}' })
     expect(add.closest('a')).toBeNull()
     await act(async () => fireEvent.click(add))

@@ -26,8 +26,6 @@ interface LibraryClientProps {
    * la Biblioteca de siempre.
    */
   diary?: { logs: DiaryLog[]; scale: RatingScale } | null
-  /** Fase 8.2 (bandera LIBRARY_QUICK_EDIT, la lee el servidor): estado y nota desde la tarjeta. */
-  quickEdit?: boolean
   /**
    * Fase 8.5 B1 y B2 (bandera SALA_BIBLIOTECA, la lee el servidor): la
    * Biblioteca en «Sala» (cabecera, filtros, orden y rejilla con la edición
@@ -148,7 +146,7 @@ function EmptyFiltered({
   )
 }
 
-export function LibraryClient({ entries: serverEntries, diary = null, quickEdit = false, sala = null }: LibraryClientProps) {
+export function LibraryClient({ entries: serverEntries, diary = null, sala = null }: LibraryClientProps) {
   const t = useTranslations('library')
   const tF = useTranslations('filters')
   const td = useTranslations('diary')
@@ -423,14 +421,10 @@ export function LibraryClient({ entries: serverEntries, diary = null, quickEdit 
           items={mediaItems}
           showType
           requirePoster={false}
-          renderAction={
-            quickEdit
-              ? (item) => {
-                  const entry = byId.get(item.id)
-                  return entry ? <LibraryQuickEdit entry={entry} title={item.title} onSaved={handleSaved} /> : null
-                }
-              : undefined
-          }
+          renderAction={(item) => {
+            const entry = byId.get(item.id)
+            return entry ? <LibraryQuickEdit entry={entry} title={item.title} onSaved={handleSaved} /> : null
+          }}
         />
       )}
     </div>

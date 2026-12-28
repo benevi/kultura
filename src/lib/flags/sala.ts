@@ -1,7 +1,7 @@
 // ============================================================
 // KULTURA — Banderas de «Sala» (fase 8.5, docs/fase8/8-5-pantallas.md)
 // ------------------------------------------------------------
-// Una bandera por pantalla, leída en el servidor como `QUICK_ADD`:
+// Una bandera por pantalla, leída en el servidor:
 //   - `0` o sin definir: la pantalla de hoy, sin cambios;
 //   - `1`: «Sala» para todos;
 //   - `prueba`: «Sala» solo para quien trae la cookie de prueba, que se pone
