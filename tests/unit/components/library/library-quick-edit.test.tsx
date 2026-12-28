@@ -1,6 +1,6 @@
 // ============================================================
-// Fase 8.2 · Cambiar estado y nota desde la Biblioteca (bandera
-// LIBRARY_QUICK_EDIT): el diálogo de la ficha, abierto desde la tarjeta.
+// Fase 8.2 · Cambiar estado y nota desde la Biblioteca: el
+// diálogo de la ficha, abierto desde la tarjeta.
 // ============================================================
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'

@@ -104,7 +104,7 @@ describe('DiscoverClient (sin «Sala»): marcado de hoy', () => {
 
   it('catálogo con resultados, «+» y paginación', async () => {
     mockDiscover({ items: ITEMS, hasMore: true, totalPages: 5, fetchErrorKind: null })
-    const { container } = render(<DiscoverClient currentType="movie" currentPage={2} quickAdd />)
+    const { container } = render(<DiscoverClient currentType="movie" currentPage={2} />)
     await settle()
     expect(container.innerHTML).toMatchSnapshot()
   })
@@ -169,7 +169,7 @@ describe('DiscoverClient con «Sala» (SALA_DESCUBRIR)', () => {
     current = new URLSearchParams('type=all&q=matrix&page=2')
     mockDiscover({ items: ITEMS, hasMore: true, totalPages: 3, fetchErrorKind: null })
     const { container } = render(
-      <DiscoverClient currentType="all" currentPage={2} currentQuery="matrix" quickAdd sala={sala} />
+      <DiscoverClient currentType="all" currentPage={2} currentQuery="matrix" sala={sala} />
     )
     await waitFor(() => expect(salaProps?.loading).toBe(false))
     expect(screen.getByTestId('sala-discover')).toBeInTheDocument()
@@ -186,7 +186,6 @@ describe('DiscoverClient con «Sala» (SALA_DESCUBRIR)', () => {
       currentPage: 2,
       hasMore: true,
       totalPages: 3,
-      quickAdd: true,
       toastLabels: sala.toastLabels,
     })
   })

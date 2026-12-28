@@ -56,7 +56,6 @@ export default async function DiscoverPage({ searchParams }: Props) {
         currentType={type}
         currentPage={page}
         currentQuery={q}
-        quickAdd={process.env.QUICK_ADD === "1"}
         sala={sala}
       />
     </main>

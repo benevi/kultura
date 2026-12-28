@@ -88,13 +88,13 @@ describe('LibraryClient (sin «Sala»): marcado de hoy', () => {
   })
 
   it('rejilla con edición rápida y diario', () => {
-    const { container } = render(<LibraryClient entries={ENTRIES} diary={DIARY} quickEdit />)
+    const { container } = render(<LibraryClient entries={ENTRIES} diary={DIARY} />)
     expect(container.innerHTML).toMatchSnapshot()
   })
 
   it('filtro sin resultados', () => {
     current = new URLSearchParams('type=comic')
-    const { container } = render(<LibraryClient entries={ENTRIES} quickEdit />)
+    const { container } = render(<LibraryClient entries={ENTRIES} />)
     expect(container.innerHTML).toMatchSnapshot()
   })
 
@@ -115,7 +115,7 @@ describe('LibraryClient con «Sala» (SALA_BIBLIOTECA)', () => {
 
   it('la vista de «Sala» sustituye a toda la biblioteca, con lo filtrado, los contadores y la escala', () => {
     current = new URLSearchParams('status=pending&sort=title')
-    const { container } = render(<LibraryClient entries={ENTRIES} diary={DIARY} quickEdit sala={sala} />)
+    const { container } = render(<LibraryClient entries={ENTRIES} diary={DIARY} sala={sala} />)
     const view = screen.getByTestId('sala-view')
     expect(view.textContent).toBe('game_3')
     expect(view.dataset.scale).toBe('stars')

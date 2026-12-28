@@ -1,8 +1,7 @@
 'use client'
 
 // ============================================================
-// KULTURA — Cambiar estado y nota desde la Biblioteca (fase 8.2,
-// bandera LIBRARY_QUICK_EDIT)
+// KULTURA — Cambiar estado y nota desde la Biblioteca (fase 8.2)
 // Botón sobre la portada de cada tarjeta de la Biblioteca, FUERA de su enlace,
 // que abre el mismo diálogo de la ficha (`LibraryStatusModal`) sin entrar en
 // ella. El comportamiento (qué se pide antes de abrir, qué se guarda, qué se

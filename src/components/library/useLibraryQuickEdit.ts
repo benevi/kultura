@@ -3,7 +3,7 @@
 // ============================================================
 // KULTURA — useLibraryQuickEdit
 // Cambiar estado y nota desde una tarjeta de la Biblioteca, sin vista: lo
-// usan `LibraryQuickEdit` (la biblioteca de hoy, bandera LIBRARY_QUICK_EDIT)
+// usan `LibraryQuickEdit` (la biblioteca de hoy)
 // y `SalaLibraryQuickEdit` («Sala», fase 8.5 B1, bandera SALA_BIBLIOTECA).
 // Mismas server actions y mismos avisos; cada vista pone su diálogo y su
 // sistema de avisos (`toast`).

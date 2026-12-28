@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// KULTURA — SalaDiscoverQuickAdd (fase 8.5 D1, banderas SALA_DESCUBRIR y QUICK_ADD)
+// KULTURA — SalaDiscoverQuickAdd (fase 8.5 D1, bandera SALA_DESCUBRIR)
 // El «+» de las tarjetas de Descubrir en «Sala»: un `SalaButton` de solo
 // icono, fuera del enlace de la tarjeta. El comportamiento es el de hoy
 // (`useQuickAdd`); los avisos van por el `SalaToastProvider` de la vista.

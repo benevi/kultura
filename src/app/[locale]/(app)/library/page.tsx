@@ -53,7 +53,6 @@ export default async function LibraryPage() {
       <LibraryClient
         entries={entries}
         diary={diary}
-        quickEdit={process.env.LIBRARY_QUICK_EDIT === '1'}
         sala={salaProps}
       />
     </main>

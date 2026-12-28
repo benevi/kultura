@@ -11,7 +11,7 @@
 1. Ficha (`/media/[type]/[id]`, pública) → 2. Biblioteca → 3. Descubrir (con búsqueda) → 4. Inicio → 5. Perfil y páginas públicas → 5b. Marca y armazón → 6. Listas → resto (ajustes, amigos, grupos, chat, calendario, avisos) → landing, login y bienvenida al final.
 
 ## Banderas
-Una por pantalla, leída en el servidor como `QUICK_ADD`: `SALA_FICHA`, `SALA_BIBLIOTECA`, `SALA_DESCUBRIR`… y `SALA_FICHA_3D` aparte. Valores `0` / `prueba` / `1`: con `prueba` solo la ve quien tiene la cookie de prueba (enlace que se da a los 3 usuarios de P-Uso). Caducan a 60 días: al pasar P-Uso se enciende y se quita el camino viejo.
+Una por pantalla, leída en el servidor: `SALA_FICHA`, `SALA_BIBLIOTECA`, `SALA_DESCUBRIR`… y `SALA_FICHA_3D` aparte. Valores `0` / `prueba` / `1`: con `prueba` solo la ve quien tiene la cookie de prueba (enlace que se da a los 3 usuarios de P-Uso). Caducan a 60 días: al pasar P-Uso se enciende y se quita el camino viejo.
 
 ## Ficha (PRs)
 - F1: bandera + cookie de prueba + hojas de Sala solo en la ficha + precarga de Anybody + sala con rótulo en 2D (SalaStage/SalaTitle, color de la imagen en el navegador; libro/manga/cómic como pieza sobre su paleta). Debajo, la ficha de hoy. **Primer PR.**

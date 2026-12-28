@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// KULTURA — Añadir en un toque desde Descubrir (fase 8.2, bandera QUICK_ADD)
+// KULTURA — Añadir en un toque desde Descubrir (fase 8.2)
 // Botón «+» sobre la portada de la tarjeta, FUERA de su enlace (un botón
 // dentro de un enlace no es HTML válido). El comportamiento (guardar como
 // Pendiente, aviso con «Deshacer») vive en `useQuickAdd`.

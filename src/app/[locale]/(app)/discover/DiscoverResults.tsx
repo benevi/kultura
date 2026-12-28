@@ -17,8 +17,6 @@ export interface DiscoverResultsProps {
   items: MediaItem[];
   /** Agregado: badge de tipo por card (aquí los tipos se mezclan). */
   showType: boolean;
-  /** Fase 8.2 (bandera QUICK_ADD): botón «+» en cada tarjeta. */
-  quickAdd?: boolean;
   query: string;
   isSearching: boolean;
   hasActiveFilters: boolean;
@@ -30,7 +28,6 @@ export function DiscoverResults({
   loading,
   items,
   showType,
-  quickAdd = false,
   query,
   isSearching,
   hasActiveFilters,
@@ -60,7 +57,7 @@ export function DiscoverResults({
           items={items}
           showType={showType}
           layout="bento"
-          renderAction={quickAdd ? (item) => <QuickAddButton mediaId={item.id} title={item.title} /> : undefined}
+          renderAction={(item) => <QuickAddButton mediaId={item.id} title={item.title} />}
         />
         {fromGoogleBooks && <GoogleBooksAttribution label={tS("googleBooksResults")} className="mt-4" />}
       </>

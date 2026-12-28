@@ -1,5 +1,5 @@
 // ============================================================
-// Fase 8.2 · Añadir en un toque desde Descubrir (bandera QUICK_ADD).
+// Fase 8.2 · Añadir en un toque desde Descubrir.
 // Un POST /api/library/bulk de un solo id (solo inserta) y «Deshacer».
 // ============================================================
 
