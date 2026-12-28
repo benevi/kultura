@@ -30,7 +30,7 @@ import {
 } from "@/lib/api/anilist";
 import { getAnimeTmdb, isTmdbAnimeId } from "@/lib/api/anime-tmdb";
 import { getManga as getMangaDex, isMangaDexId } from "@/lib/api/mangadex";
-import { getBookDetail, OpenLibraryError } from "@/lib/api/openlibrary";
+import { getBookDetail } from "@/lib/api/openlibrary";
 import { enrichBookWithGoogle } from "@/lib/api/books-enrich";
 import { cleanOpenLibraryDescription } from "@/lib/api/openlibrary-subjects";
 import { getGoogleBookDetail, isOpenLibraryWorkId } from "@/lib/api/googlebooks";
@@ -94,6 +94,26 @@ class MediaUnavailable extends Error {
   }
 }
 
+/**
+ * Para el `.catch` de un proveedor: su 404 es «no existe» (definitivo) y
+ * cualquier otro fallo, `null` (no se sabe: la ficha ofrece reintentar).
+ */
+function missingOn404(id: string): (e: unknown) => null {
+  return (e) => {
+    if ((e as { status?: unknown } | null)?.status === 404) throw new MediaUnavailable(id, true);
+    return null;
+  };
+}
+
+/** Los ids de AniList son `Int` de GraphQL: uno mayor da 400, no 404. */
+const ANILIST_MAX_ID = 2 ** 31 - 1;
+
+function aniListIdOrMissing(ref: string): number {
+  const id = fromAniListRef(ref);
+  if (id > ANILIST_MAX_ID) throw new MediaUnavailable(ref, true);
+  return id;
+}
+
 // ── Resolución por proveedor (por la FORMA del id: conviven fuentes legacy) ────
 
 /**
@@ -105,10 +125,7 @@ class MediaUnavailable extends Error {
  */
 async function resolveBook(id: string): Promise<MediaItem | null> {
   if (isOpenLibraryWorkId(id)) {
-    const detail = await getBookDetail(id).catch((e: unknown) => {
-      if (e instanceof OpenLibraryError && e.status === 404) throw new MediaUnavailable(id, true);
-      return null;
-    });
+    const detail = await getBookDetail(id).catch(missingOn404(id));
     if (!detail) return null;
     const item = normalizeBookOpenLibrary(detail.doc);
     const description = cleanOpenLibraryDescription(detail.description);
@@ -124,11 +141,11 @@ async function resolveBook(id: string): Promise<MediaItem | null> {
 /** Manga: MangaDex (uuid) o AniList (`al-`, lo que MangaDex no tiene). */
 async function resolveManga(id: string, locale: string): Promise<MediaItem | null> {
   if (isMangaDexId(id)) {
-    const detail = await getMangaDex(id).catch(() => null);
+    const detail = await getMangaDex(id).catch(missingOn404(id));
     return detail ? normalizeMangaDex(detail.data, locale) : null;
   }
   if (isAniListId(id)) {
-    const ani = await getMangaAniList(fromAniListRef(id)).catch(() => null);
+    const ani = await getMangaAniList(aniListIdOrMissing(id)).catch(missingOn404(id));
     return ani ? normalizeAniListManga(ani) : null;
   }
   return null;
@@ -139,9 +156,9 @@ async function resolveAnime(
   id: string,
   locale: string
 ): Promise<{ item: MediaItem; trailerKey?: string } | null> {
-  if (isTmdbAnimeId(id)) return getAnimeTmdb(id, locale);
+  if (isTmdbAnimeId(id)) return getAnimeTmdb(id, locale).catch(missingOn404(id));
   if (isAniListId(id)) {
-    const raw = await getAnimeAniList(fromAniListRef(id)).catch(() => null);
+    const raw = await getAnimeAniList(aniListIdOrMissing(id)).catch(missingOn404(id));
     if (!raw) return null;
     const item = normalizeAniListAnime(raw);
     return { item, trailerKey: item.trailerKey };

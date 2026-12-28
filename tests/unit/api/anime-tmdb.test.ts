@@ -104,7 +104,11 @@ describe("anime-tmdb — normalización", () => {
     expect(r?.item.type).toBe("anime");
     expect(r?.trailerKey).toBe("abc");
 
-    vi.mocked(getTV).mockRejectedValue(new Error("404"));
+    vi.mocked(getTV).mockRejectedValue(new Error("red"));
     expect(await getAnimeTmdb("tmdb-9", "es")).toBeNull();
+
+    // La serie no existe: quien llama tiene que poder distinguirlo.
+    vi.mocked(getTV).mockRejectedValue(Object.assign(new Error("TMDB → 404"), { status: 404 }));
+    await expect(getAnimeTmdb("tmdb-9", "es")).rejects.toMatchObject({ status: 404 });
   });
 });
