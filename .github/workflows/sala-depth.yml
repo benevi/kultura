@@ -1,59 +1,104 @@
 name: Mapas de la sala
 
-# Fase 8.5, 3D-2a: comprueba el cálculo de los mapas de la ficha
-# (scripts/sala-depth/build.py) con una muestra fija de obras conocidas.
-# Sin secretos y sin escribir en ningún sitio: solo dice cuántas valen y
-# cuánto tarda. No sube los mapas ni la hoja de revisión como artefacto: en un
-# repo público cualquiera podría bajarlos, y llevan imágenes de terceros.
-# La tarea que lee la cola y guarda los mapas llega en 3D-2b.
+# Mapas de profundidad de la ficha (fase 8.5, 3D-2).
+#
+# «Muestra»: comprueba el cálculo (scripts/sala-depth/build.py) con obras fijas,
+# en cada PR que lo toque. Sin secretos y sin escribir en ningún sitio.
+#
+# «Guardar»: scripts/sala-depth/publish.py. Cada día calcula hasta 40 obras
+# nuevas de la cola, las guarda en Supabase y borra lo caducado y lo excluido
+# (excluded.json). A mano va en seco salvo que se desmarque. Necesita
+# GET /api/sala/depth-sources desplegado en producción.
+#
+# Repo público: los registros llevan solo recuentos (nada de obras) y no se sube
+# ningún mapa ni imagen como artefacto.
+#
+# Si GitHub desactiva el cron (60 días sin actividad en el repo), los mapas
+# dejan de borrarse a los 6 meses: hay que reactivarlo. La ficha, por su parte,
+# nunca usa uno de más de 180 días.
+#
+# Secretos: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y REVALIDATE_SECRET (los
+# mismos que landing-media.yml).
 
 on:
+  schedule:
+    - cron: "17 3 * * *"   # cada día, 03:17 UTC
   pull_request:
     paths:
       - "scripts/sala-depth/**"
       - ".github/workflows/sala-depth.yml"
   workflow_dispatch:
     inputs:
+      dry_run:
+        description: "En seco: solo dice cuánto haría"
+        type: boolean
+        default: true
       limit:
-        description: "Cuántas obras de la muestra (0 = todas)"
+        description: "Cuántas obras como mucho"
         type: number
-        default: 0
+        default: 40
 
 permissions:
   contents: read
 
 concurrency:
-  group: sala-depth-${{ github.ref }}
-  cancel-in-progress: true
+  group: sala-depth-${{ github.event_name == 'pull_request' && github.ref || 'guardar' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   sample:
     name: Muestra de mapas
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: scripts/sala-depth/requirements.txt
-
       - name: Instalar
         run: pip install -r scripts/sala-depth/requirements.txt
-
       - name: Pruebas
-        run: python -m unittest scripts/sala-depth/test_build.py
-
+        run: |
+          python -m unittest scripts/sala-depth/test_build.py
+          python -m unittest scripts/sala-depth/test_publish.py
       - name: Caché de los modelos
         uses: actions/cache@v4
         with:
           path: ~/.cache/kultura-sala-depth
           key: sala-depth-models-${{ hashFiles('scripts/sala-depth/build.py') }}
           restore-keys: sala-depth-models-
-
       - name: Muestra
+        run: python scripts/sala-depth/build.py
+
+  publish:
+    name: Guardar mapas
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/sala-depth/requirements.txt
+      - name: Instalar
+        run: pip install -r scripts/sala-depth/requirements.txt
+      - name: Caché de los modelos
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kultura-sala-depth
+          key: sala-depth-models-${{ hashFiles('scripts/sala-depth/build.py') }}
+          restore-keys: sala-depth-models-
+      - name: Guardar
         env:
-          LIMIT: ${{ inputs.limit || 0 }}
-        run: python scripts/sala-depth/build.py --limit "$LIMIT"
+          SITE_URL: https://kulturaapp.vercel.app
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          LIMIT: ${{ inputs.limit || 40 }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python scripts/sala-depth/publish.py --limit "$LIMIT" $DRY
