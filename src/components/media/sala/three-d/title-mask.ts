@@ -47,6 +47,21 @@ export function stretchPercent(value: string): number {
 }
 
 const unquote = (v: string) => v.trim().replace(/^["']|["']$/g, "");
+
+/**
+ * Las familias que tienen que estar cargadas para pintar las letras: todas
+ * menos las de respaldo (`Anybody Fallback`). Esas son `local()` de Arial,
+ * Roboto…: en un Android que no las tiene, `document.fonts.load` falla y
+ * `check` da `false` aunque la fuente real esté cargada, y no había 3D.
+ */
+export function requiredFamilies(fontFamily: string): string {
+  return fontFamily
+    .split(",")
+    .map((f) => f.trim())
+    .filter((f) => f && !/ Fallback$/.test(unquote(f)))
+    .join(", ");
+}
+
 const faces = new Map<string, Promise<string | null>>();
 
 /** Una cara de la familia con la anchura fija `pct`, registrada una vez. Su nombre, o `null`. */
@@ -116,9 +131,10 @@ export async function titleMask(text: HTMLElement, k: number): Promise<TitleMask
   const fam = family ? await fixedStretchFamily(family, pct) : null;
   const fs = parseFloat(cs.fontSize);
   const font = (size: number) => `${cs.fontStyle} ${cs.fontWeight} ${size}px "${fam ?? family}", ${cs.fontFamily}`;
+  const needed = `${cs.fontStyle} ${cs.fontWeight} 40px "${fam ?? family}", ${requiredFamilies(cs.fontFamily)}`;
   const nodes = textNodes(text);
   const all = nodes.map((n) => n.data).join("");
-  if (fam) await document.fonts.load(font(40), all).catch(() => undefined);
+  if (fam) await document.fonts.load(needed, all).catch(() => undefined);
   const t = text.getBoundingClientRect();
   const c = canvas2d(t.width * k, t.height * k);
   if (!c || !fs || !nodes.length) return null;
@@ -127,7 +143,7 @@ export async function titleMask(text: HTMLElement, k: number): Promise<TitleMask
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#000";
   const asc = ctx.measureText("Hg").fontBoundingBoxAscent;
-  const exact = Boolean(fam && Number.isFinite(asc) && document.fonts.check(font(40), all));
+  const exact = Boolean(fam && Number.isFinite(asc) && document.fonts.check(needed, all));
   const range = document.createRange();
   const lines: number[] = [];
   const chars: [number, number, number, number][] = [];

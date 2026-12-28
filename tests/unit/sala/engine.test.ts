@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { coverFit, mountSala3D, pickLetters, titleColor } from "@/components/media/sala/three-d/engine";
 import { sala3dBlocked, appReducedMotion } from "@/components/media/sala/three-d/conditions";
 import { imageIsTextureSafe } from "@/components/media/sala/three-d/texture-url";
-import { stretchPercent } from "@/components/media/sala/three-d/title-mask";
+import { requiredFamilies, stretchPercent } from "@/components/media/sala/three-d/title-mask";
 import { salaFicha3DFor } from "@/components/media/sala/SalaFichaHero";
 import { isSoftwareRenderer, loadCorsImage, pendingCorsImages } from "@/lib/gl";
 import { whenIdle, whenImage, whenLoaded } from "@/components/media/sala/three-d/waits";
@@ -137,6 +137,12 @@ describe("piezas del motor", () => {
     text.style.setProperty("color", "transparent");
     expect(titleColor(text)).toBe("rgb(242, 240, 235)");
     expect(text.style.color).toBe("transparent");
+  });
+
+  it("la fuente de respaldo del sistema no hace falta para el 3D (un Android puede no tenerla)", () => {
+    expect(requiredFamilies('Anybody, "Anybody Fallback", "Noto Sans JP", system-ui, sans-serif')).toBe(
+      'Anybody, "Noto Sans JP", system-ui, sans-serif',
+    );
   });
 
   it("object-fit: cover centrado", () => {
