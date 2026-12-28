@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 import { getTranslations } from "next-intl/server";
 import { C, FORMAT_HEX, loadFont, fontsOption, ogCacheHeaders, OG_SITE_CACHE_CONTROL } from "@/lib/og/brand";
+import { salaTarjetasEnabled } from "@/lib/flags/sala";
+import { salaSiteResponse } from "@/lib/og/sala-card";
 import { parseTitle } from "@/lib/landing/immersive";
 import es from "../../../messages/es.json";
 import en from "../../../messages/en.json";
@@ -81,6 +83,12 @@ export default async function Image({ params }: { params: Params | Promise<Param
   const t = await getTranslations({ locale, namespace: "landing" });
   const title = parseTitle(t.raw("hero.title") as string);
   const lema = t("hero.sub");
+
+  if (salaTarjetasEnabled()) {
+    const plain = title.map((part) => (typeof part === "string" ? part : part.text)).join("");
+    return salaSiteResponse({ title: plain, lema }, OG_SITE_CACHE_CONTROL);
+  }
+
   const words = titleWords(title);
   const glyphs = words.flatMap((w) => w.map((seg) => seg.text)).join("") + lema;
   const fonts = (

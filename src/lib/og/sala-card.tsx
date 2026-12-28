@@ -1,17 +1,16 @@
 // ============================================================
 // KULTURA — Plantilla de tarjeta para compartir (OG) en «Sala» (fase 8.5, M1).
-// `SalaSiteCard` aún no la usa ninguna ruta; `SalaCoversCard`, las tarjetas de
-// /u (lista, perfil y nota) detrás de `SALA_MARCA` (`salaTarjetasEnabled`).
+// `SalaSiteCard`, la del sitio (portada y /login); `SalaCoversCard`, las de /u
+// (lista, perfil y nota) y los rankings. Detrás de `SALA_MARCA`
+// (`salaTarjetasEnabled`).
 //
 // 1200×630, fondo de «Sala» de noche, el logotipo en trazados (no depende de
 // la fuente), el titular en Anybody 800 y el lema en Instrument Sans. A la
-// derecha, la imagen que pase quien la use (p. ej. la portada de una obra con
-// `posterDataUri`); sin imagen, un campo del color del panel. El rasterizador
-// de next/og no entiende OKLCH ni variables CSS: van los hex de los tokens.
+// derecha, el símbolo o las portadas. El rasterizador de next/og no entiende OKLCH ni variables CSS: van los hex de los tokens.
 // ============================================================
 
 import { ImageResponse } from "next/og";
-import { fontsOption, loadFont } from "@/lib/og/brand";
+import { fontsOption, loadFont, ogCacheHeaders } from "@/lib/og/brand";
 import { SALA_COLOR } from "@/lib/design/sala-tokens";
 import { SALA_LOGO_HEIGHT, SALA_LOGOTYPE_WIDTH, SALA_SYMBOL_PATH, SALA_WORD_PATH } from "@/lib/brand/sala-logo";
 
@@ -36,58 +35,72 @@ export function SalaLogotype({ height, color = DARK.ink }: { height: number; col
   );
 }
 
+const PADDING = 56;
+/** Lado del símbolo de la tarjeta del sitio: a sangre por abajo y por la derecha. */
+const SYMBOL_SIDE = 420;
+
 export interface SalaSiteCardProps {
   /** Titular (va en caja alta). */
   title: string;
   /** Lema corto debajo. */
   lema: string;
-  /** Imagen de la derecha (data URI o URL absoluta); sin ella, campo de color. */
-  image?: string | null;
 }
 
-export function SalaSiteCard({ title, lema, image }: SalaSiteCardProps) {
+/** Tarjeta del sitio: la promesa de la portada y el símbolo en grande. Sin imágenes de obras. */
+export function SalaSiteCard({ title, lema }: SalaSiteCardProps) {
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", background: DARK.background, color: DARK.ink }}>
       <div
         style={{
-          width: 600,
+          width: SALA_OG_SIZE.width - SYMBOL_SIDE,
           height: "100%",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "64px 56px",
+          padding: PADDING,
         }}
       >
-        <SalaLogotype height={64} />
+        <SalaLogotype height={56} />
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div
-            style={{
-              fontFamily: "Anybody",
-              fontWeight: 800,
-              fontSize: 64,
-              lineHeight: 0.98,
-              textTransform: "uppercase",
-            }}
-          >
+          <div style={{ display: "flex", fontFamily: "Anybody", fontWeight: 800, fontSize: 52, lineHeight: 1, textTransform: "uppercase" }}>
             {title}
           </div>
-          <div style={{ fontFamily: "Instrument Sans", fontWeight: 500, fontSize: 26, color: DARK.inkSecondary, marginTop: 18 }}>
+          <div
+            style={{
+              display: "flex",
+              fontFamily: "Instrument Sans",
+              fontWeight: 500,
+              fontSize: 28,
+              lineHeight: 1.3,
+              color: DARK.inkSecondary,
+              marginTop: 24,
+            }}
+          >
             {lema}
           </div>
         </div>
       </div>
-      {image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- satori pinta <img>, no next/image
-        <img src={image} alt="" width={600} height={630} style={{ objectFit: "cover" }} />
-      ) : (
-        <div style={{ width: 600, height: "100%", background: DARK.panel }} />
-      )}
+      <div style={{ width: SYMBOL_SIDE, height: "100%", display: "flex", alignItems: "flex-end" }}>
+        <svg width={SYMBOL_SIDE} height={SYMBOL_SIDE} viewBox="0 0 100 100">
+          <path fill={DARK.ink} fillRule="evenodd" d={SALA_SYMBOL_PATH} />
+        </svg>
+      </div>
     </div>
   );
 }
 
+/** La respuesta entera de la tarjeta del sitio. Sin sus dos fuentes, caché corta. */
+export async function salaSiteResponse(props: SalaSiteCardProps, cacheControl: string): Promise<ImageResponse> {
+  const fonts = await salaCardFonts(props.title, props.lema);
+  return new ImageResponse(<SalaSiteCard {...props} />, {
+    ...SALA_OG_SIZE,
+    ...fontsOption(fonts),
+    ...ogCacheHeaders(cacheControl, fonts.length === 2),
+  });
+}
+
 // ------------------------------------------------------------
-// Tarjetas de /u: una lista, un perfil o la nota de una obra.
+// Tarjetas con portadas: una lista, un perfil, la nota de una obra o un ranking.
 // Texto a la izquierda y hasta cuatro portadas enteras (2:3, sin recortar) a
 // la derecha: una llena la columna; de dos a cuatro, en cuadrícula de 2×2.
 // ------------------------------------------------------------
@@ -95,7 +108,6 @@ export function SalaSiteCard({ title, lema, image }: SalaSiteCardProps) {
 const COVERS_W = 420;
 const COVERS_H = SALA_OG_SIZE.height;
 const TEXT_W = SALA_OG_SIZE.width - COVERS_W;
-const PADDING = 56;
 
 /** Ancho aproximado de una mayúscula de Anybody 800, en em. */
 const CAP_EM = 0.74;
@@ -177,12 +189,12 @@ export function SalaCoversCard({ title, lines, covers }: SalaCoversCardProps) {
   );
 }
 
-/** La respuesta entera de una tarjeta de /u, con sus fuentes y la caché que diga quien la usa. */
+/** La respuesta entera de una tarjeta con portadas. Sin sus dos fuentes, caché corta. */
 export async function salaCoversResponse(props: SalaCoversCardProps, cacheControl: string): Promise<ImageResponse> {
   const fonts = await salaCardFonts(props.title, props.lines.join(""));
   return new ImageResponse(<SalaCoversCard {...props} />, {
     ...SALA_OG_SIZE,
     ...fontsOption(fonts),
-    headers: { "cache-control": cacheControl },
+    ...ogCacheHeaders(cacheControl, fonts.length === 2),
   });
 }

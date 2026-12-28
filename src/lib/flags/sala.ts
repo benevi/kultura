@@ -241,7 +241,7 @@ export function salaMarcaForAll(): boolean {
 }
 
 /**
- * `SALA_MARCA` para las tarjetas al compartir de /u (lista, perfil y nota).
+ * `SALA_MARCA` para las tarjetas al compartir: /u (lista, perfil y nota), sitio y rankings.
  * Las piden los servidores de WhatsApp, X…, que no traen la cookie de prueba:
  * con `prueba` también salen en «Sala», para todos (Víctor, 26-12-2026).
  */
