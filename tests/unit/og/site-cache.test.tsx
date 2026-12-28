@@ -8,10 +8,10 @@
 // ============================================================
 
 // @vitest-environment node
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const h = vi.hoisted(() => ({
-  responses: [] as Array<{ options: Record<string, unknown> }>,
+  responses: [] as Array<{ element: unknown; options: Record<string, unknown> }>,
   fontOk: true,
   posterOk: true,
   getBestOf: vi.fn(),
@@ -19,8 +19,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock("next/og", () => ({
   ImageResponse: class {
-    constructor(_element: unknown, options: Record<string, unknown>) {
-      h.responses.push({ options });
+    constructor(element: unknown, options: Record<string, unknown>) {
+      h.responses.push({ element, options });
     }
   },
 }));
@@ -91,5 +91,47 @@ describe("caché de las tarjetas del sitio y de los rankings", () => {
     await RankingCard({ params: { locale: "es", format: "movie", year: "2025" } });
     expect(cacheOf(0)).toBe(OG_DEGRADED_CACHE_CONTROL);
     expect(cacheOf(1)).toBe(OG_DEGRADED_CACHE_CONTROL);
+  });
+});
+
+describe("en «Sala» (SALA_MARCA)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const propsOf = (i = 0) => (h.responses[i].element as { props: Record<string, unknown> }).props;
+  const ranking = { params: { locale: "es", format: "movie", year: "2025" } };
+
+  // `prueba` también: quien la pide (WhatsApp, X…) no trae la cookie.
+  it.each(["prueba", "1"])("SALA_MARCA=%s: la tarjeta del sitio, con la misma promesa y caché", async (mode) => {
+    vi.stubEnv("SALA_MARCA", mode);
+    await SiteCard({ params: { locale: "es" } });
+    expect(propsOf()).toEqual({ title: "Tu cine, tus series", lema: "Una cosa. Gratis y sin anuncios." });
+    expect(cacheOf()).toBe(OG_SITE_CACHE_CONTROL);
+    h.fontOk = false;
+    await SiteCard({ params: { locale: "es" } });
+    expect(cacheOf(1)).toBe(OG_DEGRADED_CACHE_CONTROL);
+  });
+
+  it("ranking: titular con el año, el primero y cuatro portadas", async () => {
+    vi.stubEnv("SALA_MARCA", "prueba");
+    h.getBestOf.mockResolvedValue([1, 2, 3, 4, 5].map((n) => ({ title: `T${n}`, poster: `p${n}` })));
+    await RankingCard(ranking);
+    expect(propsOf()).toEqual({
+      title: "Las mejores películas de\u00a02025",
+      lines: ["#1 T1"],
+      covers: ["data:p1", "data:p2", "data:p3", "data:p4"],
+    });
+    expect(cacheOf()).toBe(OG_RANKING_CACHE_CONTROL);
+  });
+
+  it("ranking con menos de cuatro portadas, sin fuentes o sin datos: caché corta", async () => {
+    vi.stubEnv("SALA_MARCA", "prueba");
+    h.getBestOf.mockResolvedValue(items);
+    await RankingCard(ranking);
+    h.getBestOf.mockResolvedValue([...items, ...items]);
+    h.fontOk = false;
+    await RankingCard(ranking);
+    h.getBestOf.mockRejectedValue(new Error("proveedor caído"));
+    await RankingCard(ranking);
+    expect([0, 1, 2].map(cacheOf)).toEqual(Array(3).fill(OG_DEGRADED_CACHE_CONTROL));
+    expect(propsOf(2)).toMatchObject({ lines: [""], covers: [] });
   });
 });

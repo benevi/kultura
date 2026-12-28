@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
-import { C, loadFont, fontsOption, ogCacheHeaders, OG_RANKING_CACHE_CONTROL } from "@/lib/og/brand";
+import { C, loadFont, fontsOption, ogCacheHeaders, OG_DEGRADED_CACHE_CONTROL, OG_RANKING_CACHE_CONTROL } from "@/lib/og/brand";
 import { posterDataUri } from "@/lib/og/poster";
+import { salaTarjetasEnabled } from "@/lib/flags/sala";
+import { salaCoversResponse } from "@/lib/og/sala-card";
 import { getBestOf, parseBestParams, type BestFormat } from "@/lib/best/best-of";
 
 /**
@@ -47,11 +49,23 @@ export default async function Image({ params }: { params: Params | Promise<Param
   const yearLabel = parsed ? String(parsed.year) : "";
 
   const items = parsed ? await getBestOf(parsed.format, parsed.year, l).catch(() => []) : [];
+  const top = items[0]?.title ?? "";
+  const topLine = top ? `#1 ${top.length > 38 ? `${top.slice(0, 37)}…` : top}` : "";
+
+  if (salaTarjetasEnabled()) {
+    const covers = await Promise.all(items.slice(0, 4).map((i) => posterDataUri(i.poster)));
+    const whole = covers.length === 4 && covers.every(Boolean);
+    // Espacio duro: el año no se queda solo en la última línea.
+    return salaCoversResponse(
+      { title: `${heading}\u00a0${yearLabel}`.trim(), lines: [topLine], covers },
+      whole ? OG_RANKING_CACHE_CONTROL : OG_DEGRADED_CACHE_CONTROL,
+    );
+  }
+
   // Abanico con el #1 en el centro (el más alto).
   const fan = [items[1], items[0], items[2]].filter(Boolean);
   const posters = await Promise.all(fan.map((i) => posterDataUri(i.poster)));
   while (posters.length < 3) posters.push(null);
-  const top = items[0]?.title ?? "";
 
   const fonts = (
     await Promise.all([
@@ -123,9 +137,9 @@ export default async function Image({ params }: { params: Params | Promise<Param
           >
             {yearLabel}
           </div>
-          {top && (
+          {topLine && (
             <div style={{ display: "flex", fontSize: 26, fontWeight: 700, color: C.muted, marginTop: 18 }}>
-              {`#1 ${top.length > 38 ? `${top.slice(0, 37)}…` : top}`}
+              {topLine}
             </div>
           )}
         </div>

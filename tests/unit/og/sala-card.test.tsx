@@ -1,8 +1,7 @@
 // ============================================================
-// Fase 8.5 · M1 — plantilla de la tarjeta OG de «Sala» (aún sin ruta).
+// Fase 8.5 · M1 — plantilla de las tarjetas OG de «Sala».
 //   - el logotipo va en trazados, el mismo de `public/brand/`;
-//   - titular y lema en la tarjeta; sin imagen, un campo de color (nunca una
-//     imagen rota);
+//   - la del sitio: titular, lema y el símbolo en grande, sin imágenes;
 //   - pide Anybody 800 e Instrument Sans recortadas a su texto.
 // ============================================================
 
@@ -11,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ReactElement } from "react";
 
 const h = vi.hoisted(() => ({ loadFont: vi.fn() }));
-vi.mock("@/lib/og/brand", () => ({ loadFont: h.loadFont, fontsOption: () => ({}) }));
+vi.mock("@/lib/og/brand", () => ({ loadFont: h.loadFont, fontsOption: () => ({}), ogCacheHeaders: () => ({}) }));
 vi.mock("next/og", () => ({ ImageResponse: class {} }));
 
 import { SalaCoversCard, SalaSiteCard, SalaLogotype, salaCardFonts, salaCardTitleSize, SALA_OG_SIZE } from "@/lib/og/sala-card";
@@ -48,15 +47,9 @@ describe("tarjeta OG de «Sala»", () => {
   it("lleva el logotipo en trazados, el titular y el lema", () => {
     const tree = SalaSiteCard({ title: "Tus series, al día.", lema: "Gratis y sin anuncios." });
     const paths = walk(tree).filter((e) => e.type === "path").map((e) => e.props.d);
-    expect(paths).toEqual([SALA_SYMBOL_PATH, SALA_WORD_PATH]);
+    expect(paths).toEqual([SALA_SYMBOL_PATH, SALA_WORD_PATH, SALA_SYMBOL_PATH]);
+    expect(walk(tree).some((e) => e.type === "img")).toBe(false);
     expect(texts(tree)).toEqual(["Tus series, al día.", "Gratis y sin anuncios."]);
-  });
-
-  it("sin imagen pinta un campo de color; con imagen, la imagen", () => {
-    const sin = walk(SalaSiteCard({ title: "t", lema: "l" }));
-    expect(sin.some((e) => e.type === "img")).toBe(false);
-    const con = walk(SalaSiteCard({ title: "t", lema: "l", image: "data:image/jpeg;base64,AAA" }));
-    expect(con.find((e) => e.type === "img")?.props.src).toBe("data:image/jpeg;base64,AAA");
   });
 
   it("el logotipo guarda la proporción del SVG", () => {
