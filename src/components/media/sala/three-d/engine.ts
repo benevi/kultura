@@ -638,7 +638,7 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   }
   // ── Giroscopio (3D-3b), automático y sin botón ──────────────
   // Solo en táctil y donde el navegador da la orientación sin pedir permiso
-  // (Android, Chrome y similares; en iOS no se pide nada: solo deriva). Hasta
+  // (Android; en iOS no se pide nada, no llegan lecturas y queda la deriva). Hasta
   // la primera lectura con datos sigue la deriva; sin lecturas, nada cambia.
   // Se escucha solo con la sala en marcha: fuera al pausar, con la pestaña
   // oculta y al desmontar. La inclinación solo se convierte en `m.tx`/`m.ty`.

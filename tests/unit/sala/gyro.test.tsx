@@ -79,11 +79,11 @@ describe("cuentas del giroscopio (las del spike)", () => {
 });
 
 describe("sin pedir permiso", () => {
-  it("Android y Chrome (sin requestPermission): sí; iOS (con requestPermission) o sin el evento: no, y no se pide nada", () => {
+  it("se escucha si existe el evento, también con requestPermission (Chrome la tiene), y no se pide nada; sin el evento, no", () => {
     expect(gyroAuto()).toBe(true);
     const ask = vi.fn(async () => "granted");
     vi.stubGlobal("DeviceOrientationEvent", { requestPermission: ask });
-    expect(gyroAuto()).toBe(false);
+    expect(gyroAuto()).toBe(true);
     expect(ask).not.toHaveBeenCalled();
     vi.stubGlobal("DeviceOrientationEvent", undefined);
     delete (window as unknown as Record<string, unknown>).DeviceOrientationEvent;
