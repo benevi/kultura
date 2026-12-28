@@ -5,7 +5,7 @@
 // de lo que añade la sala está en `sala-extras.ts`.
 // ============================================================
 
-import type { MediaItem, StreamingProvider } from "@/types/media";
+import type { MediaItem, MediaType, StreamingProvider } from "@/types/media";
 
 export interface SalaFichaExtras {
   /** Apaisada para la cabecera de la sala (URL de `image.tmdb.org`). */
@@ -30,4 +30,17 @@ export interface SalaFichaExtras {
  */
 export function salaItemOf<T extends Pick<MediaItem, "backdrop">>(item: T, extras?: SalaFichaExtras | null): T {
   return extras?.backdrop ? { ...item, backdrop: extras.backdrop } : item;
+}
+
+/** Tipos cuya ficha es una sala con imagen apaisada; libro, manga y cómic van como pieza. */
+export const SALA_STAGE_TYPES: ReadonlySet<MediaType> = new Set<MediaType>(["movie", "tv", "game", "anime"]);
+
+/**
+ * La imagen apaisada que ya tiene la obra. En los juegos, la de RAWG
+ * (`background_image`) llega como `poster` y es apaisada. La usan la ficha y
+ * la tarea de los mapas (`sala/depth-source.ts`): es la misma elección.
+ */
+export function salaFichaWideImage(item: Pick<MediaItem, "type" | "backdrop" | "poster">): string | undefined {
+  if (!SALA_STAGE_TYPES.has(item.type)) return undefined;
+  return item.backdrop ?? (item.type === "game" ? item.poster : undefined);
 }

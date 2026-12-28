@@ -6,7 +6,8 @@ import { SALA_TITLE_CSS } from "@/lib/design/sala-title-css";
 import { salaPosterFill, salaPosterSizes, salaPosterSource } from "@/lib/design/sala-poster";
 import { originalTitleFact, shownTitleLang, type TitleSource } from "@/lib/media/original-title";
 import { cn } from "@/lib/utils/index";
-import type { MediaItem, MediaType } from "@/types/media";
+import { SALA_STAGE_TYPES, salaFichaWideImage } from "@/lib/media/sala-item";
+import type { MediaItem } from "@/types/media";
 import { depthSourceKey } from "@/lib/sala/depth-key";
 import type { SalaDepth } from "@/lib/sala/depth-map";
 import { SalaFichaAssets } from "./SalaFichaAssets";
@@ -32,23 +33,12 @@ import { SalaFicha3DLazy } from "./three-d/SalaFicha3DLazy";
  * apaisada y si esa misma imagen tiene mapas (`threeD`): se añade la isla
  * `SalaFicha3DLazy`; sin ellos, el HTML es el de siempre.
  */
-const STAGE_TYPES: ReadonlySet<MediaType> = new Set(["movie", "tv", "game", "anime"]);
-
 export type SalaFichaLayout = "stage" | "poster" | "piece" | "empty";
-
-/**
- * La imagen apaisada que ya tiene la obra. En los juegos, la de RAWG
- * (`background_image`) llega como `poster` y es apaisada.
- */
-export function salaFichaWideImage(item: Pick<MediaItem, "type" | "backdrop" | "poster">): string | undefined {
-  if (!STAGE_TYPES.has(item.type)) return undefined;
-  return item.backdrop ?? (item.type === "game" ? item.poster : undefined);
-}
 
 export function salaFichaLayout(item: Pick<MediaItem, "type" | "backdrop" | "poster">): SalaFichaLayout {
   if (salaFichaWideImage(item)) return "stage";
   if (!item.poster) return "empty";
-  return STAGE_TYPES.has(item.type) ? "poster" : "piece";
+  return SALA_STAGE_TYPES.has(item.type) ? "poster" : "piece";
 }
 
 /** Punto de interés de la vertical al llenar la sala: el tercio de arriba, no el rótulo de abajo. */

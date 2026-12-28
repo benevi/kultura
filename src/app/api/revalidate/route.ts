@@ -9,21 +9,14 @@
 //     -H "Content-Type: application/json" -d '{"tags":["best-of"]}'
 // ============================================================
 
-import { createHash, timingSafeEqual } from "crypto";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
+import { hasBearerSecret } from "@/lib/api/bearer-secret";
 import { BEST_CACHE_TAG, isRevalidatableTag } from "@/lib/best/cache-tags";
 import { clientIp } from "@/lib/api/discover-params";
 import { checkRateLimitDistributed } from "@/lib/rate-limit";
 
 const LIMIT = { windowMs: 60_000, max: 10 };
-
-function sameSecret(given: string, expected: string): boolean {
-  // Se comparan los hashes para que la longitud no se filtre por tiempo.
-  const a = createHash("sha256").update(given).digest();
-  const b = createHash("sha256").update(expected).digest();
-  return timingSafeEqual(a, b);
-}
 
 const MAX_TAGS = 200;
 
@@ -39,9 +32,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const auth = request.headers.get("authorization") ?? "";
-  const given = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!given || !sameSecret(given, secret)) {
+  if (!hasBearerSecret(request.headers, secret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
