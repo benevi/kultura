@@ -40,9 +40,9 @@ export function SalaConversationSkeleton({ loadingLabel }: { loadingLabel: strin
           <span className={`${LINEA} ml-auto h-12 w-28 shrink-0 bg-sala-background`} />
         </div>
         <div className="flex-1" />
-        <div className="flex items-center gap-2 border-t border-surface-border bg-surface-default px-4 py-3">
-          <span className={`${LINEA} h-11 flex-1 rounded-full bg-sala-panel`} />
-          <span className={`${LINEA} h-11 w-11 shrink-0 rounded-full bg-sala-panel`} />
+        <div className="flex items-end gap-2 border-t-2 border-sala-border px-4 py-3">
+          <span className={`${LINEA} h-12 flex-1 bg-sala-panel`} />
+          <span className={`${LINEA} h-12 w-12 shrink-0 bg-sala-panel`} />
         </div>
       </div>
     </main>
