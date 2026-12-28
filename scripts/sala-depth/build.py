@@ -183,8 +183,12 @@ class Models:
     def __init__(self) -> None:
         import onnxruntime as ort  # tardío: las pruebas no lo necesitan
 
-        self.mask = ort.InferenceSession(model_path(MASK_MODEL), providers=["CPUExecutionProvider"])
-        self.depth = ort.InferenceSession(model_path(DEPTH_MODEL), providers=["CPUExecutionProvider"])
+        # Sin reservar memoria entre imágenes: el pico baja de 9 a 6 GB y tarda lo mismo.
+        opts = ort.SessionOptions()
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
+        self.mask = ort.InferenceSession(model_path(MASK_MODEL), opts, providers=["CPUExecutionProvider"])
+        self.depth = ort.InferenceSession(model_path(DEPTH_MODEL), opts, providers=["CPUExecutionProvider"])
 
     @staticmethod
     def _run(session, x: np.ndarray) -> np.ndarray:
