@@ -380,9 +380,9 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     matSrc = m;
     matte = readMatte(m);
     if (!matte) throw new Error("máscara");
-  } catch {
+  } catch (e) {
     lose();
-    return fail("textura");
+    return fail(`textura: ${e instanceof Error ? e.message : "error"}`);
   }
 
   function build(): boolean {
@@ -442,7 +442,7 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
       // Sin la fuente real o sin poder leer el velo no se puede pintar igual que el 2D.
       geo.ready = false;
       stop();
-      turnOff("fuente");
+      turnOff(!mask ? "sin medida del título" : !mask.exact ? "sin la fuente del título" : !veilTone ? "sin velo" : !ink ? "sin color del título" : "sin máscara");
       return;
     }
     geo.w = Math.max(1, Math.round(c.width * dpr));
@@ -608,8 +608,10 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
     raf = 0;
     last = 0;
   }
+  let lastWhy = "";
   function turnOff(why: string) {
     on = false;
+    lastWhy = why;
     o.onState(false, why);
   }
 
@@ -751,7 +753,7 @@ export async function mountSala3D(o: Sala3DOpts): Promise<Sala3DHandle | null> {
   // fuera todo, contexto y oyentes incluidos, y la sala se queda en 2D.
   if (!geo.ready) {
     destroy();
-    return fail("medida");
+    return fail(lastWhy || "medida");
   }
   syncGyro();
 

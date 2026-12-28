@@ -26,6 +26,10 @@ import { whenIdle, whenImage, whenLoaded, whenVisible } from "./waits";
  * Donde el navegador da la orientación sin pedir permiso, el motor usa el
  * giroscopio en vez de la deriva (3D-3b, sin botón); «Movimiento» lo para
  * igual: en pausa no se escucha el sensor.
+ *
+ * Si no llega a montarse, el porqué queda en `data-sala3d-why` de la sala (o el
+ * paso en el que espera). Con `?3d=motivo` en la dirección se enseña en la
+ * pantalla: en el móvil de otra persona no hay consola que mirar.
  */
 export interface SalaFicha3DGateProps {
   depth: SalaDepth;
@@ -34,6 +38,9 @@ export interface SalaFicha3DGateProps {
 }
 
 const FADE_MS = 200;
+
+/** `?3d=motivo`: enseñar por qué no hay 3D. */
+const wantsReason = () => new URLSearchParams(window.location.search).get("3d") === "motivo";
 
 async function animationsDone(el: HTMLElement): Promise<void> {
   if (typeof el.getAnimations !== "function") return;
@@ -45,6 +52,7 @@ export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
   const handleRef = React.useRef<Sala3DHandle | null>(null);
   const [ambient, setAmbient] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
+  const [reason, setReason] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const stage = ref.current?.closest<HTMLElement>("[data-sala-stage]");
@@ -52,7 +60,13 @@ export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
     const heading = stage?.querySelector<HTMLElement>(":scope > .sala-stage-heading");
     const text = heading?.querySelector<HTMLElement>("[data-sala-title-text]");
     const veil = stage?.querySelector<HTMLElement>(":scope > .sala-stage-veil");
-    if (!stage || !img || !heading || !text || !veil || sala3dBlocked(stage)) return;
+    const say = (why: string) => {
+      if (stage) stage.dataset.sala3dWhy = why;
+      if (wantsReason()) setReason(why);
+    };
+    if (!stage || !img || !heading || !text || !veil) return say("falta una pieza de la sala");
+    const blocked = sala3dBlocked(stage);
+    if (blocked) return say(blocked);
 
     let dead = false;
     // Cancela las esperas pendientes (oyentes, observador, `requestIdleCallback`) al desmontar.
@@ -93,10 +107,21 @@ export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
     }
 
     void (async () => {
+      say("esperando a que cargue la página");
       if (!(await whenLoaded(signal)) || !(await whenIdle(signal))) return;
-      if (!(await whenVisible(stage, signal)) || !(await whenImage(img, signal))) return;
+      say("esperando a que la sala esté a la vista");
+      if (!(await whenVisible(stage, signal))) return;
+      say("esperando la imagen");
+      if (!(await whenImage(img, signal))) {
+        if (!dead) say("la imagen no cargó");
+        return;
+      }
+      say("esperando a que acabe la entrada");
       await animationsDone(stage);
-      if (dead || sala3dBlocked(stage)) return;
+      if (dead) return;
+      const late = sala3dBlocked(stage);
+      if (late) return say(late);
+      say("descargando el motor");
       const { mountSala3D } = await import("./engine");
       if (dead) return;
       const c = document.createElement("canvas");
@@ -116,6 +141,7 @@ export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
       });
       stage.insertBefore(c, heading);
       canvas = c;
+      say("montando");
       const handle = await mountSala3D({
         stage,
         img,
@@ -123,8 +149,9 @@ export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
         veil,
         canvas: c,
         maps: { mask: depth.mask, depth: depth.depth },
-        onState: (on) => {
+        onState: (on, why) => {
           if (dead) return;
+          say(on ? "en marcha" : (why ?? "apagado"));
           if (on) {
             c.style.opacity = "1";
             stage.dataset.sala3d = "on";
@@ -150,7 +177,12 @@ export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
       }
       handleRef.current = handle;
       setAmbient(handle.ambient);
-    })();
+    })().catch((e: unknown) => {
+      // Sin 3D la sala 2D sigue entera: se retira lo a medias y se deja dicho el porqué.
+      if (dead) return;
+      teardown();
+      say(`error: ${e instanceof Error ? e.message : String(e)}`);
+    });
 
     return teardown;
   }, [depth.mask, depth.depth]);
@@ -165,6 +197,11 @@ export function SalaFicha3DGate({ depth, motionLabel }: SalaFicha3DGateProps) {
         <SalaToggleButton pressed={!paused} onClick={() => setPaused((p) => !p)}>
           {motionLabel}
         </SalaToggleButton>
+      ) : null}
+      {reason ? (
+        <p lang="es" className="mt-2 max-w-60 bg-black p-2 text-sm text-white">
+          3D: {reason}
+        </p>
       ) : null}
     </div>
   );
