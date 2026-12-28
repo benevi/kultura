@@ -84,3 +84,17 @@ describe(".github/workflows/backup.yml", () => {
     expect(wf).not.toMatch(/version:\s*latest/);
   });
 });
+
+describe("generador de tipos (scripts/db-diff.sh)", () => {
+  it("se instala desde su lockfile, con todas las dependencias fijadas", () => {
+    const script = read("scripts/db-diff.sh");
+    expect(script).toContain('npm ci --prefix "$WORK/pgmeta"');
+    expect(script).not.toMatch(/npm install /);
+    const version = JSON.parse(read("scripts/pgmeta/package.json")).dependencies["@supabase/postgres-meta"];
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    const packages: Record<string, { version?: string; integrity?: string }> = JSON.parse(read("scripts/pgmeta/package-lock.json")).packages;
+    expect(packages["node_modules/@supabase/postgres-meta"].version).toBe(version);
+    const loose = Object.entries(packages).filter(([name, p]) => name && !p.integrity).map(([name]) => name);
+    expect(loose).toEqual([]);
+  });
+});

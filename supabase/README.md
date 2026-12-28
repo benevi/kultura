@@ -110,7 +110,9 @@ Infrastructure*; `--pg-major` (por defecto 17) solo afecta a la base sombra.
 `src/types/supabase.ts` tiene un bloque generado (`Database`, entre las marcas
 `<supabase-gen-types>`) y, debajo, los tipos de dominio `Db*` escritos a mano.
 El bloque se genera con postgres-meta 0.100.0, el mismo motor que usa
-`supabase gen types typescript`:
+`supabase gen types typescript`. Esa versión y todas sus dependencias están
+fijadas en `scripts/pgmeta/`; para subirla, cambia el `package.json` de ahí y
+ejecuta `npm install --package-lock-only --ignore-scripts` en esa carpeta:
 
 ```bash
 scripts/db-diff.sh --gen-types                  # sin Docker (postgres-meta)
