@@ -301,7 +301,7 @@ Migraciones de la 8.5 ya aplicadas en producción, con copia previa: 000007 (mie
 2. **En anchura, sin cerrar pantallas.** Todo está construido, pero nada ha pasado P-Uso. Las 15 banderas caducan entre el 20-01 y el 07-02-2027: o pasan P-Uso y se quedan al 100 %, o hay que prorrogarlas con motivo.
 3. **P-Uso necesita probadores invitados.** No hay usuarios activos: los «3 usuarios actuales» de §3 no existen todavía.
 4. **P-Números (8.2) se aplaza.** Se mide 4 semanas después de la reanudación.
-5. **El 3D de la ficha** tiene hecho el motor, el giroscopio y los textos legales. Falta 3D-2a/2b (el endpoint que genera los mapas, en Vercel) y probarlo en un móvil real.
+5. **El 3D de la ficha** tiene hecho el motor, el giroscopio y los textos legales. Desde el 28-12-2026 una tarea diaria de Actions calcula y guarda los mapas (`scripts/sala-depth/`) y `SALA_FICHA_3D` está en `prueba` en producción. Falta probarlo en un móvil real y P-Uso.
 6. **La portada vuelve a renovarse cada semana** (#423, abierto): Víctor eligió el 09-12 «con copias y relieve» en lugar del hero mensual. El hero mensual (#269) sigue abierto sin decidir.
 7. **El saneamiento** cerró la fase 12, pero la 10 (monitorización) sigue a medias.
 
