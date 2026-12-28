@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   getGame: vi.fn(),
   getSteamInfoForGame: vi.fn(),
   getComic: vi.fn(),
+  getBookDetail: vi.fn(),
+  getGoogleBookDetail: vi.fn(),
   cacheCalls: [] as unknown[][],
 }));
 
@@ -47,9 +49,19 @@ vi.mock("@/lib/api/anime-tmdb", async (orig) => ({
 vi.mock("@/lib/api/rawg", () => ({ getGame: mocks.getGame }));
 vi.mock("@/lib/api/steam", () => ({ getSteamInfoForGame: mocks.getSteamInfoForGame }));
 vi.mock("@/lib/api/comicvine", () => ({ getComic: mocks.getComic }));
+vi.mock("@/lib/api/openlibrary", async (orig) => ({
+  ...(await orig<typeof import("@/lib/api/openlibrary")>()),
+  getBookDetail: mocks.getBookDetail,
+}));
+vi.mock("@/lib/api/googlebooks", async (orig) => ({
+  ...(await orig<typeof import("@/lib/api/googlebooks")>()),
+  getGoogleBookDetail: mocks.getGoogleBookDetail,
+}));
 
 import { loadMediaDetail, loadMediaDetailResult, MEDIA_DETAIL_REVALIDATE_SECONDS } from "@/lib/media/detail-data";
 import { ProviderError, ProviderUnavailableError } from "@/lib/api/http";
+import { OpenLibraryError } from "@/lib/api/openlibrary";
+import { GoogleBooksError } from "@/lib/api/googlebooks";
 import { extractWatchOffer, titleMatchKey } from "@/lib/media/watch-providers";
 
 const ES_LINK = "https://www.themoviedb.org/movie/550-fight-club/watch?locale=ES";
@@ -274,6 +286,30 @@ describe("loadMediaDetailResult (FICHA_ISR: qué 404 se puede guardar)", () => {
     // AniList caído: su resolución se traga el fallo y devuelve null.
     mocks.getAnimeAniList.mockRejectedValue(new Error("AniList caído"));
     expect(await loadMediaDetailResult("anime", "al-16498", "es")).toEqual({ status: "unavailable" });
+  });
+
+  it("libro que el proveedor dice que no existe → missing (404, no «Reintentar»)", async () => {
+    mocks.getBookDetail.mockRejectedValue(new OpenLibraryError("/works/OL1W.json", 404));
+    expect(await loadMediaDetailResult("book", "OL1W", "es")).toEqual({ status: "missing" });
+    mocks.getGoogleBookDetail.mockResolvedValue(null);
+    expect(await loadMediaDetailResult("book", "zyTCAlFPjgYZ", "es")).toEqual({ status: "missing" });
+  });
+
+  it("libro con el proveedor caído o sin respuesta clara → unavailable", async () => {
+    mocks.getBookDetail.mockRejectedValue(new OpenLibraryError("/search.json", 503));
+    expect(await loadMediaDetailResult("book", "OL1W", "es")).toEqual({ status: "unavailable" });
+    mocks.getBookDetail.mockResolvedValue(null);
+    expect(await loadMediaDetailResult("book", "OL1W", "es")).toEqual({ status: "unavailable" });
+    mocks.getGoogleBookDetail.mockRejectedValue(new GoogleBooksError("/volumes/x", 429));
+    expect(await loadMediaDetailResult("book", "zyTCAlFPjgYC", "es")).toEqual({ status: "unavailable" });
+  });
+
+  it("id de libro con otra forma → missing sin llamar a nadie", async () => {
+    for (const id of ["abcdef", "zyTCAlFPjgY", "zyTCAlFPjgYCC", "OL45804M", "ol45804w"]) {
+      expect(await loadMediaDetailResult("book", id, "es")).toEqual({ status: "missing" });
+    }
+    expect(mocks.getBookDetail).not.toHaveBeenCalled();
+    expect(mocks.getGoogleBookDetail).not.toHaveBeenCalled();
   });
 
   it("loadMediaDetail sigue devolviendo null en cualquier fallo", async () => {

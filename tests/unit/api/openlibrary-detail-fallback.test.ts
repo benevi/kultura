@@ -121,4 +121,17 @@ describe("getBookDetail — respaldo con /works", () => {
     stubFetch(providers("down", { work: "down" }));
     await expect(getBookDetail("OL9W")).rejects.toThrow(/search\.json/);
   });
+
+  it("si la obra da 404 y el buscador no la tiene (o está caído), lanza el 404", async () => {
+    for (const search of ["empty", "down"] as const) {
+      resetProviderCircuits();
+      stubFetch(providers(search));
+      await expect(getBookDetail("OL1W")).rejects.toMatchObject({ name: "OpenLibraryError", status: 404 });
+    }
+  });
+
+  it("sin docs y con la obra caída no se afirma que no exista: null", async () => {
+    stubFetch(providers("empty", { work: "down" }));
+    expect(await getBookDetail("OL9W")).toBeNull();
+  });
 });

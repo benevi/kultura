@@ -371,7 +371,8 @@ async function docFromWork(
  * 2) /works/{key}.json → description (no la trae el search).
  * Si el search responde sin docs → null (el caller hace notFound). Si el search
  * FALLA (plazo, red, 5xx) y la obra sí llegó, la ficha se monta con la obra
- * (`docFromWork`). Si fallan los dos, se lanza el error del search.
+ * (`docFromWork`). Si fallan los dos, se lanza el error del search. Si no hay
+ * doc y `/works` responde 404, la obra no existe: se lanza ese 404.
  */
 export async function getBookDetail(
   id: string
@@ -388,8 +389,12 @@ export async function getBookDetail(
 
   if (search.status === "fulfilled") {
     const doc = search.value.docs?.[0];
-    return doc ? { doc, description } : null;
+    if (doc) return { doc, description };
   }
+  if (workRes.status === "rejected" && workRes.reason instanceof OpenLibraryError && workRes.reason.status === 404) {
+    throw workRes.reason;
+  }
+  if (search.status === "fulfilled") return null;
   const doc = work ? await docFromWork(workKey, work) : null;
   if (!doc) throw search.reason;
   return { doc, description };
