@@ -99,14 +99,21 @@ export async function searchAnimeTmdb(
   };
 }
 
-/** Ficha de un anime servido por TMDB, con su tráiler de YouTube si lo hay. */
+/**
+ * Ficha de un anime servido por TMDB, con su tráiler de YouTube si lo hay. Si
+ * TMDB responde 404 (la serie no existe) lanza ese error; si falla por otra
+ * cosa, `null`.
+ */
 export async function getAnimeTmdb(
   ref: string,
   locale?: string | null
 ): Promise<{ item: MediaItem; trailerKey?: string } | null> {
   const id = fromTmdbAnimeRef(ref);
   const [detail, videos] = await Promise.allSettled([getTV(id, locale), getTVVideos(id, locale)]);
-  if (detail.status === "rejected") return null;
+  if (detail.status === "rejected") {
+    if ((detail.reason as { status?: unknown } | null)?.status === 404) throw detail.reason;
+    return null;
+  }
   const item = normalizeAnimeTmdb(detail.value);
   const trailer =
     videos.status === "fulfilled"

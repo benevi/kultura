@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   getTV: vi.fn(),
   getTVProviders: vi.fn(),
   getAnimeAniList: vi.fn(),
+  getMangaAniList: vi.fn(),
+  getMangaDex: vi.fn(),
   searchAnimeTmdb: vi.fn(),
   getAnimeTmdb: vi.fn(),
   getGame: vi.fn(),
@@ -40,6 +42,11 @@ vi.mock("@/lib/api/tmdb", async (orig) => ({
 vi.mock("@/lib/api/anilist", async (orig) => ({
   ...(await orig<typeof import("@/lib/api/anilist")>()),
   getAnime: mocks.getAnimeAniList,
+  getMangaAniList: mocks.getMangaAniList,
+}));
+vi.mock("@/lib/api/mangadex", async (orig) => ({
+  ...(await orig<typeof import("@/lib/api/mangadex")>()),
+  getManga: mocks.getMangaDex,
 }));
 vi.mock("@/lib/api/anime-tmdb", async (orig) => ({
   ...(await orig<typeof import("@/lib/api/anime-tmdb")>()),
@@ -60,6 +67,7 @@ vi.mock("@/lib/api/googlebooks", async (orig) => ({
 
 import { loadMediaDetail, loadMediaDetailResult, MEDIA_DETAIL_REVALIDATE_SECONDS } from "@/lib/media/detail-data";
 import { ProviderError, ProviderUnavailableError } from "@/lib/api/http";
+import { AniListError } from "@/lib/api/anilist";
 import { OpenLibraryError } from "@/lib/api/openlibrary";
 import { GoogleBooksError } from "@/lib/api/googlebooks";
 import { extractWatchOffer, titleMatchKey } from "@/lib/media/watch-providers";
@@ -302,6 +310,35 @@ describe("loadMediaDetailResult (FICHA_ISR: qué 404 se puede guardar)", () => {
     expect(await loadMediaDetailResult("book", "OL1W", "es")).toEqual({ status: "unavailable" });
     mocks.getGoogleBookDetail.mockRejectedValue(new GoogleBooksError("/volumes/x", 429));
     expect(await loadMediaDetailResult("book", "zyTCAlFPjgYC", "es")).toEqual({ status: "unavailable" });
+  });
+
+  describe.each([
+    ["anime de AniList", "anime", "al-1", mocks.getAnimeAniList, (s: number) => new AniListError("x", s)],
+    ["anime de TMDB", "anime", "tmdb-1", mocks.getAnimeTmdb, (s: number) => new ProviderError("tmdb", "http", "x", { status: s })],
+    ["manga de AniList", "manga", "al-1", mocks.getMangaAniList, (s: number) => new AniListError("x", s)],
+    [
+      "manga de MangaDex",
+      "manga",
+      "00000000-0000-4000-8000-000000000000",
+      mocks.getMangaDex,
+      (s: number) => new ProviderError("mangadex", "http", "x", { status: s }),
+    ],
+  ])("%s", (_name, type, id, provider, error) => {
+    it("404 del proveedor → missing; 400, 403, 429, 503 o red → unavailable", async () => {
+      provider.mockRejectedValue(error(404));
+      expect(await loadMediaDetailResult(type, id, "es")).toEqual({ status: "missing" });
+      for (const e of [error(400), error(403), error(429), error(503), new Error("red")]) {
+        provider.mockRejectedValue(e);
+        expect(await loadMediaDetailResult(type, id, "es")).toEqual({ status: "unavailable" });
+      }
+    });
+  });
+
+  it("id de AniList que no cabe en su `Int` → missing sin llamarle", async () => {
+    expect(await loadMediaDetailResult("anime", "al-9999999999", "es")).toEqual({ status: "missing" });
+    expect(await loadMediaDetailResult("manga", "al-9999999999", "es")).toEqual({ status: "missing" });
+    expect(mocks.getAnimeAniList).not.toHaveBeenCalled();
+    expect(mocks.getMangaAniList).not.toHaveBeenCalled();
   });
 
   it("id de libro con otra forma → missing sin llamar a nadie", async () => {
