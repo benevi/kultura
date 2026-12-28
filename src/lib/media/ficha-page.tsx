@@ -35,8 +35,7 @@ import { routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/site-url";
 import type { AppLocale } from "@/i18n/detect";
 import { loadSalaFichaExtras } from "@/lib/media/sala-extras";
-import { salaItemOf } from "@/lib/media/sala-item";
-import { salaFichaWideImage } from "@/components/media/sala/SalaFichaHero";
+import { salaFichaWideImage, salaItemOf } from "@/lib/media/sala-item";
 import { depthSourceKey } from "@/lib/sala/depth-key";
 import { getSalaDepth } from "@/lib/sala/depth";
 
