@@ -163,11 +163,27 @@ describe("piezas del motor", () => {
     const fit = { dx: 0, dy: 0, dw: 20, dh: 10 };
     const mask = { a, w, h, lines: [0], chars: [[0, 0, 10, 10], [10, 0, 10, 10]] as [number, number, number, number][] };
     const r = pickLetters(mask, matte, box, { left: 0, top: 0, bottom: 10 }, fit, 1);
-    // La de la derecha quedaría tapada del todo (> 35 %): va delante. La de la izquierda no se tapa: nada pasa por delante.
+    // La de la derecha quedaría tapada del todo (> 12 %): va delante. La de la izquierda no se tapa: nada pasa por delante.
     expect(r.ok).toEqual([false, false]);
     expect(r.th).toBe(2);
     // Un título que se sale de la imagen: todo delante.
     expect(pickLetters(mask, matte, box, { left: 0, top: 0, bottom: 30 }, fit, 1).ok).toEqual([false, false]);
+  });
+
+  it("una letra admite un mordisco pequeño (≤ 12 %), no una quinta parte", () => {
+    const w = 20, h = 10;
+    const a = new Uint8ClampedArray(w * h * 4).fill(255);
+    const mask = { a, w, h, lines: [0], chars: [[0, 0, 10, 10], [10, 0, 10, 10]] as [number, number, number, number][] };
+    const box = { left: 0, top: 0, width: 20, height: 10, bottom: 10 };
+    const fit = { dx: 0, dy: 0, dw: 20, dh: 10 };
+    // La figura tapa `rows` filas de arriba de la primera letra (10 % de la letra por fila).
+    const pick = (rows: number) => {
+      const matte = { data: new Uint8Array(w * h), w, h };
+      for (let y = 0; y < rows; y++) for (let x = 0; x < 10; x++) matte.data[y * w + x] = 255;
+      return pickLetters(mask, matte, box, { left: 0, top: 0, bottom: 10 }, fit, 1);
+    };
+    expect(pick(1).ok[0]).toBe(true);
+    expect(pick(2).ok).toEqual([false, false]);
   });
 });
 
