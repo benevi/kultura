@@ -1,10 +1,11 @@
 // ============================================================
 // KULTURA — El giroscopio de la sala de la ficha (fase 8.5, 3D-3b).
 //
-// El de la tercera ronda del spike (validado por Víctor en su móvil), sin
-// cambios: se recentra en la postura del móvil al empezar y sigue muy
-// despacio a la postura (constante de 30 s), zona muerta de 1,5°, giro
-// completo a ±12° y, con el móvil apaisado, los ejes intercambiados.
+// El de la tercera ronda del spike (validado por Víctor en su móvil), más
+// sensible desde el 29-12-2026 (a petición suya): se recentra en la postura del
+// móvil al empezar y sigue muy despacio a la postura (constante de 30 s), zona
+// muerta de 1,5°, giro completo a ±8° (antes ±12°) y, con el móvil apaisado,
+// los ejes intercambiados.
 //
 // Sin botón (decisión de Víctor, 09-12-2026): automático en táctil donde el
 // navegador da las lecturas sin permiso; en iOS no llegan, y queda la deriva.
@@ -15,8 +16,11 @@
 // desplazamiento de la imagen. Con movimiento reducido o en pausa, no se lee.
 // ============================================================
 
-/** Giro completo (en grados) y zona muerta. */
-export const GYRO_RANGE = 12;
+/**
+ * Giro completo (en grados) y zona muerta. Para que se note más se baja este
+ * giro, no se sube `GYRO_GAIN`: con ×4 el relieve ya se rompe en los contornos.
+ */
+export const GYRO_RANGE = 8;
 export const GYRO_DEAD = 1.5;
 /** Constante (ms) con la que el centro sigue a la postura. */
 export const GYRO_RECENTER_MS = 30_000;
