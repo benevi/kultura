@@ -7,7 +7,7 @@
 // completo a ±12° y, con el móvil apaisado, los ejes intercambiados.
 //
 // Sin botón (decisión de Víctor, 09-12-2026): automático en táctil donde el
-// navegador no pide permiso; en iOS, solo la deriva.
+// navegador da las lecturas sin permiso; en iOS no llegan, y queda la deriva.
 //
 // Privacidad (`/privacy`, «Sensor de movimiento»): la inclinación se usa en
 // el momento y en el navegador: no se guarda, no se registra (nada de
@@ -67,13 +67,13 @@ export function gyroTarget(
 }
 
 /**
- * ¿Se puede usar el giroscopio sin preguntar? Solo donde el navegador da la
- * orientación sin permiso (Android, Chrome y similares). Donde existe
- * `DeviceOrientationEvent.requestPermission` (iOS) no se pide nada: sin
- * giroscopio. La pantalla táctil la comprueba el motor.
+ * ¿Tiene sentido escuchar la inclinación? Basta con que exista el evento: se
+ * escucha y ya está, sin pedir nunca permiso. Donde el navegador lo exige (iOS)
+ * no llega ninguna lectura y sigue la deriva. No vale mirar si existe
+ * `DeviceOrientationEvent.requestPermission` para reconocer iOS: Chrome también
+ * la tiene (visto en la 159) y da las lecturas sin llamarla. La pantalla táctil
+ * la comprueba el motor.
  */
 export function gyroAuto(): boolean {
-  if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) return false;
-  const D = (window as Window & { DeviceOrientationEvent?: { requestPermission?: unknown } }).DeviceOrientationEvent;
-  return typeof D?.requestPermission !== "function";
+  return typeof window !== "undefined" && typeof window.DeviceOrientationEvent !== "undefined";
 }
