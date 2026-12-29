@@ -23,6 +23,8 @@ import { googleBooksUrl, googleBooksVolumeId } from "@/lib/media/google-books";
 import type { KulturaRating } from "@/lib/media/kultura-rating";
 import { mediaPath } from "@/lib/media/seo";
 import { synopsisLang } from "@/lib/media/synopsis-lang";
+import { resolveApiLocale } from "@/lib/api/locale";
+import { languageSection } from "@/lib/translate/language";
 import { languageName, originalTitleFact, shownTitleLang } from "@/lib/media/original-title";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
@@ -232,6 +234,8 @@ export async function MediaDetail({
   const tAi = await getTranslations("aiRecommendations");
   const tCommon = await getTranslations("common");
   const locale = await getLocale();
+  // RAWG manda algunas sinopsis en inglés y en español seguidas.
+  const synopsis = item.synopsis && languageSection(item.synopsis, resolveApiLocale(locale));
   const extraDetail = getExtraDetailValue(item);
   const googleVolumeId = googleBooksVolumeId(item);
   const typeLabel = tMedia(item.type as Parameters<typeof tMedia>[0]);
@@ -456,19 +460,19 @@ export async function MediaDetail({
             facts={salaFacts}
             synopsisHeading={t("synopsis")}
             synopsis={
-              item.synopsis ? (
+              synopsis ? (
                 <Suspense
                   fallback={
                     <SynopsisSection
-                      text={item.synopsis}
-                      lang={synopsisLang(item.synopsis, locale)}
+                      text={synopsis}
+                      lang={synopsisLang(synopsis, locale)}
                       variant="sala"
-                      langName={languageName(synopsisLang(item.synopsis, locale) ?? null, locale)}
+                      langName={languageName(synopsisLang(synopsis, locale) ?? null, locale)}
                     />
                   }
                 >
                   <TranslatedSynopsis
-                    text={item.synopsis}
+                    text={synopsis}
                     mediaId={item.id}
                     cacheOnly={!isAuthenticated}
                     variant="sala"
@@ -694,7 +698,7 @@ export async function MediaDetail({
             )}
 
             {/* Sinopsis */}
-            {item.synopsis && (
+            {synopsis && (
               <section>
                 <h2 className={sectionTitle}>{t("synopsis")}</h2>
                 {/* E-SINOPSIS-I18N: AniList, RAWG y ComicVine solo publican
@@ -703,10 +707,10 @@ export async function MediaDetail({
                     espera y nunca se queda sin sinopsis. Sin sesión solo se
                     usa una traducción ya hecha (tope de IA, D-06). */}
                 <Suspense
-                  fallback={<SynopsisSection text={item.synopsis} lang={synopsisLang(item.synopsis, locale)} />}
+                  fallback={<SynopsisSection text={synopsis} lang={synopsisLang(synopsis, locale)} />}
                 >
                   <TranslatedSynopsis
-                    text={item.synopsis}
+                    text={synopsis}
                     mediaId={item.id}
                     cacheOnly={!isAuthenticated}
                   />
