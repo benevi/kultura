@@ -3,12 +3,6 @@
 // ============================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// E-TMDB-LOCALE: el route handler resuelve el locale activo con getLocale()
-// (next-intl/server no funciona fuera de un request real).
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn().mockResolvedValue('es'),
-}))
-
 // ── genreNamesToIds (via TMDB_GENRE_MAP) ─────────────────────────────────────
 
 describe('TMDB_GENRE_MAP', () => {
@@ -112,6 +106,18 @@ describe('GET /api/genre-news', () => {
     vi.doUnmock('@/lib/rate-limit')
     vi.doUnmock('@/lib/library/stats')
     vi.doUnmock('@/lib/api/genre-news')
+  })
+
+  it('usa el idioma de la página que las pide', async () => {
+    vi.resetModules()
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null })
+    const { GET } = await import('@/app/api/genre-news/route')
+    const { getGenreNews } = await import('@/lib/api/genre-news')
+    const url = 'http://localhost/api/genre-news'
+    await GET(new Request(url, { headers: { referer: 'http://localhost/en/home' } }))
+    expect(getGenreNews).toHaveBeenLastCalledWith(['Drama'], 5, 'en')
+    await GET(new Request(url, { headers: { referer: 'http://localhost/es/home' } }))
+    expect(getGenreNews).toHaveBeenLastCalledWith(['Drama'], 5, 'es')
   })
 
   it('returns 200 with movies/tv/genres on success', async () => {
