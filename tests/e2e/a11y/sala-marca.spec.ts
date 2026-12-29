@@ -163,6 +163,16 @@ test.describe("con «Sala»", () => {
     expect(footerBottom).toBeLessThanOrEqual(barTop + 1);
   });
 
+  test("a 768 px los destinos caben en una línea, sin partir palabras", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await open(page, "/es/library");
+    const links = page.locator(`${HEADER} nav a:visible > span`);
+    await expect(links).toHaveCount(5);
+    const lines = await links.evaluateAll((els) => els.map((el) => [el.textContent, el.getClientRects().length, (el as HTMLElement).offsetHeight < 40]));
+    expect(lines.filter(([, rects, oneLine]) => rects !== 1 || !oneLine)).toEqual([]);
+    await expectNoHorizontalScroll(page, 768);
+  });
+
   test("reflow a 320 px sin scroll horizontal", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page, "/es/library");
