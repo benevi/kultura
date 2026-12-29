@@ -166,7 +166,7 @@ function SalaLibraryDialogOpen({
       open
       onClose={onClose}
       variant="sheet"
-      title={current ? t('updateEntry') : t('addToLibrary')}
+      title={current ? t('entryTitle') : t('addToLibrary')}
       description={title || undefined}
       dismissible={!loading}
       finalFocusRef={finalFocusRef}

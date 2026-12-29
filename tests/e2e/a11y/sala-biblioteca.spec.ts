@@ -84,7 +84,7 @@ test.describe("con «Sala»", () => {
     await expect(button, "la acción va justo después del enlace").toBeFocused();
 
     await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog", { name: es.library.updateEntry });
+    const dialog = page.getByRole("dialog", { name: es.library.entryTitle });
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute("aria-modal", "true");
     await expect(dialog.getByRole("combobox", { name: es.library.statusLabel }), "el foco entra en «Estado»").toBeFocused();
@@ -131,7 +131,7 @@ test.describe("con «Sala»", () => {
     await openLibrary(page);
     const button = page.getByRole("button", { name: quickEdit("Elden Ring"), exact: true });
     await button.click();
-    const dialog = page.getByRole("dialog", { name: es.library.updateEntry });
+    const dialog = page.getByRole("dialog", { name: es.library.entryTitle });
     await dialog.getByRole("combobox", { name: es.library.statusLabel }).selectOption("completed");
     await dialog.getByRole("button", { name: es.library.saveStatus, exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -148,7 +148,7 @@ test.describe("con «Sala»", () => {
     );
     await openLibrary(page);
     await page.getByRole("button", { name: quickEdit("Matrix"), exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: es.library.updateEntry });
+    const dialog = page.getByRole("dialog", { name: es.library.entryTitle });
     await dialog.getByRole("button", { name: es.library.saveStatus, exact: true }).click();
     await expect(dialog.getByRole("alert").filter({ hasText: "el catálogo no responde" })).toBeVisible();
     await expect(dialog).toBeVisible();
