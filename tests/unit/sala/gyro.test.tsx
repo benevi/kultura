@@ -2,7 +2,7 @@
 // ============================================================
 // Fase 8.5 · 3D-3b: el giroscopio de la sala de la ficha, automático y sin
 // botón (decisión de Víctor, 09-12-2026). Las cuentas del spike (zona muerta,
-// ±12°, recentrado, ejes con el móvil apaisado); solo donde el navegador no
+// ±8°, recentrado, ejes con el móvil apaisado); solo donde el navegador no
 // pide permiso (en iOS no se pide nada); la isla no pinta ningún botón del
 // giroscopio; y la inclinación no se guarda ni se envía a ninguna parte.
 // ============================================================
@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 describe("cuentas del giroscopio (las del spike)", () => {
-  it("se recentra en la primera lectura, con zona muerta de 1,5° y giro completo a ±12°", () => {
+  it("se recentra en la primera lectura, con zona muerta de 1,5° y giro completo a ±8°", () => {
     const s = gyroState();
     expect(gyroTarget(s, 40, 5, 0, 0)).toEqual([0, 0]);
     expect(gyroTarget(s, 40, 5 + GYRO_DEAD - 0.1, 0, 0)).toEqual([0, 0]);
