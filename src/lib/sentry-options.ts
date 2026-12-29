@@ -15,6 +15,7 @@
 
 type EventLike = {
   user?: unknown;
+  extra?: unknown;
   request?: { method?: string; url?: string };
   breadcrumbs?: { data?: Record<string, unknown> }[];
 };
@@ -22,6 +23,20 @@ type EventLike = {
 /** Quita la consulta y el fragmento de una URL (búsquedas, invitaciones, tokens). */
 export function stripQuery(url: string): string {
   return url.split(/[?#]/, 1)[0];
+}
+
+/** Campos de un error de la base que pueden traer la fila entera. */
+const ROW_FIELDS = new Set(["details", "hint"]);
+
+/** Copia sin esos campos, a cualquier profundidad. */
+function withoutRows(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutRows);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !ROW_FIELDS.has(key))
+      .map(([key, inner]) => [key, withoutRows(inner)]),
+  );
 }
 
 /** Recorta el evento: fuera la persona y todo lo de la petición salvo método y ruta. */
@@ -35,6 +50,7 @@ export function scrubEvent<T extends object>(event: T): T {
       ...(url ? { url: stripQuery(url) } : {}),
     };
   }
+  if (e.extra) e.extra = withoutRows(e.extra);
   for (const crumb of e.breadcrumbs ?? []) {
     if (!crumb.data) continue;
     for (const key of Object.keys(crumb.data)) {

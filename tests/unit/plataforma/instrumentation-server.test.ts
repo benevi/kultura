@@ -48,7 +48,7 @@ describe("opciones de Sentry", () => {
         { category: "fetch", data: { url: "/api/search?q=hola", "http.query": "q=hola", status_code: 500 } },
         { category: "ui.click" },
       ],
-      extra: { reference: "R-1" },
+      extra: { reference: "R-1", err: { code: "23514", message: "m", details: "fila", hint: "h" }, list: [{ details: "fila", id: 1 }] },
     });
     expect(event).toEqual({
       message: "fallo",
@@ -57,7 +57,7 @@ describe("opciones de Sentry", () => {
         { category: "fetch", data: { url: "/api/search", status_code: 500 } },
         { category: "ui.click" },
       ],
-      extra: { reference: "R-1" },
+      extra: { reference: "R-1", err: { code: "23514", message: "m" }, list: [{ id: 1 }] },
     });
     expect(sentryOptions().beforeSend).toBe(scrubEvent);
   });
