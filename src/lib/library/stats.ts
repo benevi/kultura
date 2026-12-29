@@ -4,6 +4,7 @@
 // totales por tipo de medio y géneros favoritos.
 // ============================================================
 
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { createClient } from '@/lib/supabase/server'
 import { localizeGenreLabels } from '@/lib/api/genre-label-maps'
 
@@ -39,14 +40,11 @@ interface UserMediaRow {
 export async function getUserStats(userId: string, { labelLocale }: { labelLocale?: string } = {}): Promise<UserStats> {
   const supabase = await createClient()
 
-  const { data, error } = await supabase
-    .from('user_media')
-    .select('status, media(type, metadata)')
-    .eq('user_id', userId)
+  const { data: rows, error } = await fetchAllRows<UserMediaRow>(() =>
+    supabase.from('user_media').select('status, media(type, metadata)').eq('user_id', userId)
+  )
 
-  if (error || !data) return { totalItems: 0, totalCompleted: 0, totalInProgress: 0, byType: [], topGenres: [] }
-
-  const rows = data as unknown as UserMediaRow[]
+  if (error || !rows) return { totalItems: 0, totalCompleted: 0, totalInProgress: 0, byType: [], topGenres: [] }
 
   // byType aggregation
   const typeMap = new Map<string, { total: number; completed: number }>()

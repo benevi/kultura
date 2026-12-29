@@ -37,6 +37,7 @@ import { SalaSelect } from '@/components/sala/SalaSelect'
 import { SalaSwitch } from '@/components/sala/SalaSwitch'
 import { SalaBlockState } from '@/components/sala/SalaBlockState'
 import { SalaLibraryGrid, type SalaLibraryGridProps } from '@/components/library/sala/SalaLibraryGrid'
+import { useChunkedList } from '@/components/library/useChunkedList'
 import { LIBRARY_SORTS, parseLibrarySort, sortLibrary } from '@/lib/library/sort'
 import type { LibraryStatus } from '@/types/library'
 
@@ -181,6 +182,8 @@ function Collection({ entries, scale, onSaved, toastLabels, counts, filters, onF
   const sort = parseLibrarySort(filters.sort)
   const sorted = useMemo(() => sortLibrary(entries, sort, locale), [entries, sort, locale])
 
+  const chunk = useChunkedList(sorted)
+
   const panelActive = (filters.type !== 'all' ? 1 : 0) + (filters.score !== 'all' ? 1 : 0) + (filters.favorites ? 1 : 0)
   const anyActive = panelActive > 0 || filters.status !== 'all'
   // Quita los filtros y deja el orden y la vista.
@@ -314,7 +317,14 @@ function Collection({ entries, scale, onSaved, toastLabels, counts, filters, onF
           }
         />
       ) : (
-        <SalaLibraryGrid entries={sorted} scale={scale} onSaved={onSaved} toastLabels={toastLabels} />
+        <div ref={chunk.ref}>
+          <SalaLibraryGrid entries={chunk.visible} scale={scale} onSaved={onSaved} toastLabels={toastLabels} />
+          {chunk.hasMore ? (
+            <SalaButton variant="secondary" onClick={chunk.showMore} className="mx-auto mt-10 flex">
+              {t('showMore', { shown: chunk.visible.length, total: sorted.length })}
+            </SalaButton>
+          ) : null}
+        </div>
       )}
     </>
   )

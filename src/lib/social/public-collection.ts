@@ -19,6 +19,7 @@
 // a las tres consultas de siempre: la página nunca se queda sin datos.
 // ============================================================
 
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import * as React from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readOwnPrivateColumns } from '@/lib/account/own-private'
@@ -200,16 +201,18 @@ async function loadSequential(supabase: SupabaseClient, username: string): Promi
   const lists = (listRows ?? []) as Array<{ id: string; name: string; media_type: string }>
   if (lists.length === 0) return { owner: mapOwner(ownerRow), lists: [] }
 
-  const { data: itemRows, error: itemsErr } = await supabase
-    .from('list_items')
-    .select('list_id, media_id, added_at, media:media_id(id, title, poster, type, year)')
-    .in('list_id', lists.map((l) => l.id))
-    .order('added_at', { ascending: false })
+  const { data: itemRows, error: itemsErr } = await fetchAllRows<ItemRow>(() =>
+    supabase
+      .from('list_items')
+      .select('list_id, media_id, added_at, media:media_id(id, title, poster, type, year)')
+      .in('list_id', lists.map((l) => l.id))
+      .order('added_at', { ascending: false })
+  )
 
   if (itemsErr) throw new Error(`Failed to fetch public list items: ${itemsErr.message}`)
 
   const byList = new Map<string, ItemRow[]>()
-  for (const row of (itemRows ?? []) as unknown as ItemRow[]) {
+  for (const row of itemRows ?? []) {
     const bucket = byList.get(row.list_id ?? '') ?? []
     bucket.push(row)
     byList.set(row.list_id ?? '', bucket)
@@ -272,11 +275,13 @@ export async function getPublicList(
   if (!listRow) return null
   const l = listRow as { id: string; name: string; media_type: string }
 
-  const { data: itemRows, error: itemsErr } = await supabase
-    .from('list_items')
-    .select('list_id, media_id, media:media_id(id, title, poster, type, year)')
-    .eq('list_id', l.id)
-    .order('added_at', { ascending: false })
+  const { data: itemRows, error: itemsErr } = await fetchAllRows<ItemRow>(() =>
+    supabase
+      .from('list_items')
+      .select('list_id, media_id, media:media_id(id, title, poster, type, year)')
+      .eq('list_id', l.id)
+      .order('added_at', { ascending: false })
+  )
 
   if (itemsErr) throw new Error(`Failed to fetch public list items: ${itemsErr.message}`)
 
@@ -286,7 +291,7 @@ export async function getPublicList(
       id: l.id,
       name: l.name,
       mediaType: l.media_type as MediaType,
-      items: ((itemRows ?? []) as unknown as ItemRow[]).map(mapItem),
+      items: (itemRows ?? []).map(mapItem),
     },
   }
 }
@@ -354,8 +359,6 @@ export interface LibraryShowcase {
 export const FAVORITES_COUNT = 4
 const FAVORITE_CANDIDATES = 40
 const WATCHING_COUNT = 12
-/** Tope de filas para los contadores (una biblioteca enorme no tumba la página). */
-const COUNT_ROWS_CAP = 5000
 
 type ScoredRow = { media_id: string; rating10: number | string | null; updated_at?: string | null; media: MediaEmbed }
 
@@ -413,7 +416,9 @@ export function countByFormat(rows: Array<{ media_id: string; status?: string | 
  */
 export async function getLibraryShowcase(supabase: SupabaseClient, ownerId: string): Promise<LibraryShowcase> {
   const [countsRes, favRes, watchRes] = await Promise.all([
-    supabase.from('user_media').select('media_id, status').eq('user_id', ownerId).limit(COUNT_ROWS_CAP),
+    fetchAllRows<{ media_id: string; status: string }>(() =>
+      supabase.from('user_media').select('media_id, status').eq('user_id', ownerId)
+    ),
     supabase
       .from('user_media')
       .select('media_id, rating10, updated_at, media(id, title, poster, type, year)')
@@ -431,7 +436,7 @@ export async function getLibraryShowcase(supabase: SupabaseClient, ownerId: stri
       .limit(WATCHING_COUNT),
   ])
 
-  const counts = countByFormat(countsRes.error ? [] : ((countsRes.data ?? []) as Array<{ media_id: string; status: string }>))
+  const counts = countByFormat(countsRes.error ? [] : (countsRes.data ?? []))
   const candidates = (favRes.error ? [] : ((favRes.data ?? []) as unknown as ScoredRow[]))
     .map((r) => ({ r, score: rating10ToScore(storedRating10(r.rating10)) }))
     .filter(({ r, score }) => score !== null && r.media)
