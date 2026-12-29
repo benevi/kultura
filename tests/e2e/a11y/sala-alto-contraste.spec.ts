@@ -5,7 +5,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { isolateNetwork, open, signIn } from "./helpers";
 
-test.use({ forcedColors: "active" });
+test.use({ contextOptions: { forcedColors: "active" } });
 
 test.beforeEach(async ({ context, baseURL }) => {
   await isolateNetwork(context);
