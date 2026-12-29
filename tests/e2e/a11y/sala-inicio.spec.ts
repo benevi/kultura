@@ -113,13 +113,10 @@ test.describe("con «Sala»", () => {
     await expect(circle.locator("img")).toHaveCount(0);
   });
 
-  test("«Popular entre tus amigos» vacío: dice qué habrá y lleva a Amigos", async ({ page }) => {
+  test("«Popular entre tus amigos» vacío: la fila no sale", async ({ page }) => {
     await mockHome(page, { circle: [] });
     await openHome(page);
-    const row = page.locator(ROW("circle"));
-    await expect(row.getByRole("heading", { level: 3, name: es.home.noFriends })).toBeVisible();
-    await expect(row.getByRole("link", { name: es.home.addFriends })).toHaveAttribute("href", "/es/friends");
-    await expect(row.getByRole("list")).toBeHidden();
+    await expect(page.locator(ROW("circle"))).toHaveCount(0);
     await expectNoBlockingViolations(page, "Inicio con «Sala», sin amigos");
   });
 

@@ -972,6 +972,10 @@
     },
     "activityScore": "{score, plural, one {# star} other {# stars}}",
     "sala": {
+      "startTitle": "Start your library",
+      "startText": "Find something you’ve watched, read or played.",
+      "startSearch": "Find a title",
+      "startImport": "Import from another app",
       "loading": "Loading “{title}”",
       "results": "{count, plural, one {# title} other {# titles}}",
       "prev": "Previous in “{title}”",

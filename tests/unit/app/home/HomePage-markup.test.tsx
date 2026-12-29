@@ -16,6 +16,7 @@ import type { ReactElement } from 'react'
 const { state } = vi.hoisted(() => ({
   state: {
     signal: 5 as number,
+    empty: false,
     deletion: null as string | null,
     sala: null as Record<string, unknown> | null,
   },
@@ -70,6 +71,7 @@ vi.mock('@/components/home/sala/SalaHomeLazy', () => {
     }
   return {
     SalaHomeTitleLazy: lazy('title'),
+    SalaHomeStartLazy: lazy('start'),
     SalaHomeDeletionLazy: lazy('deletion'),
     SalaHomeHeroLazy: lazy('hero'),
     SalaHomeContinueLazy: lazy('continue'),
@@ -118,7 +120,7 @@ vi.mock('@/lib/supabase/server', () => ({
           chain.in = () => chain
           chain.order = () => chain
           chain.limit = () =>
-            opts?.head ? chain : Object.assign(Promise.resolve({ data: RECENT_ROWS }), { maybeSingle: async () => ({ data: HERO_ROW }) })
+            opts?.head ? chain : Object.assign(Promise.resolve({ data: state.empty ? [] : RECENT_ROWS }), { maybeSingle: async () => ({ data: state.empty ? null : HERO_ROW }) })
           chain.or = async () => ({ count: state.signal, error: null })
           return chain
         },
@@ -134,6 +136,7 @@ async function renderHome(): Promise<string> {
 
 beforeEach(() => {
   state.signal = 5
+  state.empty = false
   state.deletion = null
   state.sala = null
   delete process.env.SALA_INICIO
@@ -213,5 +216,23 @@ describe('Inicio con «Sala» (SALA_INICIO=1)', () => {
         { mediaId: 'game_3', title: 'Juego', poster: null, type: 'game', status: 'pending', progress: null },
       ],
     })
+  })
+
+  it('sin nada en la biblioteca: primero cómo empezarla, y sin «Esta noche»', async () => {
+    process.env.SALA_INICIO = '1'
+    state.empty = true
+    state.signal = 0
+    const order = [...(await renderHome()).matchAll(/data-(?:sala-)?stub="([^"]+)"/g)].map((m) => m[1])
+    expect(order.slice(0, 2)).toEqual(['title', 'start'])
+    expect(order).not.toContain('TonightOnMyPlatforms')
+  })
+
+  it('con títulos terminados y nada en curso no es una cuenta por estrenar', async () => {
+    process.env.SALA_INICIO = '1'
+    state.empty = true
+    state.signal = 3
+    const html = await renderHome()
+    expect(html).not.toContain('data-sala-stub="start"')
+    expect(html).toContain('data-stub="TonightOnMyPlatforms"')
   })
 })
