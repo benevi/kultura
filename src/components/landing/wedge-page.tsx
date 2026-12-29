@@ -15,7 +15,7 @@ import { legalFooterLinks } from "@/lib/legal/footer-links";
 import { getLandingMedia } from "@/lib/landing/media";
 import { buildLandingScenes } from "@/lib/landing/scenes";
 import { pickWedgePoster } from "@/lib/landing/wedge";
-import { siteUrl } from "@/lib/site-url";
+import { siteShareImage, siteUrl } from "@/lib/site-url";
 import type { Wedge } from "@/lib/analytics/attribution";
 import { WedgeLanding, type WedgeCopy } from "./WedgeLanding";
 
@@ -67,6 +67,7 @@ export async function wedgeMetadata(wedge: Wedge, rawLocale: string): Promise<Me
       type: "website",
       locale: l === "en" ? "en_US" : "es_ES",
       alternateLocale: l === "en" ? ["es_ES"] : ["en_US"],
+      images: [siteShareImage(l)],
     },
     twitter: { card: "summary_large_image", title, description },
   };

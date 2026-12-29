@@ -22,7 +22,7 @@ import type { ReactNode } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
-import { siteUrl } from '@/lib/site-url'
+import { siteShareImage, siteUrl } from '@/lib/site-url'
 import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
 
 export { LEGAL_CONTACT_EMAIL }
@@ -134,6 +134,7 @@ export async function legalMetadata(doc: LegalDoc, locale: string): Promise<Meta
       type: 'website',
       locale: l === 'en' ? 'en_US' : 'es_ES',
       alternateLocale: l === 'en' ? ['es_ES'] : ['en_US'],
+      images: [siteShareImage(l)],
     },
   }
 }
