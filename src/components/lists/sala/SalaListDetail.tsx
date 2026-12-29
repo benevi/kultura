@@ -44,6 +44,7 @@ import { SalaWorkList } from '@/components/sala/SalaWorkList'
 import { ShareLinkButton } from '@/components/social/ShareLinkButton'
 import { removeListItem } from '@/lib/lists/client'
 import { useListDetail } from '@/app/[locale]/(app)/lists/[id]/useListDetail'
+import { useFocusBack } from '@/hooks/useFocusBack'
 import { useListDescription } from '@/app/[locale]/(app)/lists/[id]/useListDescription'
 import {
   DESCRIPTION_MAX,
@@ -371,6 +372,7 @@ function SalaListDescription({
   const t = useTranslations('lists')
   const td = useTranslations('diary')
   const counter = (count: number, max: number) => td('chars', { count, max })
+  const editRef = useFocusBack<HTMLButtonElement>(description.editing)
 
   if (isOwner && description.editing) {
     return (
@@ -406,7 +408,7 @@ function SalaListDescription({
       ) : null}
       {isOwner ? (
         <div>
-          <SalaButton variant="quiet" onClick={description.startEditing} className="-ms-6">
+          <SalaButton ref={editRef} variant="quiet" onClick={description.startEditing} className="-ms-6">
             {description.description ? t('editDescription') : t('addDescription')}
           </SalaButton>
         </div>

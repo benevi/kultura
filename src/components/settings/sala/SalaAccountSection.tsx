@@ -15,6 +15,7 @@ import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaInput } from '@/components/sala/SalaInput'
 import { SalaNotice } from '@/components/sala/SalaNotice'
 import type { AccountSettings } from '@/hooks/useAccountSettings'
+import { useFocusBack } from '@/hooks/useFocusBack'
 
 type Props = {
   userEmail: string
@@ -39,6 +40,7 @@ type Props = {
 export function SalaAccountSection({ userEmail, isDemo, emailConfirmed, settings: s }: Props) {
   const t = useTranslations('settings')
   const locale = useLocale()
+  const changeEmailRef = useFocusBack<HTMLButtonElement>(s.emailFormOpen)
 
   return (
     <div className="flex flex-col gap-8">
@@ -50,6 +52,7 @@ export function SalaAccountSection({ userEmail, isDemo, emailConfirmed, settings
           </div>
           {!isDemo && !s.emailFormOpen ? (
             <SalaButton
+              ref={changeEmailRef}
               variant="secondary"
               onClick={() => {
                 s.setEmailFormOpen(true)
