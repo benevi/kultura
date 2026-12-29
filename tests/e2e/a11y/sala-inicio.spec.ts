@@ -161,6 +161,14 @@ test.describe("con «Sala»", () => {
       await page.setViewportSize({ width, height: 800 });
       await mockHome(page, { circle: [] });
       await openHome(page);
+      // Un texto solo para lectores en una tarjeta fuera de la vista (como el
+      // aviso del «+1» en «Continúa») no ensancha la página: se recorta en la fila.
+      await page.locator(`${ROW("news-0")} [data-sala-card]`).last().evaluate((card) => {
+        const span = document.createElement("span");
+        span.className = "sr-only";
+        span.textContent = "Aviso";
+        card.parentElement!.append(span);
+      });
       await expectNoHorizontalScroll(page, width);
       const small = await page.$$eval(`${HOME} [data-sala-row] button, ${HOME} [data-sala-row] a`, (els) =>
         els
