@@ -23,7 +23,7 @@ const SALA_CELL = [
   'transition-colors duration-sala-fast ease-sala motion-reduce:transition-none',
   'sala-pressed:bg-sala-background sala-focused:sala-focus sala-focused:!outline-offset-[-3px]',
 ].join(' ')
-const SALA_CELL_CURRENT = 'text-sala-ink before:absolute before:top-0 before:inset-x-3 before:h-1 before:bg-sala-ink'
+const SALA_CELL_CURRENT = 'text-sala-ink before:absolute before:top-0 before:inset-x-3 before:h-1 before:bg-sala-ink forced-colors:before:bg-[CanvasText]'
 
 /**
  * Barra inferior de móvil: los mismos 5 destinos que `NavLinks` (DIS-9). Cada

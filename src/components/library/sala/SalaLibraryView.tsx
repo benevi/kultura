@@ -132,7 +132,7 @@ export function SalaLibraryView(props: SalaLibraryViewProps) {
                     'transition-colors duration-sala-fast ease-sala motion-reduce:transition-none',
                     FOCO,
                     view === v
-                      ? 'bg-sala-ink text-sala-background'
+                      ? 'bg-sala-ink text-sala-background forced-colors:underline forced-colors:decoration-4 forced-colors:underline-offset-4'
                       : 'text-sala-ink sala-hover:bg-sala-panel'
                   )}
                 >
