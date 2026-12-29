@@ -71,6 +71,8 @@ for (const sala of [false, true]) {
     const unread = sala ? es.notifications.sala.new : es.notifications.unread;
     await expect(page.locator("main li").filter({ hasText: unread })).toHaveCount(1);
     await expect(page.getByText("olga_bloquea")).toHaveCount(0);
+    // En una navegación de cliente el `<title>` puede llegar después del contenido.
+    await expect(page).toHaveTitle(new RegExp(es.notifications.title));
     await expectNoBlockingViolations(page, `Avisos recién abiertos${sala ? " (Sala)" : ""}`);
 
     // Al salir (navegación de cliente, sin recargar), el número es el del servidor: 0.

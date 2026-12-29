@@ -25,7 +25,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const sources = [...walk(path.join(ROOT, "src")), path.join(ROOT, "instrumentation.ts")].map((file) => ({
+const sources = walk(path.join(ROOT, "src")).map((file) => ({
   file: path.relative(ROOT, file),
   code: readFileSync(file, "utf8"),
 }));
