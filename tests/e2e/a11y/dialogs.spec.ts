@@ -28,7 +28,7 @@ const DIALOGS: DialogCase[] = [
     name: "ConfirmModal (borrar lista)",
     path: `/es/lists/${LIST_ID}`,
     opener: es.lists.deleteList,
-    title: es.lists.deleteListTitle,
+    title: es.lists.deleteListTitle.replace("{name}", "Pelis para el finde"),
     role: "alertdialog",
   },
   {
