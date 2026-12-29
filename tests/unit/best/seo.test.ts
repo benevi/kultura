@@ -79,6 +79,12 @@ describe("metadatos de /best", () => {
     expect(m.robots).toBeUndefined();
   });
 
+  it("imagen al compartir: la del sitio, salvo que la página traiga su tarjeta", () => {
+    const base = { locale: "en", path: "/best/movie", title: "t", description: "d" };
+    expect(bestMetadata(base).openGraph?.images).toMatchObject([{ url: "https://x.app/en/opengraph-image/card" }]);
+    expect(bestMetadata({ ...base, ownCard: true }).openGraph).not.toHaveProperty("images");
+  });
+
   it("lista corta → noindex, follow", () => {
     const m = bestMetadata({ locale: "es", path: "/best/movie/2026", title: "t", description: "d", indexable: false });
     expect(m.robots).toEqual({ index: false, follow: true });

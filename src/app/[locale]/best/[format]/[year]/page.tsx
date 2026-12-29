@@ -72,6 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t(`title.${parsed.format}`, { year: parsed.year }),
     description: t(`description.${parsed.format}`, { year: parsed.year }),
     indexable: count === null || isIndexableRanking(count),
+    ownCard: true,
   });
 }
 
