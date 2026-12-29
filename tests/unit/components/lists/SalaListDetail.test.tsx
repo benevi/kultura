@@ -107,7 +107,7 @@ describe('SalaListDetail', () => {
   it('cabecera: `h1`, datos con palabras y en minúscula, descripción', () => {
     renderDetail()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Dune')
-    const datos = screen.getByText('lists.mediatypemixed').parentElement!
+    const datos = screen.getByText('lists.mediaTypeMixed').parentElement!
     expect(datos.textContent).toContain('lists.template.franchise'.toLocaleLowerCase('es'))
     expect(screen.getByText('Todo Dune')).toBeTruthy()
     // Tuya: sin «de @…».

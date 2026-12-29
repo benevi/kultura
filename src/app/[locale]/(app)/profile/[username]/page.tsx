@@ -38,6 +38,7 @@ import {
   SalaProfileStateLazy,
 } from '@/components/profile/sala/SalaProfileLazy'
 import { SalaHomeActivitySkeletonLazy } from '@/components/home/sala/SalaHomeLazy'
+import { lowerFirst } from '@/lib/utils/lower-first'
 
 /**
  * Columnas de `users` que pinta el perfil. Antes `select('*')`: traía de otra
@@ -186,7 +187,7 @@ export default async function ProfilePage({ params }: Props) {
           { value: stats.totalInProgress, label: t('inProgress') },
           ...stats.byType
             .filter((s) => s.total > 0 && s.type in PLURAL_KEY)
-            .map((s) => ({ value: s.total, label: tm(s.total === 1 ? s.type : PLURAL_KEY[s.type]).toLocaleLowerCase(locale) })),
+            .map((s) => ({ value: s.total, label: lowerFirst(tm(s.total === 1 ? s.type : PLURAL_KEY[s.type]), locale) })),
         ]
       : []
     const empty = libraryVisible && completedItems.length === 0 && inProgressItems.length === 0
@@ -227,7 +228,7 @@ export default async function ProfilePage({ params }: Props) {
           ) : null}
         </SalaProfileHeaderLazy>
 
-        {libraryVisible ? <SalaProfileNumbersLazy label={tc('statsLabel')} items={numbers} /> : null}
+        {libraryVisible ? <SalaProfileNumbersLazy label={tc(isOwnProfile ? 'ownStatsLabel' : 'statsLabel')} items={numbers} /> : null}
 
         {/* Lo último que ha hecho tu amigo, con la vista de Inicio en «Sala» (P2). */}
         {currentUser && friendshipStatus === 'accepted' && libraryVisible && (

@@ -55,6 +55,7 @@ export function ListDetail({
 
       <DeleteListDialog
         isOpen={detail.confirmDelete}
+        name={list.name}
         deleting={detail.deleting}
         onConfirm={detail.handleDeleteList}
         onCancel={detail.closeConfirmDelete}

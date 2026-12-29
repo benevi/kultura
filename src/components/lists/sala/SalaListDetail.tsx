@@ -56,6 +56,7 @@ import type { List, ListItem, ListMember } from '@/types/list'
 import type { MediaType } from '@/types/media'
 import { SalaListMembers } from './SalaListMembers'
 import { SalaReorderableItems } from './SalaReorderableItems'
+import { lowerFirst } from '@/lib/utils/lower-first'
 
 export interface SalaListDetailProps {
   list: List
@@ -103,7 +104,7 @@ function SalaListDetailView({
   const ranked = list.template === 'ranking'
   const itemsHeadingId = useId()
   const deleteRef = useRef<HTMLButtonElement>(null)
-  const min = (s: string) => s.toLocaleLowerCase(locale)
+  const min = (s: string) => lowerFirst(s, locale)
 
   // Quitar con «Deshacer»: el título se esconde al momento y se quita de
   // verdad cuando el aviso se va sin deshacer (o al salir de la página).
@@ -237,7 +238,7 @@ function SalaListDetailView({
 
       <SalaConfirmDialog
         open={detail.confirmDelete}
-        title={t('deleteListTitle')}
+        title={t('deleteListTitle', { name: list.name })}
         message={t('deleteListConfirm')}
         confirmLabel={t('deleteList')}
         cancelLabel={tc('cancel')}

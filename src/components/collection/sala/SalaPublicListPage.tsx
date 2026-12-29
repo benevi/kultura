@@ -25,6 +25,7 @@ import type { ViewerProfile } from '@/lib/media/viewer'
 import type { PublicCollectionItem, PublicList, PublicOwner } from '@/lib/social/public-collection'
 import type { ListTemplate } from '@/types/list'
 import type { MediaType } from '@/types/media'
+import { lowerFirst } from '@/lib/utils/lower-first'
 
 export interface SalaPublicListPageProps {
   locale: string
@@ -61,7 +62,7 @@ export async function SalaPublicListPage({
     getTranslations({ locale, namespace: 'common' }),
   ])
   const signedIn = chrome !== null
-  const min = (s: string) => s.toLocaleLowerCase(locale)
+  const min = (s: string) => lowerFirst(s, locale)
   const format = (list.mediaType as string) === 'mixed' ? tl('mediaTypeMixed') : tType(list.mediaType)
   const facts = [
     min(format),

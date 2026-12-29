@@ -91,15 +91,15 @@ describe('SalaListsIndex', () => {
     expect(mosaic.getAttribute('aria-hidden')).toBe('true')
     expect(mosaic.children).toHaveLength(4)
     // Datos con palabras y en minúscula (el doble de `t` devuelve la clave); sin «de @…» en las propias.
-    expect(cards[0].textContent).toContain('discoverfilters.typebadge.movie')
+    expect(cards[0].textContent).toContain('discoverFilters.typeBadge.movie')
     expect(cards[0].textContent).toContain('lists.itemCount(6)')
-    expect(cards[0].textContent).toContain('lists.visibilityprivate')
+    expect(cards[0].textContent).toContain('lists.visibilityPrivate')
     expect(cards[0].textContent).not.toContain('lists.sala.by')
     expect(cards[0].textContent).not.toContain('lists.sala.collaborative')
 
     const b = cards[1].textContent
-    expect(b).toContain('lists.mediatypemixed')
-    expect(b).toContain('lists.visibilitypublic')
+    expect(b).toContain('lists.mediaTypeMixed')
+    expect(b).toContain('lists.visibilityPublic')
     expect(b).toContain('lists.sala.collaborative')
     expect(b).toContain('lists.template.ranking')
     expect(b).toContain('lists.sala.by(lucia)')

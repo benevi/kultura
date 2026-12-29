@@ -52,6 +52,7 @@ import type { ShareScale } from '@/lib/share/rating-share'
 import type { ViewerProfile } from '@/lib/media/viewer'
 import type { FavoriteItem, LibraryShowcase, PublicCollectionItem, PublicList, PublicOwner } from '@/lib/social/public-collection'
 import type { MediaType } from '@/types/media'
+import { lowerFirst } from '@/lib/utils/lower-first'
 
 /** Cuántas portadas de la primera fila cargan con prioridad (REN-6). */
 const PRIORITY_POSTERS = 4
@@ -135,7 +136,7 @@ export async function SalaPublicCollection({
         // Los formatos en minúscula (decisión de Víctor tras P1, también en `/u`).
         ...showcase.byFormat.map((f) => ({
           value: f.count,
-          label: tm(f.count === 1 ? f.type : PLURAL_KEY[f.type]).toLocaleLowerCase(locale),
+          label: lowerFirst(tm(f.count === 1 ? f.type : PLURAL_KEY[f.type]), locale),
         })),
       ]
     : []
@@ -249,7 +250,7 @@ export async function SalaPublicCollection({
               headingLevel={3}
               title={list.name}
               name={`list-${list.id}`}
-              description={formatName(list.mediaType).toLocaleLowerCase(locale)}
+              description={lowerFirst(formatName(list.mediaType), locale)}
               items={list.items.map((item) => toItem(item))}
               priorityCount={firstPosters === 'lists' && i === 0 ? PRIORITY_POSTERS : 0}
               action={
