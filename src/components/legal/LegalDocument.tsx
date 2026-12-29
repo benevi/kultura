@@ -72,7 +72,7 @@ type Chunks = (chunks: ReactNode) => ReactNode
  * heredaría esa CSP en vez de la suya con nonce. Un `<a>` carga el documento
  * nuevo con su propia CSP.
  */
-function richTags(locale: string): Record<string, string | Chunks> {
+export function richTags(locale: string): Record<string, string | Chunks> {
   const internal = (href: string): Chunks =>
     function InternalLink(chunks) {
       return (
@@ -101,6 +101,8 @@ function richTags(locale: string): Record<string, string | Chunks> {
     accessibility: internal('/accessibility'),
     report: internal('/report'),
     settings: internal('/settings'),
+    login: internal('/login'),
+    suggestions: internal('/suggestions'),
   }
 }
 

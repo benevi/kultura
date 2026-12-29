@@ -2115,6 +2115,30 @@
       "comic": "Comic"
     }
   },
+  "help": {
+    "title": "Help and contact",
+    "metaDescription": "How to contact KULTURA and what to do if you can’t sign in, something breaks or you want to report content.",
+    "intro": "Got a question, or something isn’t working? Email me at <mail>{email}</mail>, in English or Spanish.",
+    "sections": {
+      "access": {
+        "title": "You can’t sign in",
+        "p1": "If you’ve forgotten your password, ask for a link on the <login>sign-in page</login>. If the email doesn’t arrive, check spam and promotions.",
+        "p2": "If it still doesn’t arrive, email me from your account’s address. Never send me your password."
+      },
+      "bug": {
+        "title": "Something isn’t working",
+        "p1": "Tell me what you were doing, on which page, and which phone or browser you use. A screenshot helps. If you’re signed in, you can also use <suggestions>Suggestions</suggestions>."
+      },
+      "report": {
+        "title": "Report content",
+        "p1": "Use the <report>report form</report>. You don’t need an account."
+      },
+      "data": {
+        "title": "Your account and your data",
+        "p1": "In <settings>Settings</settings> you can download your data and delete your account. If you can’t sign in, ask me by email."
+      }
+    }
+  },
   "legal": {
     "dataSources": "Data from <tmdb>TMDB</tmdb>, <rawg>RAWG</rawg>, Steam, AniList, MangaDex, <openlibrary>Open Library</openlibrary>, Google Books and <comicvine>Comic Vine</comicvine>.",
     "tmdbNotice": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
@@ -2124,7 +2148,8 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "notice": "Legal notice",
-      "accessibility": "Accessibility"
+      "accessibility": "Accessibility",
+      "help": "Help and contact"
     },
     "doc": {
       "summaryTitle": "The short version",

@@ -48,7 +48,7 @@ export const SITEMAP_SECTIONS = ["pages", "rankings", "titles", "collections"] a
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 
 /** Páginas fijas públicas e indexables (sin /login, noindex). Aviso legal y accesibilidad: F-19. */
-export const STATIC_PATHS = ["/", "/privacy", "/terms", "/legal", "/accessibility"] as const;
+export const STATIC_PATHS = ["/", "/privacy", "/terms", "/legal", "/accessibility", "/help"] as const;
 
 /** Títulos mínimos en listas públicas para que un perfil o una lista entren. */
 export const COLLECTION_MIN_TITLES = 5;
