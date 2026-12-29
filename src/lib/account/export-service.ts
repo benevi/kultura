@@ -55,11 +55,17 @@ export async function buildAccountExport(supabase: SupabaseClient, user: User): 
 
     // `getUserLists` no trae el CONTENIDO de cada lista: sin esto, la
     // reimportación no podría reconstruirlas. Solo las propias: las de otros
-    // no son del usuario y volverían a estar ahí al recuperar su cuenta.
+    // no son del usuario y volverían a estar ahí al recuperar su cuenta. Si una
+    // no se puede leer, sale vacía y `truncated` lo dice.
     const ownedLists = lists.filter((list) => list.owner?.id === user.id)
+    const incomplete: string[] = []
     const listItems = await Promise.all(
       ownedLists.map(async (list) => {
-        const detail = await getListDetail(list.id).catch(() => null)
+        const detail = await getListDetail(list.id).catch((err) => {
+          log.error('Failed to read a list for export', { err })
+          incomplete.push('lists')
+          return null
+        })
         return [list.id, detail?.items.map((item) => item.mediaId) ?? []] as const
       })
     )
@@ -67,13 +73,14 @@ export async function buildAccountExport(supabase: SupabaseClient, user: User): 
 
     return success({
       exportedAt: new Date().toISOString(),
-      profile: { email: user.email, ...profile, preferred_locale: own.preferred_locale, created_at: own.created_at },
+      profile: { email: user.email, ...profile, preferred_locale: own.preferred_locale, created_at: own.created_at, library_visibility: own.library_visibility },
       library,
       // F-24: cómo ve sus notas (½★ o /10). Las notas van en `library[].rating10`.
       libraryPreferences: { ratingScale: readRatingScale(user) },
       lists: lists.map((list) => ({ ...list, items: itemsByList.get(list.id) ?? [] })),
       friendships,
       ...sections,
+      truncated: Array.from(new Set([...sections.truncated, ...incomplete])).sort(),
     })
   } catch (err) {
     log.error('Failed to export account data', { err, userId: user.id })
