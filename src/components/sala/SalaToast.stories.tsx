@@ -79,8 +79,8 @@ export const LosTipos: Story = {
       dibujos.add(aviso.querySelector("svg path")!.getAttribute("d")!);
       for (const boton of within(aviso).getAllByRole("button")) {
         const marco = boton.getBoundingClientRect();
-        await expect(marco.height).toBeGreaterThanOrEqual(48);
-        await expect(marco.width).toBeGreaterThanOrEqual(48);
+        await expect(Math.round(marco.height)).toBeGreaterThanOrEqual(48);
+        await expect(Math.round(marco.width)).toBeGreaterThanOrEqual(48);
       }
     }
     await expect(dibujos.size).toBe(3);

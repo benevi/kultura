@@ -9,8 +9,8 @@ import { emptyToUndefined, formatEnvIssues } from "@/lib/env-utils";
  * llega a este módulo, `next build` falla en vez de meter el nombre de los
  * secretos en un chunk de cliente. Las vars públicas están en `env.public.ts`.
  *
- * Se validan fail-fast al arrancar el servidor vía `instrumentation.ts`
- * (runtime, NO en build).
+ * Se revisan al arrancar el servidor en `src/instrumentation.ts` (runtime, NO en
+ * build): lo que falte queda registrado y falla quien lo use.
  */
 
 const serverSchema = z.object({
@@ -37,7 +37,7 @@ export type ServerEnv = z.infer<typeof serverSchema>;
 
 /**
  * Valida y devuelve los secretos server-only. Lanza con la lista de vars que
- * fallan. Llamado por `instrumentation.ts` (fail-fast) y por los consumidores.
+ * fallan. Llamado por `src/instrumentation.ts` y por los consumidores.
  */
 export function parseServerEnv(): ServerEnv {
   const result = serverSchema.safeParse({
@@ -62,7 +62,7 @@ let _serverEnv: ServerEnv | null = null;
 /**
  * Env de servidor validado (lazy + memoizado). Lazy a propósito: la validación
  * corre en el primer acceso (runtime), nunca en el import de build → no rompe
- * el build de Vercel. El fail-fast de arranque lo fuerza `instrumentation.ts`.
+ * el build de Vercel. `src/instrumentation.ts` lo revisa al arrancar.
  */
 export const env: ServerEnv = new Proxy({} as ServerEnv, {
   get(_target, prop: string) {
