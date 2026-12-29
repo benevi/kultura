@@ -77,7 +77,7 @@ Detalle en [`legal/terminos/README.md`](legal/terminos/README.md).
 |---|---|---|---|
 | **P-Gusto** | Fin de 8.3 | Víctor elige una dirección y la firma en `docs/design/BIBLIA.md` | Otra ronda de propuestas |
 | **P-3D** | Fin de 8.3 | El prototipo 3D de la ficha cuadra con la dirección elegida **y** va fluido en los dispositivos de Víctor (móvil y ordenador) | El 3D sale del plan; todo sigue en 2D |
-| **P-Uso** | Antes de pasar cada pantalla nueva al 100 % | Al menos 3 usuarios actuales completan las tareas habituales sin atascarse (prueba informal) | Se corrige y se repite |
+| ~~P-Uso~~ → **Auditoría** (29-12-2026) | Antes de pasar «Sala» al 100 % | [`AUDITORIA.md`](AUDITORIA.md) sin fallos críticos ni graves. Víctor no buscará probadores | Se corrige y se repite |
 | **P-Números** | 4 semanas después de cada cambio grande | Entradas por usuario activo y activos a 30 días **no bajan** respecto a la línea base | Se revisa o se revierte con la bandera |
 
 ## 4. Fases
@@ -89,7 +89,7 @@ Detalle en [`legal/terminos/README.md`](legal/terminos/README.md).
 | **8.2 Crecer** | **Hecha (17-11-2026):** #221–#226. Ver §6. Banderas encendidas en producción; `WELCOME_RATE_FIRST` ya quitada (#413) | Línea base medida; acciones rápidas fusionadas | — |
 | **8.3 Dirección visual y prototipo 3D** | **Hecha (18-11-2026).** Ver §7 | **P-Gusto** y **P-3D** pasadas: dirección «Sala» firmada y 3D dentro del plan | — |
 | **8.4 Sistema y deuda de interfaz** | **Hecha (21-11-2026):** #233–#266. Ver §11 | Componentes con estados y sin fallos graves de accesibilidad | — |
-| **8.5 Pantallas** | **En curso.** Ver §12. Rediseño pantalla a pantalla, cada una detrás de una bandera; **P-Uso** antes del 100 %. El 3D de la ficha entra aquí (P-3D pasada). El hero se renueva cada mes con lo nuevo (§1, 20-11-2026) | Todas las pantallas con el diseño nuevo | 5–9 |
+| **8.5 Pantallas** | **En curso.** Ver §12. Rediseño pantalla a pantalla, cada una detrás de una bandera; la **auditoría** (antes P-Uso) antes del 100 %. El 3D de la ficha entra aquí (P-3D pasada). El hero se renueva cada mes con lo nuevo (§1, 20-11-2026) | Todas las pantallas con el diseño nuevo | 5–9 |
 | **8.6 Observación** | **P-Números**; se retiran las banderas | Informe de una página | 0,5 |
 
 **Laboratorio (sin compromiso ni orden):** salas por formato, vuelo entre pantallas, sonido, Wrapped, perfil en 3D. Solo se sacan de aquí si el 3D de la ficha funciona y Víctor lo pide.
@@ -273,7 +273,7 @@ Plan de PRs: [`fase8/8-5-pantallas.md`](fase8/8-5-pantallas.md).
 
 ### Hecho (en `master`)
 
-Todas las pantallas del plan tienen su versión «Sala», cada una detrás de su bandera. Producción se desplegó el 26-12-2026 (`9257fe80`), con todas en `prueba` salvo el 3D. Ninguna ha pasado todavía P-Uso ni está al 100 %.
+Todas las pantallas del plan tienen su versión «Sala», cada una detrás de su bandera. Producción se desplegó el 26-12-2026 (`9257fe80`), con todas en `prueba` salvo el 3D. Ninguna está al 100 %: falta la [auditoría](AUDITORIA.md).
 
 | Pantalla | PRs | Bandera | Producción | Caduca (60 días) |
 |---|---|---|---|---|
@@ -291,17 +291,17 @@ Todas las pantallas del plan tienen su versión «Sala», cada una detrás de su
 | Calendario | Cal0 #372–#375 · Cal1–Cal5b #378–#383 | `SALA_CALENDARIO` | `prueba` | 31-01-2027 |
 | Avisos | Av0 #385–#395, #441 · Av1–Av4 #396–#399 | `SALA_AVISOS` | `prueba` | 02-02-2027 |
 | Entrada (portada, acceso y bienvenida) | En0 #400–#413 · En1–En6 #414–#418, #420–#422, #424–#429, #438, #440 | `SALA_ENTRADA` | `prueba` | 06-02-2027 |
-| 3D de la ficha | 3D-1 #430 · 3D-3a #431 · 3D-3b #435 · 3D-3c #432 | `SALA_FICHA_3D` | apagada | 07-02-2027 |
+| 3D de la ficha | 3D-1 #430 · 3D-3a #431 · 3D-3b #435 · 3D-3c #432 | `SALA_FICHA_3D` | `prueba` | 07-02-2027 |
 
 Migraciones de la 8.5 ya aplicadas en producción, con copia previa: 000007 (miembros de listas), 000008 (volver a una conversación), 000009 (avisos huérfanos), 000010 (la demo no ve bibliotecas «Cualquiera con cuenta»), 000011 (nadie se hace amigo de la demo), 000012 (`media_depth`, 3D-1) y 000013 (permisos de `notifications`).
 
 ### Desviaciones respecto al plan
 
 1. **Coste.** No se ha pagado nada, pero se agotaron los límites gratuitos de Vercel y la web está caída hasta la reanudación (§1, 25-11-2026). Se recortó el consumo en #305, #307–#310; `FICHA_ISR` sigue apagada. Víctor decidió el 09-12 no pagar Pro y esperar.
-2. **En anchura, sin cerrar pantallas.** Todo está construido, pero nada ha pasado P-Uso. Las 15 banderas caducan entre el 20-01 y el 07-02-2027: o pasan P-Uso y se quedan al 100 %, o hay que prorrogarlas con motivo.
-3. **P-Uso necesita probadores invitados.** No hay usuarios activos: los «3 usuarios actuales» de §3 no existen todavía.
+2. **En anchura, sin cerrar pantallas.** Todo está construido, pero nada está al 100 %. Las 15 banderas caducan entre el 20-01 y el 07-02-2027: o se pasa la auditoría y se quedan al 100 %, o hay que prorrogarlas con motivo.
+3. **P-Uso se sustituye por una auditoría completa** ([`AUDITORIA.md`](AUDITORIA.md)). No hay usuarios activos y Víctor decidió el 29-12-2026 no buscar probadores. Después se reactiva la campaña.
 4. **P-Números (8.2) se aplaza.** Se mide 4 semanas después de la reanudación.
-5. **El 3D de la ficha** tiene hecho el motor, el giroscopio y los textos legales. Desde el 28-12-2026 una tarea diaria de Actions calcula y guarda los mapas (`scripts/sala-depth/`) y `SALA_FICHA_3D` está en `prueba` en producción. Falta probarlo en un móvil real y P-Uso.
+5. **El 3D de la ficha** tiene hecho el motor, el giroscopio y los textos legales. Desde el 28-12-2026 una tarea diaria de Actions calcula y guarda los mapas (`scripts/sala-depth/`) y `SALA_FICHA_3D` está en `prueba` en producción. Víctor confirmó el movimiento en su móvil (Android) tras el #468.
 6. **La portada vuelve a renovarse cada semana** (#423, abierto): Víctor eligió el 09-12 «con copias y relieve» en lugar del hero mensual. El hero mensual (#269) sigue abierto sin decidir.
 7. **El saneamiento** cerró la fase 12, pero la 10 (monitorización) sigue a medias.
 
@@ -310,7 +310,7 @@ Migraciones de la 8.5 ya aplicadas en producción, con copia previa: 000007 (mie
 | Fecha | Qué |
 |---|---|
 | ~24-12-2026 | Vercel reanuda: comprobar producción y consumo; preview de `SALA_ENTRADA`; prueba en seco de #423 y después WebP con `srcset` en las imágenes de la portada; 3D-2a/2b |
-| 24-12 → 16-01-2027 | P-Uso de ficha, biblioteca y Descubrir (3 probadores con el enlace de prueba) y después del resto, por orden de caducidad |
+| Desde el 29-12-2026 | Auditoría completa, arreglos, «Sala» para todos y campaña ([`AUDITORIA.md`](AUDITORIA.md)). Sustituye a P-Uso |
 | ~~antes del 16-01-2027~~ | Hecho el 28-12-2026: `QUICK_ADD` y `LIBRARY_QUICK_EDIT` quitadas, con un solo camino, como `WELCOME_RATE_FIRST` en #413 |
 | 20-01 → 07-02-2027 | Cada bandera de «Sala» al 100 % y fuera el camino viejo, o prórroga justificada en `banderas.json` (fechas en la tabla) |
 | ~21-01-2027 | P-Números: 4 semanas después de la reanudación |
@@ -322,4 +322,4 @@ Migraciones de la 8.5 ya aplicadas en producción, con copia previa: 000007 (mie
 - **Portada:** WebP y varios tamaños en las imágenes del Storage, después de #423.
 - **Supabase:** comprobar que la confirmación de correo sigue apagada en producción (§6).
 - **Usuarios:** quitar los permisos de columnas de `users` («(b) PR 2»), tras desplegar #412.
-- **Pruebas:** lector de pantalla real, Safari y Firefox (§7).
+- **Pruebas:** lector de pantalla real, Safari y Firefox (§7). Entran en la auditoría.
