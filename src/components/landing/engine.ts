@@ -128,6 +128,46 @@ export function cutThreshold(px: Uint8ClampedArray, w: number, h: number, th: nu
   return bestScore <= MAX_UNSURE ? best : null;
 }
 
+/** Dónde empieza y acaba cada letra de KULTURA, en fracción del ancho de la palabra. */
+export const WORD_LETTERS: readonly (readonly [number, number])[] = [
+  [0, 0.153], [0.153, 0.311], [0.311, 0.409], [0.409, 0.536], [0.536, 0.694], [0.694, 0.852], [0.852, 1],
+];
+/** Lo máximo que la figura puede tapar de UNA letra; con más, se lee «KU TURA». */
+export const LETTER_MAX_FRONT = 0.35;
+/** Ampliación con que se pinta la portada en reposo. */
+const HERO_ZOOM = 1.05;
+
+/** Caja de las letras en la portada, en px CSS (`w`×`h` es la portada). */
+export interface WordBox { w: number; h: number; left: number; top: number; width: number; height: number }
+
+/**
+ * Cuánto tapa la figura de la letra más tapada (0-1). `cutThreshold` limita el
+ * total de la franja, y con un total bajo puede faltar una letra entera. Lleva
+ * cada punto de la palabra a su sitio en el mapa como el shader: mismo encaje
+ * (`cover`), mismo foco y misma ampliación, en reposo.
+ */
+export function worstLetterFront(
+  px: Uint8ClampedArray, mw: number, mh: number, th: number,
+  asp: number, focus: readonly [number, number], box: WordBox,
+): number {
+  const ca = box.w / box.h;
+  const sx = ca > asp ? 1 : ca / asp, sy = ca > asp ? asp / ca : 1;
+  const at = (v: number, s: number, f: number) => (1 - s) * f + ((v - 0.5) / HERO_ZOOM + 0.5) * s;
+  const cell = (v: number, n: number) => clamp(Math.floor(v * n), 0, n - 1);
+  const N = 16;
+  let worst = 0;
+  for (const [a, b] of WORD_LETTERS) {
+    let front = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = (box.left + box.width * (a + ((b - a) * (i + 0.5)) / N)) / box.w;
+      const y = (box.top + (box.height * (j + 0.5)) / N) / box.h;
+      if (px[(cell(at(y, sy, focus[1]), mh) * mw + cell(at(x, sx, focus[0]), mw)) * 4] / 255 > th) front++;
+    }
+    worst = Math.max(worst, front / (N * N));
+  }
+  return worst;
+}
+
 /** Imágenes compartidas entre contextos (cada contexto sube su textura). */
 const imgCache = new Map<string, Promise<HTMLImageElement>>();
 function loadImg(src: string): Promise<HTMLImageElement> {
@@ -297,29 +337,65 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
   const fg = makeGL(fgC, true, pics);
   // Recorte por escena: se comprueba el mapa la primera vez que la escena
   // pinta con capa delantera (nunca en móvil); hasta saberlo, sin capa.
-  const clean = new Map<string, number | null>();
+  const clean = new Map<string, { th: number; px: Uint8ClampedArray } | null>();
+  const MAP_W = 96, MAP_H = 54;
   const cuts = (s: HeroScene) => {
     if (!s.layered) return false;
     if (!clean.has(s.image)) {
       clean.set(s.image, null);
       loadImg(s.depth)
         .then((img) => {
-          const W = 96, H = 54;
           const x = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
           if (!x) return;
-          x.canvas.width = W;
-          x.canvas.height = H;
-          x.drawImage(img, 0, 0, W, H);
-          clean.set(s.image, cutThreshold(x.getImageData(0, 0, W, H).data, W, H, s.th));
+          x.canvas.width = MAP_W;
+          x.canvas.height = MAP_H;
+          x.drawImage(img, 0, 0, MAP_W, MAP_H);
+          const px = x.getImageData(0, 0, MAP_W, MAP_H).data;
+          const th = cutThreshold(px, MAP_W, MAP_H, s.th);
+          clean.set(s.image, th == null ? null : { th, px });
           ready++;
         })
         .catch(() => {});
     }
-    return clean.get(s.image) != null;
+    return thOf(s) <= 1;
   };
-  // Sin umbral limpio (o aún sin calcular), un umbral imposible: esa escena no
-  // deja nada en la capa delantera, ni a mitad de un cambio de escena.
-  const thOf = (s: HeroScene) => clean.get(s.image) ?? 2;
+  // Caja de las letras sin la animación ni el parallax (medidas de diseño, no
+  // `getBoundingClientRect`). Las letras miden 0,66 em de alto; el trazado de
+  // «Sala» llena su caja.
+  let box: WordBox | null = null, boxKey = "";
+  const wordBox = (): WordBox | null => {
+    const w = hero.clientWidth, h = hero.clientHeight;
+    const key = `${w}x${h}`;
+    if (key === boxKey) return box;
+    const ink = word?.firstElementChild;
+    if (!word || !ink || !w || !h) return null;
+    const cs = getComputedStyle(ink);
+    const width = parseFloat(cs.width);
+    const height = ink instanceof SVGElement ? parseFloat(cs.height) : parseFloat(cs.fontSize) * 0.66;
+    if (!(width > 0 && height > 0)) return null;
+    // `top` es el centro de la palabra (`translateY(-50%)`).
+    box = { w, h, left: (w - width) / 2, top: word.offsetTop - height / 2, width, height };
+    boxKey = key;
+    return box;
+  };
+  // La letra más tapada depende del tamaño de la ventana: se mide una vez por tamaño.
+  const letters = new Map<string, { key: string; ok: boolean }>();
+  const lettersOk = (s: HeroScene, c: { th: number; px: Uint8ClampedArray }) => {
+    const b = wordBox();
+    if (!b) return false;
+    const have = letters.get(s.image);
+    if (have?.key === boxKey) return have.ok;
+    const ok = worstLetterFront(c.px, MAP_W, MAP_H, c.th, s.w / s.h, [s.fx, s.fy], b) <= LETTER_MAX_FRONT;
+    letters.set(s.image, { key: boxKey, ok });
+    return ok;
+  };
+  // Sin umbral limpio (o aún sin calcular), o si la figura se come una letra, un
+  // umbral imposible: esa escena no deja nada en la capa delantera, ni a mitad
+  // de un cambio de escena, y el nombre va entero por delante.
+  const thOf = (s: HeroScene) => {
+    const c = clean.get(s.image);
+    return c && lettersOk(s, c) ? c.th : 2;
+  };
   const st = { cur: 0, next: -1, wipe: 0, vis: true };
   const io1 = new IntersectionObserver((es) => (st.vis = es[0].isIntersecting));
   io1.observe(hero);
@@ -349,7 +425,7 @@ export function startLanding(root: HTMLElement, scenes: HeroScene[]): () => void
     lastHero = key;
     const o: DrawOpts = {
       a: A.image, b: B ? B.image : null, thA: thOf(A), thB: B ? thOf(B) : 0.5, wipe: st.wipe,
-      off: [drift[0] * 0.016, -drift[1] * 0.01 - prog * 0.022], zoom: 1.05 + Math.max(0, prog) * 0.1,
+      off: [drift[0] * 0.016, -drift[1] * 0.01 - prog * 0.022], zoom: HERO_ZOOM + Math.max(0, prog) * 0.1,
       fa: [A.fx, A.fy], fb: B ? [B.fx, B.fy] : undefined, x: 0, y: 0, w: bgC.width, h: bgC.height, scrim: 1,
     };
     bg.gl.clearColor(0, 0, 0, 1);
