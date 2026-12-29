@@ -51,8 +51,9 @@ export function addListItem(listId: string, mediaId: string): Promise<unknown> {
   return apiFetch<unknown>(`${base(listId)}/items`, { method: 'POST', json: { mediaId } })
 }
 
-export function removeListItem(listId: string, itemId: string): Promise<null> {
-  return apiFetch<null>(`${base(listId)}/items`, { method: 'DELETE', json: { itemId } })
+/** `leaving`: la página se está yendo; la petición sigue aunque se cierre (`keepalive`). */
+export function removeListItem(listId: string, itemId: string, leaving = false): Promise<null> {
+  return apiFetch<null>(`${base(listId)}/items`, { method: 'DELETE', json: { itemId }, ...(leaving ? { keepalive: true } : {}) })
 }
 
 export function reorderListItems(listId: string, order: string[]): Promise<{ moved: number | null }> {

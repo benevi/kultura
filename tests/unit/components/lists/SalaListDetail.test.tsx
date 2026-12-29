@@ -79,6 +79,11 @@ const ITEMS: ListItem[] = [
   },
 ]
 
+const THREE: ListItem[] = [
+  ...ITEMS,
+  { id: 'i3', listId: 'l1', mediaId: 'movie_3', addedAt: '', position: 2, note: null, media: { id: 'movie_3', type: 'movie', title: 'Arrival', year: 2016, poster: null } as never },
+]
+
 const LABELS = { region: 'Avisos', dismiss: 'Cerrar', hint: 'F8' }
 
 function renderDetail(props: Partial<React.ComponentProps<typeof SalaListDetail>> = {}) {
@@ -226,6 +231,29 @@ describe('SalaListDetail', () => {
     const { unmount } = renderDetail()
     fireEvent.click(screen.getByRole('button', { name: 'lists.removeItemNamed(Dune (2021))' }))
     unmount()
-    expect(removeListItem).toHaveBeenCalledWith('l1', 'i2')
+    expect(removeListItem).toHaveBeenCalledWith('l1', 'i2', true)
+  })
+
+  it('al cerrar o recargar la pestaña con un aviso abierto, lo quitado se quita (una vez)', () => {
+    const { unmount } = renderDetail()
+    fireEvent.click(screen.getByRole('button', { name: 'lists.removeItemNamed(Dune (2021))' }))
+    act(() => void window.dispatchEvent(new Event('pagehide')))
+    expect(removeListItem).toHaveBeenCalledWith('l1', 'i2', true)
+    unmount()
+    expect(removeListItem).toHaveBeenCalledTimes(1)
+  })
+
+  it('quitar, ordenar y deshacer: el título vuelve', () => {
+    vi.useFakeTimers()
+    renderDetail({ items: THREE })
+    fireEvent.click(screen.getByRole('button', { name: 'lists.removeItemNamed(Dune (2021))' }))
+    fireEvent.click(screen.getByRole('button', { name: 'lists.reorder' }))
+    fireEvent.click(screen.getByRole('button', { name: /^lists.moveDown\(Dune \(libro\)/ }))
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'lists.sala.undo' }))
+      vi.advanceTimersByTime(1000)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'lists.reorderDone' }))
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).sort()).toEqual(['Arrival', 'Dune (2021)', 'Dune (libro)'])
   })
 })
