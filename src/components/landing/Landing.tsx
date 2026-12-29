@@ -162,9 +162,9 @@ export function Landing({ scenes, copy, base, sala = false }: { scenes: LandingS
     meta: ["", copy.typeLabel[m.type] ?? m.format, m.year].filter((x) => x !== null && x !== undefined).join(" · ").trim(),
   }));
   const first = heroScenes[0];
-  // A25 (En0i): la imagen LCP sale del Storage de Supabase (otro origen):
-  // abrir la conexión mientras llega el HTML. Solo en la portada, que es la
-  // única página que pide imágenes ahí. Con CORS, como las texturas de WebGL
+  // A25 (En0i): si la imagen LCP viene de otro origen, abrir la conexión
+  // mientras llega el HTML. Las semanales y las de respaldo ya salen de este
+  // dominio y no la necesitan. Con CORS, como las texturas de WebGL
   // (engine.ts) y los <img> de abajo: una sola conexión y una sola descarga.
   const lcpOrigin = originOf(first.image);
   if (lcpOrigin) preconnect(lcpOrigin, { crossOrigin: "anonymous" });

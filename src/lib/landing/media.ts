@@ -16,7 +16,6 @@
 
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { publicEnv } from "@/lib/env.public";
 import { LANDING_MEDIA_CACHE_TAG } from "@/lib/best/cache-tags";
 import { createLogger } from "@/lib/logger";
 
@@ -48,10 +47,12 @@ export interface LandingMedia {
   accent: string;
 }
 
-/** URL pública de un archivo del bucket «landing». */
+/**
+ * Ruta de un archivo del bucket «landing»: por nuestro dominio y con la caché
+ * del CDN (`app/landing/week`), para no gastar el tráfico de Supabase.
+ */
 export function landingPublicUrl(path: string): string {
-  const base = publicEnv.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "");
-  return `${base}/storage/v1/object/public/landing/${path.replace(/^\//, "")}`;
+  return `/landing/week/${path.replace(/^\//, "")}`;
 }
 
 type Row = {
@@ -96,7 +97,7 @@ const cached = unstable_cache(
     if (error) throw new Error(error.message);
     return (data ?? []).map(toLandingMedia);
   },
-  ["landing-media-v1"],
+  ["landing-media-v2"],
   { revalidate: WEEK_SECONDS, tags: [LANDING_MEDIA_CACHE_TAG] },
 );
 
