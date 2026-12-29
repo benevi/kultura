@@ -506,6 +506,7 @@
       "scoreAny": "Any",
       "scoreTop": "5 stars",
       "scoreMin": "{stars, plural, one {# star or more} other {# stars or more}}",
+      "scoreMinTen": "{score, select, 10 {10} other {{score} or higher}}",
       "favoritesOnly": "Favorites only"
     }
   },
@@ -971,6 +972,7 @@
       "abandoned": "<who>{user}</who> dropped <what>{title}</what>"
     },
     "activityScore": "{score, plural, one {# star} other {# stars}}",
+    "activityScoreTen": "{score, number} out of 10",
     "sala": {
       "loading": "Loading “{title}”",
       "results": "{count, plural, one {# title} other {# titles}}",

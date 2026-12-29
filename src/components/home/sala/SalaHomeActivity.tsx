@@ -37,7 +37,8 @@ export interface SalaActivityEntry {
   mediaTitle: string
   mediaPoster: string | null
   href: string
-  score: number | null
+  /** La nota ya escrita en la escala de quien mira, o `null`. */
+  rating: string | null
   updatedAt: string
   /** «hace 2 horas», ya en el idioma de la página. */
   when: string
@@ -77,9 +78,9 @@ export function SalaHomeActivity({ entries, state }: { entries: SalaActivityEntr
                   })}
                 </p>
                 <p className="text-sala-ink-secondary sala-type-small">
-                  {typeof entry.score === 'number' && entry.score > 0 ? (
+                  {entry.rating ? (
                     <>
-                      <span aria-hidden="true">★</span> {t('activityScore', { score: entry.score })}
+                      <span aria-hidden="true">★</span> {entry.rating}
                       {' · '}
                     </>
                   ) : null}

@@ -158,7 +158,7 @@ const ENTRY: SalaActivityEntry = {
   mediaTitle: 'Matrix',
   mediaPoster: null,
   href: '/media/movie/603',
-  score: 4,
+  rating: '3,5 estrellas',
   updatedAt: '2026-11-25T10:00:00.000Z',
   when: 'hace 2 horas',
 }
@@ -168,7 +168,7 @@ describe('Actividad de amigos en «Sala»', () => {
     render(<SalaHomeActivity entries={[ENTRY]} state="list" />)
     const list = screen.getByRole('list', { name: 'recentActivity' })
     expect(list.querySelectorAll('li')).toHaveLength(1)
-    expect(list).toHaveTextContent('activityScore(4)')
+    expect(list).toHaveTextContent('3,5 estrellas')
     expect(list.querySelector('time')).toHaveAttribute('dateTime', ENTRY.updatedAt)
   })
 
