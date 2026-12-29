@@ -15,12 +15,12 @@
   --app-header-h: 64px;
 }
 
-/* Fondo de la página en «Sala» (fase 8.5): donde hay cabecera o entrada de
-   «Sala», su gris cálido y no el azul de abajo. Cambia el token, no solo el
-   `body`: los huecos de los anillos de foco y los velos de lo que aún no es
+/* Fondo de la página en «Sala» (fase 8.5): donde hay cabecera, entrada o
+   contenido público (perfil, lista, valoración) de «Sala», su gris
+   cálido y no el azul de abajo. Cambia el token, no solo el `body`: los huecos de los anillos de foco y los velos de lo que aún no es
    «Sala» casan con el fondo. El valor va escrito porque `tokens.css` llega
    con la cabecera (test: contrast.test.ts). */
-:root:has([data-sala-header], [data-sala-entrada]) {
+:root:has([data-sala-header], [data-sala-entrada], [data-sala-publica]) {
   --surface-base: #171614;
 }
 

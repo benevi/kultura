@@ -90,6 +90,7 @@ export function SalaPublicList({ name, facts, owner, description, ranked, entrie
     <main
       id="main"
       data-sala-public-list=""
+      data-sala-publica=""
       className="page-grid [&>*]:max-w-6xl flex-1 py-6 md:py-8 flex flex-col gap-10 font-sala-text text-sala-ink"
     >
       <header className="flex flex-col gap-4">
