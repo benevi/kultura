@@ -216,6 +216,8 @@
     "notFoundTitle": "Página no encontrada",
     "notFoundDescription": "Esta página no existe o ha cambiado de sitio.",
     "goHome": "Ir al inicio",
+    "notFoundSearch": "Buscar un título",
+    "notFoundRankings": "Ver los rankings",
     "emailNotAuthorized": "Ahora mismo no podemos enviar correos a esa dirección. Entra con Google o reintenta más tarde.",
     "emailRateLimit": "Hemos enviado demasiados correos en poco tiempo. Espera unos minutos y reintenta.",
     "samePassword": "La contraseña nueva tiene que ser distinta de la actual.",

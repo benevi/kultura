@@ -27,6 +27,7 @@ describe('404 de la zona con sesión', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('notFoundTitle')
     expect(screen.getByRole('link', { name: 'goHome' })).toHaveAttribute('href', '/es/home')
+    expect(screen.getByRole('link', { name: 'notFoundSearch' })).toHaveAttribute('href', '/es/search')
     expect(container.querySelector('[data-sala-not-found]') !== null).toBe(on)
   })
 })

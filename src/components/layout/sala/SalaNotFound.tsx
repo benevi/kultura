@@ -12,7 +12,14 @@ import '@/styles/sala/fonts.css'
 import { SalaBlockState } from '@/components/sala/SalaBlockState'
 import { SalaLink } from '@/components/sala/SalaLink'
 
-export function SalaNotFound({ title, description, goHome }: { title: string; description: string; goHome: string }) {
+interface SalaNotFoundProps {
+  title: string
+  description: string
+  goHome: string
+  search: string
+}
+
+export function SalaNotFound({ title, description, goHome, search }: SalaNotFoundProps) {
   return (
     <main id="main" tabIndex={-1} data-sala-not-found="" className="page-grid [&>*]:max-w-6xl py-6 md:py-8 font-sala-text text-sala-ink outline-none">
       <SalaBlockState
@@ -22,6 +29,11 @@ export function SalaNotFound({ title, description, goHome }: { title: string; de
         action={
           <SalaLink variant="standalone" href="/home">
             {goHome}
+          </SalaLink>
+        }
+        secondary={
+          <SalaLink variant="standalone" href="/search">
+            {search}
           </SalaLink>
         }
       />

@@ -5,12 +5,14 @@ interface NotFoundContentProps {
   description: string
   goHome: string
   homeHref: string
+  /** Segunda salida: buscar (con sesión) o los rankings (sin ella). */
+  more: { href: string; label: string }
   /** Dentro del armazón de la app: no ocupa la pantalla entera. */
   inApp?: boolean
 }
 
 /** Contenido de las 404. Es la única región de la página: `<main>` (ACC-7) y destino de "Saltar al contenido". */
-export function NotFoundContent({ title, description, goHome, homeHref, inApp = false }: NotFoundContentProps) {
+export function NotFoundContent({ title, description, goHome, homeHref, more, inApp = false }: NotFoundContentProps) {
   return (
     <main
       id="main"
@@ -20,9 +22,14 @@ export function NotFoundContent({ title, description, goHome, homeHref, inApp = 
       <p aria-hidden="true" className="text-7xl font-display font-bold text-text-secondary">404</p>
       <h1 className="text-2xl font-display font-bold text-text-primary">{title}</h1>
       <p className="text-text-secondary max-w-sm">{description}</p>
-      <KButton asChild variant="primary">
-        <a href={homeHref}>{goHome}</a>
-      </KButton>
+      <div className="flex flex-wrap justify-center gap-3">
+        <KButton asChild variant="primary">
+          <a href={homeHref}>{goHome}</a>
+        </KButton>
+        <KButton asChild variant="secondary">
+          <a href={more.href}>{more.label}</a>
+        </KButton>
+      </div>
     </main>
   )
 }

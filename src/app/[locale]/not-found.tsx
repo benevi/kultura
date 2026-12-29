@@ -32,6 +32,7 @@ export default function NotFound() {
       description={t('notFoundDescription')}
       goHome={t('goHome')}
       homeHref={`/${locale}`}
+      more={{ href: `/${locale}/best`, label: t('notFoundRankings') }}
     />
   )
 }

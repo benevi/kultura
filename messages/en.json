@@ -216,6 +216,8 @@
     "notFoundTitle": "Page not found",
     "notFoundDescription": "This page doesn't exist or has moved.",
     "goHome": "Go to the home page",
+    "notFoundSearch": "Find a title",
+    "notFoundRankings": "See the rankings",
     "emailNotAuthorized": "We can't send emails to that address right now. Sign in with Google or try again later.",
     "emailRateLimit": "We've sent too many emails in a short time. Wait a few minutes and try again.",
     "samePassword": "Your new password must be different from the current one.",

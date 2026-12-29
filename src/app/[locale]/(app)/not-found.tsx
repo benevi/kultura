@@ -13,6 +13,13 @@ import { salaMarcaEnabled } from '@/lib/flags/sala'
 export default async function AppNotFound() {
   const [t, locale, sala] = await Promise.all([getTranslations('errors'), getLocale(), salaMarcaEnabled()])
   const texts = { title: t('notFoundTitle'), description: t('notFoundDescription'), goHome: t('goHome') }
-  if (sala) return <SalaNotFoundLazy {...texts} />
-  return <NotFoundContent {...texts} homeHref={`/${locale}/home`} inApp />
+  if (sala) return <SalaNotFoundLazy {...texts} search={t('notFoundSearch')} />
+  return (
+    <NotFoundContent
+      {...texts}
+      homeHref={`/${locale}/home`}
+      more={{ href: `/${locale}/search`, label: t('notFoundSearch') }}
+      inApp
+    />
+  )
 }
