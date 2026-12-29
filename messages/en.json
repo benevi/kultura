@@ -1120,7 +1120,7 @@
     "privateBadge": "Private",
     "invite": "Invite",
     "inviteFriends": "Invite friends",
-    "noInvitableFriends": "You have no friends to invite to this group",
+    "noInvitableFriends": "You have no friends to invite to this group. From Friends you can bring someone in with your link.",
     "inviteSent": "Invitation sent",
     "inviteError": "We couldn't send the invitation. Try again.",
     "groupIcon": "Group icon",
