@@ -5,6 +5,9 @@
 //   - IDEMPOTENTE: reimportar el mismo fichero dos veces no duplica nada. La
 //     biblioteca va por upsert sobre (user_id, media_id) y las listas se
 //     reconocen por nombre.
+//   - NO SE PISA lo que ya hay: una copia puede ser vieja. De un título que ya
+//     está en la biblioteca solo se rellenan la nota y la fecha que falten; el
+//     estado y el favorito se quedan como están.
 //   - Los datos se reconstruyen SIEMPRE para el usuario autenticado, nunca para
 //     el `profile.id` del fichero: si no, subir el export de otra persona
 //     escribiría en su cuenta.
@@ -39,7 +42,7 @@ import { invalidateRecCache } from '@/lib/claude/recommendations'
 import { invalidateMatchScoreCache } from '@/lib/recommendations/match-score'
 import { ensureMediaRows } from '@/lib/media/upsert-from-provider'
 import type { ApiLocale } from '@/lib/api/locale'
-import { isValidRating10, scoreToRating10 } from '@/lib/library/rating'
+import { isValidRating10, scoreToRating10, storedRating10 } from '@/lib/library/rating'
 import { parseLogInput } from '@/lib/library/diary'
 
 const log = createLogger('account/import')
@@ -122,13 +125,27 @@ export async function importKulturaExport(
         watched_at: entry.watchedAt,
         ...(withFavorite ? { favorite: entry.favorite ?? false } : {}),
       })
-      for (const batch of chunks(importable)) {
+      const existing = await readLibrary(supabase, userId, importable.map((entry) => entry.mediaId))
+      const added = importable.filter((entry) => !existing.has(entry.mediaId))
+      const kept = importable.filter((entry) => existing.has(entry.mediaId))
+      // De lo que ya está, solo lo que le falte (sin `favorite`: no se toca).
+      const completed = kept.flatMap((entry) => {
+        const now = existing.get(entry.mediaId)!
+        const rating10 = now.rating10 ?? entry.rating10
+        const watchedAt = now.watchedAt ?? entry.watchedAt
+        if (rating10 === now.rating10 && watchedAt === now.watchedAt) return []
+        return [{ user_id: userId, media_id: entry.mediaId, status: now.status, rating10, watched_at: watchedAt }]
+      })
+      // Lo que ya estaba completo cuenta como importado: está en la biblioteca.
+      libraryImported += kept.length - completed.length
+      const batches = [...chunks(added.map(toRow)), ...chunks(completed)]
+      for (const batch of batches) {
         const { error } = await supabase
           .from('user_media')
-          .upsert(batch.map(toRow), { onConflict: 'user_id,media_id' })
+          .upsert(batch, { onConflict: 'user_id,media_id' })
         if (error) {
           log.error('Failed to import library batch', { err: error, userId, size: batch.length })
-          libraryFailedIds.push(...batch.map((entry) => entry.mediaId))
+          libraryFailedIds.push(...batch.map((row) => row.media_id))
         } else {
           libraryImported += batch.length
         }
@@ -175,6 +192,27 @@ export async function importKulturaExport(
     ...(sectionsFailed.length > 0 ? { sectionsFailed } : {}),
     friendshipsImported: 0 as const,
   })
+}
+
+/** Lo que ya hay en la biblioteca de esos títulos. Lanza si no se puede leer. */
+async function readLibrary(
+  supabase: SupabaseClient,
+  userId: string,
+  mediaIds: string[]
+): Promise<Map<string, { status: string; rating10: number | null; watchedAt: string | null }>> {
+  const out = new Map<string, { status: string; rating10: number | null; watchedAt: string | null }>()
+  for (const batch of chunks(mediaIds)) {
+    const { data, error } = await supabase
+      .from('user_media')
+      .select('media_id, status, rating10, watched_at')
+      .eq('user_id', userId)
+      .in('media_id', batch)
+    if (error) throw new Error(`user_media: ${error.message}`)
+    for (const r of (data ?? []) as Array<{ media_id: string; status: string; rating10: unknown; watched_at: string | null }>) {
+      out.set(r.media_id, { status: r.status, rating10: storedRating10(r.rating10), watchedAt: r.watched_at })
+    }
+  }
+  return out
 }
 
 /**

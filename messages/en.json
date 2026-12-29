@@ -1341,7 +1341,7 @@
     "deletePasswordWrong": "That password isn't right.",
     "deleteReauthRequired": "For your security, sign out and sign back in; then you can delete your account within 10 minutes.",
     "importData": "Import data",
-    "importDataHint": "Restore your library and lists from an exported file. It will not duplicate what you already have.",
+    "importDataHint": "Restore your library and lists from an exported file. It won’t duplicate or change what you already have.",
     "importDataSuccess": "Imported: {count, plural, one {# title} other {# titles}} and {lists, plural, one {# list} other {# lists}}",
     "importDataError": "We couldn't import the data. Check that the file is a KULTURA export.",
     "avatarIcon": "Character",

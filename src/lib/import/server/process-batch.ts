@@ -197,8 +197,12 @@ export async function processImportBatch(items: ImportItem[], opts: ProcessOptio
   }
 
   // 6. Diario (F-24): apuntes que aún no tenga.
+  //    Si falla, los títulos con apuntes vuelven como `pending`: el navegador
+  //    los reintenta y, como nada se duplica, solo se añade lo que falte.
+  let diaryFailed = false
   const diaryImported = await importLogs(opts.supabase, opts.userId, merged).catch((err) => {
     log.warn('no se pudo importar el diario del lote', { err })
+    diaryFailed = true
     return 0
   })
 
@@ -206,9 +210,10 @@ export async function processImportBatch(items: ImportItem[], opts: ProcessOptio
   const titles = await readTitles(admin, mediaIds)
   for (const [mediaId, group] of Array.from(groups.entries())) {
     const plan = plans.get(mediaId)!
+    const diaryPending = diaryFailed && merged.get(mediaId)!.logs.length > 0
     const t = titles.get(mediaId) ?? fromPrebuilt(matchedItems, mediaId)
     for (const { item, by } of group) {
-      set(item.key, plan.outcome, { mediaId, by, ...(t?.title ? { title: t.title } : {}), ...(t?.year ? { year: t.year } : {}) })
+      set(item.key, diaryPending ? 'pending' : plan.outcome, { mediaId, by, ...(t?.title ? { title: t.title } : {}), ...(t?.year ? { year: t.year } : {}) })
     }
   }
 

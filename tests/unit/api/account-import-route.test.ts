@@ -44,10 +44,12 @@ function tableStub(table: string) {
       }
     }),
     select: vi.fn(() => ({
-      eq: vi.fn(async () => ({
-        data: table === 'lists' ? listRows : [],
-        error: null,
-      })),
+      eq: vi.fn(() =>
+        Object.assign(Promise.resolve({ data: table === 'lists' ? listRows : [], error: null }), {
+          // Lo que ya hay en la biblioteca: nada, salvo que un test diga otra cosa.
+          in: vi.fn(async () => ({ data: [], error: null })),
+        })
+      ),
       in: vi.fn(async (_col: string, ids: string[]) => {
         inSizes.push(ids.length)
         return { data: knownMediaIds.filter((id) => ids.includes(id)).map((id) => ({ id })), error: null }
