@@ -16,7 +16,7 @@ import { posterGradientFeature } from "@/lib/images/poster-gradient";
 import { Suspense, type ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { MediaItem, StreamingProvider } from "@/types/media";
-import type { LibraryEntry } from "@/types/library";
+import type { LibraryEntry, RatingScale } from "@/types/library";
 import type { SteamInfo } from "@/lib/api/steam";
 import type { SourceLink } from "@/lib/media/source-link";
 import { googleBooksUrl, googleBooksVolumeId } from "@/lib/media/google-books";
@@ -112,6 +112,8 @@ interface MediaDetailProps {
    * este título ("Compartir mi nota"). Solo para el dueño de la nota.
    */
   shareRating?: { path: string; rating: string } | null;
+  /** Escala de notas de la persona con sesión (½★ o /10). */
+  ratingScale?: RatingScale;
   /**
    * Fase 8.5 (bandera `SALA_FICHA`, la lee la página): la sala de «Sala»
    * arriba del todo, con el único `h1` (F1), y debajo la franja de datos y la
@@ -222,6 +224,7 @@ export async function MediaDetail({
   breadcrumbs = [],
   adaptations,
   shareRating,
+  ratingScale,
   sala = false,
   salaExtras,
   salaDepth,
@@ -306,6 +309,7 @@ export async function MediaDetail({
       mediaId={item.id}
       mediaCache={libraryMediaCache}
       initialEntry={initialEntry}
+      ratingScale={ratingScale}
       toastLabels={{ region: t("salaToastRegion"), dismiss: t("salaToastDismiss"), hint: t("salaToastHint") }}
     />
   ) : (
@@ -641,6 +645,7 @@ export async function MediaDetail({
                     mediaId={item.id}
                     mediaCache={libraryMediaCache}
                     initialEntry={initialEntry}
+                    ratingScale={ratingScale}
                     isAuthenticated
                   />
                   <div className="flex items-center gap-2.5 flex-wrap">

@@ -31,12 +31,14 @@ import { useLibraryAction, type LibraryMediaCache } from '@/components/library/u
 import { playSalaStamp } from '@/lib/library/motion'
 import { SALA_WORK_CLASS, paletteFromElement } from '@/lib/design/sala-palette'
 import type { ImagePalette } from '@/lib/design/image-palette'
-import type { LibraryEntry } from '@/types/library'
+import type { LibraryEntry, RatingScale } from '@/types/library'
 
 interface SalaLibraryActionProps {
   mediaId: string
   mediaCache: LibraryMediaCache
   initialEntry: LibraryEntry | null
+  /** Escala de notas de la persona: el diálogo no espera al diario para saberla. */
+  ratingScale?: RatingScale
   /** Textos de la zona de avisos, ya traducidos. */
   toastLabels: SalaToastLabels
 }
@@ -57,7 +59,7 @@ function PlusIcon() {
   )
 }
 
-function SalaLibraryActionView({ mediaId, mediaCache, initialEntry }: Omit<SalaLibraryActionProps, 'toastLabels'>) {
+function SalaLibraryActionView({ mediaId, mediaCache, initialEntry, ratingScale }: Omit<SalaLibraryActionProps, 'toastLabels'>) {
   const t = useTranslations('library')
   const td = useTranslations('diary')
   const tc = useTranslations('common')
@@ -90,6 +92,7 @@ function SalaLibraryActionView({ mediaId, mediaCache, initialEntry }: Omit<SalaL
     mediaCache,
     initialEntry,
     isAuthenticated: true,
+    ratingScale,
     toast,
     undoSelector: '[data-sala-toast-action]',
     playStamp: playSalaStamp,

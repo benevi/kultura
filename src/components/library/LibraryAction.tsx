@@ -35,7 +35,7 @@ import { useToastContext } from '@/components/ui/ToastProvider'
 import { useLibraryAction, type LibraryMediaCache } from '@/components/library/useLibraryAction'
 import { playStamp } from '@/lib/library/motion'
 import { cn } from '@/lib/utils/index'
-import type { LibraryEntry, LibraryStatus } from '@/types/library'
+import type { LibraryEntry, LibraryStatus, RatingScale } from '@/types/library'
 
 /** Solo para tests. */
 export { __resetDiaryCache } from '@/components/library/useLibraryAction'
@@ -45,6 +45,8 @@ interface LibraryActionProps {
   mediaCache: LibraryMediaCache
   initialEntry: LibraryEntry | null
   isAuthenticated: boolean
+  /** Escala de notas de la persona: el diálogo no espera al diario para saberla. */
+  ratingScale?: RatingScale
 }
 
 const statusClasses: Record<LibraryStatus, string> = {
@@ -60,6 +62,7 @@ export function LibraryAction({
   mediaCache,
   initialEntry,
   isAuthenticated,
+  ratingScale,
 }: LibraryActionProps) {
   const t = useTranslations('library')
   const td = useTranslations('diary')
@@ -93,6 +96,7 @@ export function LibraryAction({
     mediaCache,
     initialEntry,
     isAuthenticated,
+    ratingScale,
     toast,
     undoSelector: '[data-toast-action]',
     playStamp,
