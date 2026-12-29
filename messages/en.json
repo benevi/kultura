@@ -1328,7 +1328,7 @@
     "changePasswordHint": "Choose a new password to sign in with your email.",
     "dangerZone": "Danger zone",
     "exportData": "Export my data",
-    "exportDataHint": "Download a JSON file with your profile, library, diary, lists, friendships, groups, blocks, usage events, email consents, the weekly emails we sent you, account status and messages: the ones you sent and the ones written to you in conversations you’re still in. It doesn’t include what others wrote to you in conversations you’ve left: if you want a copy, ask for it at {email}.",
+    "exportDataHint": "Download a JSON file with your profile, previous usernames, library, diary, streaming services, recommendations, lists, friendships, groups, blocks, usage events, email consents, the weekly emails we sent you, account status and messages: the ones you sent and the ones written to you in conversations you’re still in. It doesn’t include what others wrote to you in conversations you’ve left: if you want a copy, ask for it at {email}.",
     "exportDataError": "We couldn't prepare your file. Try again in a moment.",
     "deleteAccount": "Delete account",
     "deleteAccountHint": "Your profile, library, lists, friendships and everything you sent are deleted right away. Groups you created and your shared lists pass to another member.",
