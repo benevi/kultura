@@ -491,6 +491,7 @@
     "quickAddRateLimited": "Demasiados seguidos. Espera un momento y reintenta.",
     "quickEdit": "Cambiar estado y nota de «{title}»",
     "gridLabel": "Tus títulos",
+    "showMore": "Mostrar más ({shown} de {total})",
     "cardScore": "{scale, select, ten {Tu nota: {value} de 10} other {Tu nota: {value} de 5}}",
     "sala": {
       "statusFilter": "Filtrar por estado",

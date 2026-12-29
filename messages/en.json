@@ -491,6 +491,7 @@
     "quickAddRateLimited": "Too many in a row. Wait a moment and try again.",
     "quickEdit": "Change status and rating of “{title}”",
     "gridLabel": "Your titles",
+    "showMore": "Show more ({shown} of {total})",
     "cardScore": "{scale, select, ten {Your rating: {value} out of 10} other {Your rating: {value} out of 5}}",
     "sala": {
       "statusFilter": "Filter by status",
