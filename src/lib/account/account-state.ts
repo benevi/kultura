@@ -187,8 +187,38 @@ async function deleteAuthoredNotifications(admin: SupabaseClient, userId: string
 }
 
 /**
+ * Eventos de uso de OTRAS personas que la nombran: quien se registró con su
+ * invitación guarda `ref` (su nombre de entonces) e `inviter_id`. La cascada de
+ * Auth solo borra los eventos propios; de los ajenos se quitan esos dos datos.
+ */
+async function forgetInviter(admin: SupabaseClient, userId: string): Promise<string | null> {
+  const [me, before] = await Promise.all([
+    admin.from('users').select('username').eq('id', userId),
+    admin.from('username_history').select('old_username').eq('user_id', userId),
+  ])
+  if (me.error || before.error) return (me.error ?? before.error)!.message
+  const names = [
+    ...((me.data ?? []) as Array<{ username: string }>).map((r) => r.username),
+    ...((before.data ?? []) as Array<{ old_username: string }>).map((r) => r.old_username),
+  ]
+  const [byId, byName] = await Promise.all([
+    admin.from('analytics_events').select('id, props').eq('props->>inviter_id', userId),
+    admin.from('analytics_events').select('id, props').in('props->>ref', names),
+  ])
+  if (byId.error || byName.error) return (byId.error ?? byName.error)!.message
+  for (const row of [...(byId.data ?? []), ...(byName.data ?? [])] as Array<{ id: string; props: Record<string, unknown> }>) {
+    const props = { ...row.props }
+    delete props.ref
+    delete props.inviter_id
+    const { error } = await admin.from('analytics_events').update({ props }).eq('id', row.id)
+    if (error) return error.message
+  }
+  return null
+}
+
+/**
  * Borra la cuenta: primero traspasa grupos y listas colaborativas, después
- * borra sus avisos en bandejas ajenas y por último el usuario de Auth, que
+ * borra sus avisos en bandejas ajenas y su rastro en eventos ajenos y por último el usuario de Auth, que
  * arrastra el resto en cascada. Si un paso falla, no se borra (el cron lo
  * reintenta al día siguiente): mejor no borrar que destruir lo de otros o
  * dejar su nombre en avisos que ya nadie podría quitar.
@@ -198,12 +228,14 @@ export async function deleteAccountNow(
   userId: string,
 ): Promise<
   | { ok: true; transferred: { groups: number; lists: number } | null }
-  | { ok: false; step: 'transfer' | 'notifications' | 'delete'; message: string }
+  | { ok: false; step: 'transfer' | 'notifications' | 'events' | 'delete'; message: string }
 > {
   const { data, error } = await admin.rpc('transfer_owned_content', { p_user: userId })
   if (error) return { ok: false, step: 'transfer', message: error.message }
   const notificationsError = await deleteAuthoredNotifications(admin, userId)
   if (notificationsError) return { ok: false, step: 'notifications', message: notificationsError }
+  const eventsError = await forgetInviter(admin, userId)
+  if (eventsError) return { ok: false, step: 'events', message: eventsError }
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
   if (deleteError) return { ok: false, step: 'delete', message: deleteError.message }
   return { ok: true, transferred: (data as { groups: number; lists: number } | null) ?? null }
