@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { SalaGridSkeletonLazy } from '@/components/sala/SalaGridSkeletonLazy'
+import { SalaGridSkeletonLazy } from '@/components/library/sala/SalaGridSkeletonLazy'
 import { salaBibliotecaEnabled } from '@/lib/flags/sala'
 
 /**

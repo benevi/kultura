@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { SalaGridSkeletonLazy } from '@/components/sala/SalaGridSkeletonLazy'
+import { SalaGridSkeletonLazy } from '@/components/library/sala/SalaGridSkeletonLazy'
 import { salaDescubrirEnabled } from '@/lib/flags/sala'
 
 export default async function DiscoverLoading() {

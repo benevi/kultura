@@ -5,8 +5,8 @@ import { render, screen } from '@testing-library/react'
 const { biblioteca, descubrir } = vi.hoisted(() => ({ biblioteca: vi.fn(), descubrir: vi.fn() }))
 vi.mock('@/lib/flags/sala', () => ({ salaBibliotecaEnabled: biblioteca, salaDescubrirEnabled: descubrir }))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
-vi.mock('@/components/sala/SalaGridSkeletonLazy', async () => ({
-  SalaGridSkeletonLazy: (await import('@/components/sala/SalaGridSkeleton')).SalaGridSkeleton,
+vi.mock('@/components/library/sala/SalaGridSkeletonLazy', async () => ({
+  SalaGridSkeletonLazy: (await import('@/components/library/sala/SalaGridSkeleton')).SalaGridSkeleton,
 }))
 
 import LibraryLoading from '@/app/[locale]/(app)/library/loading'
