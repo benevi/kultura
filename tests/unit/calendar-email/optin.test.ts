@@ -389,6 +389,7 @@ describe('Vercel Analytics sin tokens', () => {
     ['https://kulturaapp.vercel.app/es/email/unsubscribe?t=v1.secreto.firma', 'https://kulturaapp.vercel.app/es/email/unsubscribe'],
     ['https://kulturaapp.vercel.app/en/email/confirm?t=v1.secreto.firma&status=error', 'https://kulturaapp.vercel.app/en/email/confirm'],
     ['https://kulturaapp.vercel.app/es/calendar?utm_source=email&t=x', 'https://kulturaapp.vercel.app/es/calendar?utm_source=email'],
+    ['https://kulturaapp.vercel.app/es/login?mode=register&ref=ana&inv=1.firma&utm_source=x', 'https://kulturaapp.vercel.app/es/login?mode=register&utm_source=x'],
     ['https://kulturaapp.vercel.app/es/discover?type=movie', 'https://kulturaapp.vercel.app/es/discover?type=movie'],
   ])('%s', (input, output) => {
     expect(stripSensitiveQuery(ev(input)).url).toBe(output)
