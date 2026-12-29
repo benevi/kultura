@@ -266,6 +266,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/lists/sala/SalaListDetailSkeleton.tsx",
       "src/components/lists/sala/SalaListsIndex.tsx",
       "src/components/lists/sala/SalaListsSkeleton.tsx",
+      "src/components/sala/SalaGridSkeleton.tsx",
       "src/components/lists/sala/SalaPublicList.tsx",
       "src/components/media/sala/SalaFichaStyles.tsx",
       "src/components/profile/sala/SalaProfile.tsx",
