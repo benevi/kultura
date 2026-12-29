@@ -86,6 +86,31 @@ describe("getBookDetail — respaldo con /works", () => {
     expect(await getBookDetail("OL9W")).toBeNull();
   });
 
+  it("obra fusionada: sirve la ficha de la que queda con el id pedido", async () => {
+    const base = providers("ok");
+    stubFetch((url) => {
+      if (url.pathname === "/works/OL8W.json") {
+        return { status: 200, body: { key: "/works/OL8W", type: { key: "/type/redirect" }, location: "/works/OL9W" } };
+      }
+      if (url.searchParams.get("q") === "key:/works/OL8W") return { status: 200, body: { docs: [], numFound: 0 } };
+      return base(url);
+    });
+    expect(await getBookDetail("OL8W")).toEqual({
+      doc: { key: "/works/OL8W", title: "Del buscador" },
+      description: "Sinopsis de la obra.",
+    });
+  });
+
+  it("obras fusionadas en círculo: se para y no hay ficha", async () => {
+    const fetchMock = stubFetch((url) =>
+      url.pathname === "/search.json"
+        ? { status: 200, body: { docs: [], numFound: 0 } }
+        : { status: 200, body: { location: url.pathname === "/works/OL8W.json" ? "/works/OL7W" : "/works/OL8W" } }
+    );
+    expect(await getBookDetail("OL8W")).toBeNull();
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(8);
+  });
+
   it("si el buscador cae, monta la ficha con la obra, la edición y los autores", async () => {
     stubFetch(providers("down"));
     const res = await getBookDetail("/works/OL9W");
