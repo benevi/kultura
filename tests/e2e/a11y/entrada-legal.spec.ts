@@ -20,12 +20,13 @@ const reset = async () => {
   expect(res.status).toBe(204);
 };
 
-/** Un solo pie, con los cuatro documentos legales en su orden. */
+/** Un solo pie, con la ayuda y los cuatro documentos legales en su orden. */
 async function expectLegalFooter(page: Page) {
   const footer = page.getByRole("contentinfo");
   await expect(footer).toHaveCount(1);
   const nav = footer.getByRole("navigation", { name: es.legal.nav.label });
   await expect(nav.getByRole("link")).toHaveText([
+    es.legal.nav.help,
     es.legal.nav.privacy,
     es.legal.nav.terms,
     es.legal.nav.notice,
