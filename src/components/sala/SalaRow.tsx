@@ -21,10 +21,12 @@ import { SalaNotice } from '@/components/sala/SalaNotice'
  * relleno de 8 px deja sitio al anillo de foco de la tarjeta (3 px a 3 px de
  * ella), que de otro modo cortaría la caja con scroll; el margen negativo
  * devuelve las tarjetas a la línea del texto. Sin `scroll-behavior: smooth`:
- * con movimiento reducido no hay nada que apagar.
+ * con movimiento reducido no hay nada que apagar. `relative`: los textos solo
+ * para lectores (`sr-only`, absolutos) de las tarjetas que quedan fuera de la
+ * vista se recortan aquí; sin él ensanchaban la página entera.
  */
 const FILA =
-  '-mx-2 flex gap-4 overflow-x-auto px-2 pb-3 pt-2 snap-x snap-proximity scroll-px-2 [scrollbar-width:thin] [scrollbar-color:var(--sala-border)_transparent]'
+  'relative -mx-2 flex gap-4 overflow-x-auto px-2 pb-3 pt-2 snap-x snap-proximity scroll-px-2 [scrollbar-width:thin] [scrollbar-color:var(--sala-border)_transparent]'
 /** Ancho de cada tarjeta: el de las filas de hoy, algo más en pantallas anchas. */
 export const TARJETA = 'w-36 shrink-0 snap-start sm:w-40'
 export const ROW_CARD_SIZES = '(min-width: 640px) 160px, 144px'
