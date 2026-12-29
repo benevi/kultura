@@ -52,6 +52,7 @@ import { SalaWorkCard } from "@/components/sala/SalaWorkCard";
 import { SalaToastProvider, type SalaToastLabels } from "@/components/sala/SalaToast";
 import { SalaDiscoverSearch } from "./SalaDiscoverSearch";
 import { SalaDiscoverQuickAdd } from "./SalaDiscoverQuickAdd";
+import { SalaDiscoverListAdd, SalaDiscoverListBanner, type DiscoverTargetList } from "./SalaDiscoverListAdd";
 import { SalaDiscoverFilters } from "./SalaDiscoverFilters";
 
 export interface SalaDiscoverViewProps {
@@ -77,6 +78,8 @@ export interface SalaDiscoverViewProps {
   onPageChange: (page: number) => void;
   /** Textos de la zona de avisos, ya traducidos (los pone el servidor). */
   toastLabels: SalaToastLabels;
+  /** Se ha llegado con «Añadir título» de una lista: el «+» añade a ella. */
+  targetList?: DiscoverTargetList | null;
 }
 
 /** Dos columnas en el móvil, como la biblioteca (B1): con tres, la portada casi no se ve. */
@@ -113,6 +116,7 @@ function View(props: ViewProps) {
     onTypeChange,
     onPageChange,
     loading,
+    targetList = null,
   } = props;
   const t = useTranslations("discover");
   const tS = useTranslations("discover.sala");
@@ -145,6 +149,8 @@ function View(props: ViewProps) {
         {t("title")}
       </h1>
 
+      {targetList ? <SalaDiscoverListBanner list={targetList} /> : null}
+
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <SalaDiscoverSearch
           query={query}
@@ -163,32 +169,37 @@ function View(props: ViewProps) {
 
       {/* Tipo (Víctor, #299): en el móvil, un `<select>` nativo como los de la
           biblioteca; desde `sm`, los botones con `aria-pressed`. Mismo manejador
-          y mismo parámetro de la URL: solo cambia lo que se ve (CSS). */}
-      <SalaSelect
-        data-sala-discover-type-select=""
-        label={tF("type")}
-        value={type}
-        onChange={(e) => onTypeChange(e.target.value)}
-        fieldClassName="mb-4 w-full sm:hidden"
-      >
-        {TYPE_ORDER.map((tp) => (
-          <option key={tp} value={tp}>
-            {tF(tp)}
-          </option>
-        ))}
-      </SalaSelect>
-      <div role="group" aria-labelledby={typeId} data-sala-discover-type-toggles="" className="mb-4 hidden sm:block">
-        <p id={typeId} className="mb-2 sala-type-label">
-          {tF("type")}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {TYPE_ORDER.map((tp) => (
-            <SalaToggleButton key={tp} pressed={tp === type} onClick={() => onTypeChange(tp)}>
-              {tF(tp)}
-            </SalaToggleButton>
-          ))}
-        </div>
-      </div>
+          y mismo parámetro de la URL: solo cambia lo que se ve (CSS).
+          Al añadir a una lista de un solo formato no sale: no admite otro. */}
+      {targetList?.singleFormat ? null : (
+        <>
+          <SalaSelect
+            data-sala-discover-type-select=""
+            label={tF("type")}
+            value={type}
+            onChange={(e) => onTypeChange(e.target.value)}
+            fieldClassName="mb-4 w-full sm:hidden"
+          >
+            {TYPE_ORDER.map((tp) => (
+              <option key={tp} value={tp}>
+                {tF(tp)}
+              </option>
+            ))}
+          </SalaSelect>
+          <div role="group" aria-labelledby={typeId} data-sala-discover-type-toggles="" className="mb-4 hidden sm:block">
+            <p id={typeId} className="mb-2 sala-type-label">
+              {tF("type")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {TYPE_ORDER.map((tp) => (
+                <SalaToggleButton key={tp} pressed={tp === type} onClick={() => onTypeChange(tp)}>
+                  {tF(tp)}
+                </SalaToggleButton>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Filtros y orden (D2). Ocultos al buscar: los buscadores de los proveedores no los aceptan. */}
       {!isSearching ? (
@@ -228,6 +239,7 @@ function Results({
   hasActiveFilters,
   onClearSearch,
   onClearFilters,
+  targetList,
   listRef,
 }: ViewProps & { listRef: RefObject<HTMLUListElement | null> }) {
   const t = useTranslations("discover");
@@ -267,7 +279,13 @@ function Results({
             sizes={SIZES}
             priority={i < PRIORITY_CARDS}
             headingLevel={2}
-            action={<SalaDiscoverQuickAdd mediaId={item.id} title={item.title} />}
+            action={
+              targetList ? (
+                <SalaDiscoverListAdd list={targetList} mediaId={item.id} title={item.title} />
+              ) : (
+                <SalaDiscoverQuickAdd mediaId={item.id} title={item.title} />
+              )
+            }
           />
         ))}
       </SalaWorkList>

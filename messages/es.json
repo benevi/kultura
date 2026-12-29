@@ -286,6 +286,10 @@
       "rateLimit": "Hay mucha gente consultando. Dale unos segundos y reintenta."
     },
     "sala": {
+      "listAdding": "Añadiendo a «{name}»",
+      "listBack": "Volver a la lista",
+      "listAdd": "Añadir «{title}» a la lista",
+      "listHas": "«{title}» ya está en la lista",
       "searchLabel": "Buscar en el catálogo",
       "clearSearch": "Borrar la búsqueda",
       "resultsFor": "Resultados para «{query}»",

@@ -171,7 +171,8 @@ function SalaListDetailView({
     list.template ? min(t(`template.${list.template}`)) : null,
     list.isCollaborative ? t('sala.collaborative') : null,
   ].filter((x): x is string => Boolean(x))
-  const addHref = list.mediaType === 'mixed' ? '/discover' : `/discover?type=${list.mediaType}`
+  // Con la lista en la URL, el «+» de Descubrir añade a ella y hay vuelta.
+  const addHref = `/discover?${list.mediaType === 'mixed' ? '' : `type=${list.mediaType}&`}list=${list.id}`
   const publicPath = publicListPath(list)
   const showMembers = list.isCollaborative && canSeeListMembers(list, detail.members, currentUserId)
 
