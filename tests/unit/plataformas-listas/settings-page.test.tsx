@@ -29,7 +29,7 @@ async function render(platforms: { data: unknown; error: { code: string } | null
     data: { user: { id: 'u1', email: 'a@b.c', app_metadata: {} } },
     error: null,
   })
-  const { default: Page } = await import('@/app/[locale]/(app)/settings/page')
+  const { default: Page } = await import('@/app/[locale]/(app)/settings/(indice)/page')
   const main = (await Page({ params: Promise.resolve({ locale: 'en' }) })) as ReactElement<{ children: ReactElement<{ platformsSlot: ReactElement | null }> }>
   return main.props.children.props.platformsSlot
 }
