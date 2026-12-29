@@ -5,7 +5,7 @@
 // ============================================================
 
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { cutThreshold, startLanding, windowCut, type HeroScene } from "@/components/landing/engine";
+import { cutThreshold, LETTER_MAX_FRONT, startLanding, windowCut, WORD_LETTERS, worstLetterFront, type HeroScene } from "@/components/landing/engine";
 import { contrast } from "@/lib/landing/scene-color";
 
 const scene = (n: number): HeroScene => ({
@@ -210,6 +210,46 @@ describe("umbral de la capa delantera", () => {
 
   it("solo cuenta la franja del nombre (27-60 % del alto)", () => {
     expect(cutThreshold(depth((x, y) => (y >= 3 && y < 6 ? (x < 2 ? 0.9 : 0.05) : 0.41)), 10, 10, 0.4)).toBe(0.4);
+  });
+});
+
+describe("worstLetterFront: ninguna letra de KULTURA se pierde", () => {
+  // Mapa de 200x100 con la figura entre dos columnas; la palabra ocupa todo el
+  // ancho y la franja central.
+  const map = (from: number, to: number) => {
+    const px = new Uint8ClampedArray(200 * 100 * 4);
+    for (let y = 0; y < 100; y++) for (let x = 0; x < 200; x++) px[(y * 200 + x) * 4] = x >= from && x < to ? 230 : 10;
+    return px;
+  };
+  const box = { w: 1000, h: 500, left: 0, top: 150, width: 1000, height: 200 };
+  const worst = (px: Uint8ClampedArray, b = box, f: [number, number] = [0.5, 0.5]) => worstLetterFront(px, 200, 100, 0.5, 2, f, b);
+
+  it("las letras cubren la palabra entera, sin huecos", () => {
+    expect(WORD_LETTERS).toHaveLength(7);
+    expect(WORD_LETTERS[0][0]).toBe(0);
+    expect(WORD_LETTERS[6][1]).toBe(1);
+    WORD_LETTERS.slice(1).forEach(([a], i) => expect(a).toBe(WORD_LETTERS[i][1]));
+  });
+
+  it("una figura estrecha que tapa la «L» entera pasa el límite, aunque tape poco del total", () => {
+    // La «L» va del 31 al 41 % del ancho: menos del 12 % de la franja.
+    expect(worst(map(62, 84))).toBeGreaterThan(0.9);
+    expect(cutThreshold(map(62, 84), 200, 100, 0.5)).not.toBeNull();
+  });
+
+  it("si solo roza una letra, la figura puede ir delante", () => {
+    const w = worst(map(190, 200));
+    expect(w).toBeGreaterThan(0);
+    expect(w).toBeLessThanOrEqual(LETTER_MAX_FRONT);
+    expect(worst(map(0, 0))).toBe(0);
+  });
+
+  it("sigue el recorte de la imagen: en una ventana cuadrada manda el foco", () => {
+    // Ventana 1:1 con imagen 2:1: con el foco a la izquierda se ve la mitad izquierda.
+    const sq = { w: 500, h: 500, left: 0, top: 200, width: 500, height: 100 };
+    const right = map(120, 200);
+    expect(worst(right, sq, [0, 0.5])).toBe(0);
+    expect(worst(right, sq, [1, 0.5])).toBeGreaterThan(0.9);
   });
 });
 
