@@ -542,6 +542,8 @@
     "viewCollection": "Títulos",
     "viewDiary": "Diario",
     "favorites": "Favoritos",
+    "loadMore": "Cargar apuntes anteriores",
+    "loadMoreFailed": "No hemos podido cargar más apuntes. Reintenta.",
     "listLabel": "Apuntes del diario",
     "emptyTitle": "Tu diario está vacío",
     "emptyHint": "Marca un título como completado y apúntalo en el diario: aquí verás qué viste, leíste o jugaste y cuándo."

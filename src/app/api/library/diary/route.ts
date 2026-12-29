@@ -1,7 +1,7 @@
 // ============================================================
 // KULTURA — Route Handler: /api/library/diary (F-24)
 // GET ?mediaId=…: escala (bandera + preferencia ½★ o /10) y apuntes del diario
-//      de ese título (o los últimos, sin mediaId). Lo pide el diálogo de
+//      de ese título (o 100 desde `offset`, sin mediaId). Lo pide el diálogo de
 //      biblioteca al abrirse.
 // DELETE { id }: borra un apunte propio.
 //
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const query = parseQuery(request, diaryQuerySchema)
   if (!query.ok) return query.response
 
-  const result = await readDiaryConfig(auth.supabase, auth.user, query.value.mediaId)
+  const result = await readDiaryConfig(auth.supabase, auth.user, query.value.mediaId, query.value.offset)
   return result.ok ? ok(result.value, { headers: NO_STORE }) : respond(result)
 }
 

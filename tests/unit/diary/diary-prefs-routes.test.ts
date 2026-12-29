@@ -18,6 +18,10 @@ function chain() {
       return c
     }
   }
+  c.range = (...args: unknown[]) => {
+    calls.push({ op: 'range', args })
+    return Promise.resolve(selectResult)
+  }
   c.limit = (...args: unknown[]) => {
     calls.push({ op: 'limit', args })
     return Promise.resolve(selectResult)
@@ -85,6 +89,13 @@ describe('GET /api/library/diary', () => {
   it('mediaId con formato malo → 400', async () => {
     const { GET } = await import('@/app/api/library/diary/route')
     expect((await GET(get('?mediaId=../x'))).status).toBe(400)
+  })
+
+  it('con `offset`: los 100 siguientes, y un `offset` malo → 400', async () => {
+    const { GET } = await import('@/app/api/library/diary/route')
+    expect((await GET(get('?offset=200'))).status).toBe(200)
+    expect(calls).toContainEqual({ op: 'range', args: [200, 299] })
+    expect((await GET(get('?offset=-1'))).status).toBe(400)
   })
 })
 

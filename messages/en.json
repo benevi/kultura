@@ -542,6 +542,8 @@
     "viewCollection": "Titles",
     "viewDiary": "Diary",
     "favorites": "Favorites",
+    "loadMore": "Load earlier entries",
+    "loadMoreFailed": "We couldn't load more entries. Try again.",
     "listLabel": "Diary entries",
     "emptyTitle": "Your diary is empty",
     "emptyHint": "Mark a title as completed and add it to your diary: here you'll see what you watched, read or played, and when."
