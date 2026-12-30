@@ -65,8 +65,8 @@ vi.mock('@/components/groups/sala/SalaGroupsSkeletonLazy', () => ({
   ),
 }))
 
-import GroupsPage from '@/app/[locale]/(app)/groups/page'
-import GroupsLoading from '@/app/[locale]/(app)/groups/loading'
+import GroupsPage from '@/app/[locale]/(app)/groups/(indice)/page'
+import GroupsLoading from '@/app/[locale]/(app)/groups/(indice)/loading'
 
 const GROUPS: Group[] = [
   {
