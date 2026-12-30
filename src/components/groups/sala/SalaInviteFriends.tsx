@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaDialog } from '@/components/sala/SalaDialog'
 import { SalaNotice } from '@/components/sala/SalaNotice'
@@ -30,6 +31,7 @@ export function SalaInviteFriends({ groupId }: { groupId: string }) {
   const t = useTranslations('groups')
   const tc = useTranslations('common')
   const te = useTranslations('errors')
+  const tch = useTranslations('chat')
   const [open, setOpen] = useState(false)
   const [load, setLoad] = useState<Load>('loading')
   const [friends, setFriends] = useState<InvitableFriend[]>([])
@@ -151,9 +153,16 @@ export function SalaInviteFriends({ groupId }: { groupId: string }) {
             </SalaNotice>
           ) : null}
           {load === 'done' && friends.length === 0 ? (
-            <p className="sala-type-text text-sala-ink-secondary">
-              {hadFriends ? t('sala.inviteNoneLeft') : t('noInvitableFriends')}
-            </p>
+            <>
+              <p className="sala-type-text text-sala-ink-secondary">
+                {hadFriends ? t('sala.inviteNoneLeft') : t('noInvitableFriends')}
+              </p>
+              {hadFriends ? null : (
+                <SalaButton asChild variant="primary" className="self-start">
+                  <Link href="/friends">{tch('sala.goToFriends')}</Link>
+                </SalaButton>
+              )}
+            </>
           ) : null}
           {load === 'done' && friends.length > 0 ? (
             <ul role="list" aria-label={t('inviteFriends')} className="flex list-none flex-col gap-1">
