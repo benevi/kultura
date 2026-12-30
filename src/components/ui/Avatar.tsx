@@ -87,18 +87,17 @@ export function Avatar({
     );
   }
 
-  // E-AVATAR-ICONS: cada personaje trae su propio disco con color y volumen, así
-  // que ocupa el avatar entero y NO se tiñe con `avatar_color` — teñirlo era lo
-  // que dejaba doce círculos iguales donde no se distinguía ninguno. El color
-  // sigue mandando en la opción de iniciales, que es la otra mitad de la
-  // elección. Una clave desconocida cae a las iniciales, así que retirar un
-  // personaje del catálogo nunca deja el avatar vacío.
+  // E-AVATAR-ICONS: cada personaje es un bloque con su propio fondo y su corte en
+  // chaflán, así que ocupa el avatar entero, sin recortarlo en círculo y sin
+  // teñirlo con `avatar_color` (ese color es de las iniciales). Una clave
+  // desconocida cae a las iniciales, así que retirar un personaje del catálogo
+  // nunca deja el avatar vacío.
   const IconComponent = icon ? AVATAR_ICONS[icon] : undefined;
 
   if (IconComponent) {
     return (
       <IconComponent
-        className={cn("rounded-full flex-shrink-0 select-none", sizeClasses[size], className)}
+        className={cn("flex-shrink-0 select-none", sizeClasses[size], className)}
         role="img"
         aria-label={initials}
       />
