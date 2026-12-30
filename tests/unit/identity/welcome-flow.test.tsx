@@ -462,7 +462,8 @@ describe('WelcomeFlow: caracterización (C12)', () => {
     expect(window.scrollTo).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'skipStep' }))
     const heading = await screen.findByRole('heading', { name: 'recsTitle' })
-    expect(heading).toHaveFocus()
+    // El foco se pone en un efecto: puede llegar después de que el título aparezca.
+    await waitFor(() => expect(heading).toHaveFocus())
     expect(heading).toHaveAttribute('id', 'welcome-heading')
     expect(heading).toHaveAttribute('tabindex', '-1')
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 })
