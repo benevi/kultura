@@ -1,17 +1,18 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { useLocale, useTranslations } from 'next-intl'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { Sala404, SalaButtonAnchor, SalaPublicState } from '@/components/layout/sala/SalaPublicState'
 import { NotFoundContent } from '@/components/ui/NotFoundContent'
-import { isAppLocale, localeFromAcceptLanguage } from '@/i18n/detect'
+import { isAppLocale } from '@/i18n/detect'
 import { SITE_NAME } from '@/i18n/metadata'
 import { salaMarcaForAll } from '@/lib/flags/sala'
 
 /**
  * ACC-7/TXT-5: `<title>` en el idioma de la URL (antes, siempre el de la
  * portada en español). Absoluto porque con un primer segmento que no es un
- * idioma (`/algo.php`) el layout no da plantilla; entonces manda el navegador.
+ * idioma (`/algo.php`) el layout no da plantilla; entonces sale el idioma por
+ * defecto, que el layout deja puesto. Sin `headers()`: en una página estática
+ * daba un 500.
  */
 export async function generateMetadata({
   params,
@@ -19,7 +20,7 @@ export async function generateMetadata({
   params?: Promise<{ locale?: string }> | { locale?: string }
 }): Promise<Metadata> {
   const raw = (await params)?.locale
-  const locale = isAppLocale(raw) ? raw : localeFromAcceptLanguage((await headers()).get('accept-language'))
+  const locale = isAppLocale(raw) ? raw : await getLocale()
   const t = await getTranslations({ locale, namespace: 'errors' })
   return { title: { absolute: `${t('notFoundTitle')} · ${SITE_NAME}` }, robots: { index: false } }
 }

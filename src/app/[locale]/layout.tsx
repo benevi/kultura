@@ -7,6 +7,7 @@ import { preconnect } from "react-dom";
 import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 import { CampaignLinks } from "@/components/layout/CampaignLinks";
 import { isAppLocale } from "@/i18n/detect";
+import { routing } from "@/i18n/routing";
 import { SHELL_CLIENT_NAMESPACES, pickMessages } from "@/i18n/client-messages";
 import { shellViewport, shellMetadata } from "@/i18n/metadata";
 import { SkipLink } from "./SkipLink";
@@ -25,8 +26,13 @@ export async function generateMetadata({
   const { locale } = await params;
   // Primer segmento que no es un idioma (`/algo.php`): el layout da 404 al
   // pintar. Aquí NO se lanza `notFound()`: Next vuelve a leer los metadatos de
-  // los layouts para la 404 y se quedaría sin `<title>`.
-  if (!isAppLocale(locale)) return {};
+  // los layouts para la 404 y se quedaría sin `<title>`. Se deja puesto el
+  // idioma por defecto para que la 404 no lo busque en las cabeceras: en una
+  // página estática (`/x.php`, `/x.php/privacy`) eso daba un 500.
+  if (!isAppLocale(locale)) {
+    setRequestLocale(routing.defaultLocale);
+    return {};
+  }
   // D-02: sin leer cabeceras. Este layout envuelve las páginas cacheables en
   // el CDN y una sola llamada a `headers()` las volvería dinámicas a todas.
   // Por eso no hay `og:url` por defecto: cada página indexable define el suyo
@@ -62,6 +68,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
 
   if (!isAppLocale(locale)) {
+    setRequestLocale(routing.defaultLocale);
     notFound();
   }
 
