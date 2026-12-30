@@ -12,7 +12,9 @@
 import { NextResponse } from "next/server";
 import { BEST_FORMATS, bestYears, getBestRanking, getFeaturedRanking } from "@/lib/best/best-of";
 import { getLandingShowcase } from "@/lib/landing/showcase";
+import { rateLimit } from "@/lib/api/route";
 import { createLogger } from "@/lib/logger";
+import { LIMITS } from "@/lib/rate-limit";
 
 const log = createLogger("landing-sources");
 
@@ -23,7 +25,10 @@ const SOURCES_PER_RANKING = 8;
 // vacía. No cuesta cupo: los rankings ya salen de las cachés de /best.
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const limited = await rateLimit(request, { key: "landing_sources", limit: LIMITS.landing_sources });
+  if (limited) return limited;
+
   const rankings = await Promise.all(
     BEST_FORMATS.map(async (format) => {
       try {
