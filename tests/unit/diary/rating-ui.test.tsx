@@ -33,12 +33,14 @@ vi.mock('@/components/media/PosterImage', () => ({ PosterImage: () => null }))
 
 const mockSave = vi.fn()
 const mockFetchDiary = vi.fn()
+const mockOlder = vi.fn()
 const mockDeleteLog = vi.fn()
 const mockSaveScale = vi.fn()
 vi.mock('@/lib/library/actions', () => ({
   saveLibraryEntry: (...a: unknown[]) => mockSave(...a),
   removeFromLibrary: vi.fn(),
   fetchDiaryConfig: (...a: unknown[]) => mockFetchDiary(...a),
+  fetchOlderDiary: (...a: unknown[]) => mockOlder(...a),
   deleteDiaryLog: (...a: unknown[]) => mockDeleteLog(...a),
   saveRatingScale: (...a: unknown[]) => mockSaveScale(...a),
 }))
@@ -418,6 +420,23 @@ describe('DiaryList', () => {
     await waitFor(() => expect(screen.queryByText('El final cambia todo')).toBeNull())
     // El aviso nombra la obra.
     expect(mockShow).toHaveBeenCalledWith({ message: 'deleted:{"title":"Fight Club"}', type: 'success' })
+  })
+
+  it('con una página llena, «Cargar apuntes anteriores» sigue donde acaba y lleva el foco al primero nuevo', async () => {
+    const page = Array.from({ length: 200 }, (_, i) => ({ ...LOG, id: `a${i}`, title: `T${i}` }))
+    mockOlder.mockResolvedValue([page[199], { ...LOG, id: 'b1', title: 'El más antiguo', watchedOn: '2020-01-01' }])
+    render(<DiaryList logs={page} scale="stars" />)
+    // Por texto: con 200 filas, buscar por rol tarda más que la espera.
+    fireEvent.click(screen.getByText('loadMore'))
+    await waitFor(() => expect(screen.getByText('El más antiguo', { exact: false })).toHaveFocus())
+    expect(mockOlder).toHaveBeenCalledWith(200)
+    expect(document.querySelectorAll('[data-log]')).toHaveLength(201)
+    expect(screen.queryByText('loadMore')).toBeNull()
+  })
+
+  it('sin más páginas no hay botón', () => {
+    render(<DiaryList logs={[LOG]} scale="stars" />)
+    expect(screen.queryByRole('button', { name: 'loadMore' })).toBeNull()
   })
 
   it('vacío → texto de diario vacío', () => {

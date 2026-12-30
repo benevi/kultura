@@ -45,6 +45,11 @@ export async function fetchDiaryConfig(mediaId: string): Promise<DiaryConfig> {
   return apiFetch<DiaryConfig>(`/api/library/diary?mediaId=${encodeURIComponent(mediaId)}`, { cache: 'no-store' })
 }
 
+/** Los apuntes que siguen a los `offset` ya cargados (hasta `DIARY_MORE`). */
+export async function fetchOlderDiary(offset: number): Promise<DiaryLog[]> {
+  return (await apiFetch<DiaryConfig>(`/api/library/diary?offset=${offset}`, { cache: 'no-store' })).logs
+}
+
 export async function deleteDiaryLog(id: string): Promise<void> {
   await apiFetch<null>('/api/library/diary', { method: 'DELETE', json: { id } })
 }
