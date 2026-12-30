@@ -14,6 +14,8 @@ import { BestTopRow } from "@/components/best/BestTopRow";
 import { BEST_FORMATS, bestYears, getFeaturedRanking } from "@/lib/best/best-of";
 import { bestLocale, bestMetadata, hubJsonLd, serializeJsonLd, type Crumb } from "@/lib/best/seo";
 import { localeHref } from "@/lib/best/links";
+import { SalaBestHub } from "@/components/best/sala/SalaBestPages";
+import { salaMarcaForAll } from "@/lib/flags/sala";
 
 export const revalidate = 86400;
 
@@ -50,6 +52,27 @@ export default async function BestHubPage({ params }: Props) {
     { name: t("breadcrumb.rankings"), path: "/best" },
   ];
   const title = t("hub.title");
+  const jsonLd = (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: serializeJsonLd(
+          hubJsonLd({
+            locale,
+            path: "/best",
+            title,
+            description: t("hub.description"),
+            crumbs,
+            links: BEST_FORMATS.map((f) => ({ name: t(`formatHub.title.${f}`), path: `/best/${f}` })),
+          }),
+        ),
+      }}
+    />
+  );
+  // Fase 8.5: en «Sala» con `SALA_MARCA=1` (sin leer cookies: sale del CDN).
+  if (salaMarcaForAll()) {
+    return <SalaBestHub locale={locale} title={title} crumbs={crumbs} years={years} featured={featured} jsonLd={jsonLd} />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -103,21 +126,7 @@ export default async function BestHubPage({ params }: Props) {
         })}
       </main>
       <Footer />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(
-            hubJsonLd({
-              locale,
-              path: "/best",
-              title,
-              description: t("hub.description"),
-              crumbs,
-              links: BEST_FORMATS.map((f) => ({ name: t(`formatHub.title.${f}`), path: `/best/${f}` })),
-            }),
-          ),
-        }}
-      />
+      {jsonLd}
     </div>
   );
 }

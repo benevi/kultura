@@ -14,14 +14,36 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { KButton } from "@/components/ui/KButton";
 import { preloadShareImage, prepareShareImage, shareNative } from "@/components/pwa/share";
+import { CONTENIDO, TEXTO, salaButtonClasses } from "@/components/sala/sala-button-classes";
 
 interface ShareRankingProps {
   /** Ruta con locale, p. ej. "/es/best/anime/2026". */
   path: string;
   title: string;
+  /** `sala`: los botones de «Sala» (`SALA_MARCA`, la lee el servidor). */
+  skin?: "sala";
 }
 
-export function ShareRanking({ path, title }: ShareRankingProps) {
+/** El botón de «Sala» sin `SalaButton`: sus clases, para no sumar su JS a /best. */
+function SalaShareButton({
+  variant,
+  className,
+  icon,
+  children,
+  ...props
+}: React.ComponentPropsWithRef<"button"> & { variant: "primary" | "secondary"; icon?: React.ReactNode }) {
+  return (
+    <button {...props} className={salaButtonClasses(variant, className)}>
+      <span className={CONTENIDO}>
+        {icon}
+        <span className={TEXTO}>{children}</span>
+      </span>
+    </button>
+  );
+}
+
+export function ShareRanking({ path, title, skin }: ShareRankingProps) {
+  const sala = skin === "sala";
   const t = useTranslations("best.share");
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -79,8 +101,33 @@ export function ShareRanking({ path, title }: ShareRankingProps) {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
+  const onX = () =>
+    openWindow(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(fullUrl())}`);
+  const onWhatsApp = () => openWindow(`https://wa.me/?text=${encodeURIComponent(`${text} ${fullUrl()}`)}`);
+
+  const icon = (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+    </svg>
+  );
+
   return (
     <div ref={rootRef} role="group" aria-label={t("label")} className="flex flex-wrap items-center gap-2">
+      {sala ? (
+        <SalaShareButton
+          ref={toggleRef}
+          type="button"
+          variant="primary"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={share}
+          onPointerEnter={() => void prepareShareImage(path)}
+          onFocus={() => void prepareShareImage(path)}
+          icon={icon}
+        >
+          {t("action")}
+        </SalaShareButton>
+      ) : (
       <KButton
         ref={toggleRef}
         type="button"
@@ -92,11 +139,10 @@ export function ShareRanking({ path, title }: ShareRankingProps) {
         onPointerEnter={() => void prepareShareImage(path)}
         onFocus={() => void prepareShareImage(path)}
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-        </svg>
+        {icon}
         {t("action")}
       </KButton>
+      )}
       {/* Atributo `hidden` (lo respeta el árbol de accesibilidad) y además la
           clase: con `flex` siempre puesta, la clase ganaría al atributo. */}
       {/* En móvil, rejilla de 2 columnas («Copiar enlace» ocupa la fila
@@ -109,31 +155,33 @@ export function ShareRanking({ path, title }: ShareRankingProps) {
         role="group"
         className={`${open ? "grid sm:flex" : "hidden"} w-full grid-cols-2 gap-2 sm:w-auto sm:flex-wrap sm:items-center`}
       >
-        <KButton type="button" variant="secondary" size="lg" className="col-span-2" onClick={copy}>
-          {t("copy")}
-        </KButton>
-        <KButton
-          type="button"
-          variant="secondary"
-          size="lg"
-          aria-label={t("onX")}
-          onClick={() =>
-            openWindow(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(fullUrl())}`)
-          }
-        >
-          X
-        </KButton>
-        <KButton
-          type="button"
-          variant="secondary"
-          size="lg"
-          aria-label={t("onWhatsApp")}
-          onClick={() => openWindow(`https://wa.me/?text=${encodeURIComponent(`${text} ${fullUrl()}`)}`)}
-        >
-          WhatsApp
-        </KButton>
+        {sala ? (
+          <>
+            <SalaShareButton type="button" variant="secondary" className="col-span-2" onClick={copy}>
+              {t("copy")}
+            </SalaShareButton>
+            <SalaShareButton type="button" variant="secondary" aria-label={t("onX")} onClick={onX}>
+              X
+            </SalaShareButton>
+            <SalaShareButton type="button" variant="secondary" aria-label={t("onWhatsApp")} onClick={onWhatsApp}>
+              WhatsApp
+            </SalaShareButton>
+          </>
+        ) : (
+          <>
+            <KButton type="button" variant="secondary" size="lg" className="col-span-2" onClick={copy}>
+              {t("copy")}
+            </KButton>
+            <KButton type="button" variant="secondary" size="lg" aria-label={t("onX")} onClick={onX}>
+              X
+            </KButton>
+            <KButton type="button" variant="secondary" size="lg" aria-label={t("onWhatsApp")} onClick={onWhatsApp}>
+              WhatsApp
+            </KButton>
+          </>
+        )}
       </div>
-      <span role="status" aria-live="polite" className="text-sm font-bold text-accent-positive">
+      <span role="status" aria-live="polite" className={sala ? "sala-type-small text-sala-success" : "text-sm font-bold text-accent-positive"}>
         {copied ? t("copied") : ""}
       </span>
     </div>

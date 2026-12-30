@@ -362,6 +362,8 @@ html:has(.kl.is-sala) { background: #171614; }
   .kl.is-sala .kl-step h3 { color: var(--sala-border, #757472); }
   .kl.is-sala .kl-step.is-on h3 { color: var(--ink); }
 }
+/* Cuñas (`/series` y `/anime`, `SALA_MARCA=1`): marcas cuadradas. */
+.kl.is-sala .kl-wedge-points li::before { clip-path: none; }
 /* Pie: el tono del panel, sin línea (biblia §1). */
 .kl.is-sala .kl-foot { background: var(--surface); }
 /* El pie tiene otro tono: «Crear cuenta» del final no se pega a él. */

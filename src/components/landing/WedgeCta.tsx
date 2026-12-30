@@ -17,7 +17,17 @@ import { useEffect, useRef } from "react";
 import { track } from "@vercel/analytics";
 import { UTM_KEYS, type Wedge } from "@/lib/analytics/attribution";
 
-export function WedgeCta({ href, wedge, children }: { href: string; wedge: Wedge; children: string }) {
+export function WedgeCta({
+  href,
+  wedge,
+  className = "kl-btn is-scene",
+  children,
+}: {
+  href: string;
+  wedge: Wedge;
+  className?: string;
+  children: React.ReactNode;
+}) {
   const ref = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -33,7 +43,7 @@ export function WedgeCta({ href, wedge, children }: { href: string; wedge: Wedge
   }, []);
 
   return (
-    <a ref={ref} className="kl-btn is-scene" href={href} onClick={() => track("cta_click", { wedge })}>
+    <a ref={ref} className={className} href={href} onClick={() => track("cta_click", { wedge })}>
       {children}
     </a>
   );

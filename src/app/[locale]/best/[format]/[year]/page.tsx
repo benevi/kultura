@@ -30,6 +30,8 @@ import {
 } from "@/lib/best/best-of";
 import { bestLocale, bestMetadata, rankingJsonLd, serializeJsonLd, type Crumb } from "@/lib/best/seo";
 import { localeHref } from "@/lib/best/links";
+import { SalaBestRanking } from "@/components/best/sala/SalaBestPages";
+import { salaMarcaForAll } from "@/lib/flags/sala";
 import { dateLocale } from "@/lib/utils/date-locale";
 
 export const revalidate = 86400;
@@ -95,6 +97,32 @@ export default async function BestOfPage({ params }: Props) {
   const previousYear = years.find((y) => y < parsed.year);
   const updated = new Date(ranking.updatedAt);
   const updatedLabel = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "long", timeZone: "Europe/Madrid" }).format(updated);
+  const jsonLd = (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: serializeJsonLd(
+          rankingJsonLd({ locale, path, title, description, updatedAt: ranking.updatedAt, items, crumbs }),
+        ),
+      }}
+    />
+  );
+  // Fase 8.5: en «Sala» con `SALA_MARCA=1` (sin leer cookies: sale del CDN).
+  if (salaMarcaForAll()) {
+    return (
+      <SalaBestRanking
+        locale={locale}
+        format={parsed.format}
+        year={parsed.year}
+        title={title}
+        crumbs={crumbs}
+        years={years}
+        ranking={ranking}
+        updatedLabel={updatedLabel}
+        jsonLd={jsonLd}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -155,14 +183,7 @@ export default async function BestOfPage({ params }: Props) {
         <BestCta locale={locale} year={parsed.year} returnTo={localeHref(locale, path)} />
       </main>
       <Footer />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(
-            rankingJsonLd({ locale, path, title, description, updatedAt: ranking.updatedAt, items, crumbs }),
-          ),
-        }}
-      />
+      {jsonLd}
     </div>
   );
 }
