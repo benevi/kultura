@@ -31,6 +31,7 @@ import { SalaBlockState } from '@/components/sala/SalaBlockState'
 import { SalaButton } from '@/components/sala/SalaButton'
 import { SalaPoster } from '@/components/sala/SalaPoster'
 import type { List, ListCover } from '@/types/list'
+import { lowerFirst } from '@/lib/utils/lower-first'
 
 // L2: «Crear lista» en «Sala», que solo se descarga al pulsar «Nueva lista».
 const SalaCreateListDialog = dynamic(
@@ -138,7 +139,7 @@ export function SalaListCard({ list, viewerId, priority = false }: { list: List;
 
   const locale = useLocale()
   // En minúscula, como los formatos de los números de `/u` (pantalla 5).
-  const min = (s: string) => s.toLocaleLowerCase(locale)
+  const min = (s: string) => lowerFirst(s, locale)
 
   const formato = min(list.mediaType === 'mixed' ? t('mediaTypeMixed') : tType(list.mediaType))
   const datos = [

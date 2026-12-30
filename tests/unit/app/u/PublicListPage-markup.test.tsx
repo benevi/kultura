@@ -211,7 +211,7 @@ describe('/u/[username]/l/[id] con «Sala» (SALA_LISTAS=1)', () => {
     expect(state.calls).toEqual(['getViewer'])
     expect(state.sala).toMatchObject({
       name: 'Top',
-      facts: ['discoverfilters.typebadge.movie', 'lists.template.ranking', 'collection.items{"count":2}'],
+      facts: ['discoverFilters.typeBadge.movie', 'lists.template.ranking', 'collection.items{"count":2}'],
       owner: { username: 'ana', label: 'lists.sala.by{"username":"ana"}', href: '/u/ana' },
       description: 'Mis favoritas',
       ranked: true,
@@ -255,7 +255,7 @@ describe('/u/[username]/l/[id] con «Sala» (SALA_LISTAS=1)', () => {
     state.list = { ...LIST, list: { ...LIST.list, mediaType: 'mixed' } }
     await renderPage()
     expect(state.sala).toMatchObject({
-      facts: ['lists.mediatypemixed', 'collection.items{"count":2}'],
+      facts: ['lists.mediaTypeMixed', 'collection.items{"count":2}'],
       ranked: false,
     })
   })

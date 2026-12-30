@@ -211,7 +211,7 @@ describe('Perfil con «Sala» (SALA_PERFIL=1)', () => {
     })
     expect(state.sala?.edit).toEqual({ label: 'profile.editProfile' })
     expect(state.sala?.numbers).toEqual({
-      label: 'collection.statsLabel',
+      label: 'collection.ownStatsLabel',
       items: [
         { value: 3, label: 'profile.totalItems(3)' },
         { value: 1, label: 'profile.completed(1)' },
@@ -269,7 +269,7 @@ describe('Perfil con «Sala» (SALA_PERFIL=1)', () => {
     process.env.SALA_PERFIL = '1'
     state.s = SCENARIOS.vacio
     await renderProfile()
-    expect(state.sala?.numbers).toEqual({ label: 'collection.statsLabel', items: [] })
+    expect(state.sala?.numbers).toEqual({ label: 'collection.ownStatsLabel', items: [] })
     expect(state.sala?.state).toEqual({ name: 'empty', title: 'profile.emptyOwn', description: 'profile.emptyOwnHint' })
   })
 })

@@ -130,7 +130,7 @@ export function LibraryStatusModal({
       open
       onClose={onClose}
       variant="sheet"
-      title={current ? t('updateEntry') : t('addToLibrary')}
+      title={current ? t('entryTitle') : t('addToLibrary')}
       dismissible={!loading}
       finalFocusRef={finalFocusRef}
       error={error}

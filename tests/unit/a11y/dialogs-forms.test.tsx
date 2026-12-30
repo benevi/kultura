@@ -171,7 +171,7 @@ describe('LibraryStatusModal', () => {
         loading={false}
       />
     )
-    const dialog = screen.getByRole('dialog', { name: 'library.updateEntry' })
+    const dialog = screen.getByRole('dialog', { name: 'library.entryTitle' })
     expect(screen.getByRole('combobox', { name: 'library.statusLabel' })).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: 'library.score' })).toBeInTheDocument()
     expect(screen.getByLabelText('library.watchedAt')).toBeInTheDocument()

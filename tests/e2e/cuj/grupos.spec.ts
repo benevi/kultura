@@ -33,7 +33,7 @@ test("grupos: crear, invitar, aceptar y publicar", async ({ browser }) => {
 
   // B la acepta en Notificaciones.
   await pageB.goto("/es/notifications");
-  await expect(pageB.getByText("te invitó al grupo")).toBeVisible();
+  await expect(pageB.getByText("te ha invitado al grupo")).toBeVisible();
   await pageB.getByRole("button", { name: `Aceptar la invitación a ${name}` }).click();
   await expect(pageB.getByText(`Te has unido a ${name}.`)).toBeVisible();
   await eventually(

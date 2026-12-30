@@ -97,7 +97,7 @@ test.describe("con «Sala»", () => {
     await expect(page.getByRole("link", { name: es.profile.editProfile })).toHaveAttribute("href", "/es/settings");
     await expect(page.getByRole("button", { name: new RegExp(es.profile.editBio) })).toHaveCount(0);
 
-    const numbers = page.getByRole("region", { name: es.collection.statsLabel });
+    const numbers = page.getByRole("region", { name: es.collection.ownStatsLabel });
     await expect(numbers.getByRole("listitem").first()).toContainText("3");
 
     const watching = page.getByRole("list", { name: es.profile.watchingNow, exact: true });
