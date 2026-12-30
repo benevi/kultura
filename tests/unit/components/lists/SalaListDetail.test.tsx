@@ -124,7 +124,7 @@ describe('SalaListDetail', () => {
     const grupo = screen.getByRole('radiogroup', { name: 'collection.visibility' })
     expect(within(grupo).getByRole('radio', { name: /collection.public/ })).toBeChecked()
     expect(screen.getByRole('button', { name: 'collection.share' })).toHaveAttribute('data-path', '/u/ana/l/l1')
-    expect(screen.getByRole('link', { name: 'lists.addItem' })).toHaveAttribute('href', '/discover')
+    expect(screen.getByRole('link', { name: 'lists.addItem' })).toHaveAttribute('href', '/discover?list=l1')
     fireEvent.click(screen.getByRole('button', { name: 'lists.deleteList' }))
     const dialogo = screen.getByRole('alertdialog')
     expect(within(dialogo).getByRole('button', { name: 'lists.deleteList' })).toBeTruthy()
@@ -138,7 +138,7 @@ describe('SalaListDetail', () => {
       members: [{ listId: 'l1', userId: 'u2' }],
     })
     expect(screen.getByRole('link', { name: 'lists.sala.by(ana)' })).toHaveAttribute('href', '/u/ana')
-    expect(screen.getByRole('link', { name: 'lists.addItem' })).toHaveAttribute('href', '/discover?type=movie')
+    expect(screen.getByRole('link', { name: 'lists.addItem' })).toHaveAttribute('href', '/discover?type=movie&list=l1')
     expect(screen.queryByRole('radiogroup')).toBeNull()
     expect(screen.queryByRole('button', { name: 'lists.deleteList' })).toBeNull()
     expect(screen.getByRole('button', { name: 'lists.removeItemNamed(Dune (2021))' })).toBeTruthy()
@@ -195,7 +195,7 @@ describe('SalaListDetail', () => {
   it('vacía: estado con «Descubrir» si puede editar', () => {
     renderDetail({ items: [] })
     expect(screen.getByRole('heading', { level: 3, name: 'lists.noItems' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'lists.noItemsDiscover' })).toHaveAttribute('href', '/discover')
+    expect(screen.getByRole('link', { name: 'lists.noItemsDiscover' })).toHaveAttribute('href', '/discover?list=l1')
   })
 
   it('quitar: desaparece, «Deshacer» con el foco la devuelve sin llamar al servidor', () => {

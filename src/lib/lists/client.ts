@@ -47,8 +47,8 @@ export function deleteList(listId: string): Promise<null> {
   return apiFetch<null>(base(listId), { method: 'DELETE' })
 }
 
-export function addListItem(listId: string, mediaId: string): Promise<unknown> {
-  return apiFetch<unknown>(`${base(listId)}/items`, { method: 'POST', json: { mediaId } })
+export function addListItem(listId: string, mediaId: string): Promise<{ id: string }> {
+  return apiFetch<{ id: string }>(`${base(listId)}/items`, { method: 'POST', json: { mediaId } })
 }
 
 /** `leaving`: la página se está yendo; la petición sigue aunque se cierre (`keepalive`). */

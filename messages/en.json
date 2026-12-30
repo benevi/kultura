@@ -286,6 +286,10 @@
       "rateLimit": "Lots of people are searching right now. Give it a few seconds and try again."
     },
     "sala": {
+      "listAdding": "Adding to “{name}”",
+      "listBack": "Back to list",
+      "listAdd": "Add “{title}” to the list",
+      "listHas": "“{title}” is already in the list",
       "searchLabel": "Search the catalog",
       "clearSearch": "Clear search",
       "resultsFor": "Results for “{query}”",

@@ -32,21 +32,37 @@ function PlusIcon() {
   );
 }
 
-export function SalaDiscoverQuickAdd({ mediaId, title }: { mediaId: string; title: string }) {
+/** El botón, sin decidir qué añade ni dónde: la biblioteca aquí, una lista en `SalaDiscoverListAdd`. */
+export function SalaDiscoverAddButton({
+  phase,
+  done,
+  label,
+  onClick,
+}: {
+  phase: string;
+  /** Ya está: el dibujo pasa a una marca y pulsarlo no hace nada. */
+  done: boolean;
+  label: string;
+  onClick: () => void;
+}) {
   const tCommon = useTranslations("common");
-  const { phase, inLibrary, add, label } = useQuickAdd(mediaId, title, useSalaToast());
   return (
     <SalaButton
       variant="quiet"
-      icon={inLibrary ? <SalaCheckIcon /> : <PlusIcon />}
+      icon={done ? <SalaCheckIcon /> : <PlusIcon />}
       label={label}
-      onClick={add}
+      onClick={onClick}
       loading={phase === "saving"}
       loadingLabel={tCommon("loading")}
-      // Ya está en la biblioteca: pulsarlo no hace nada, y se dice.
-      aria-disabled={inLibrary || undefined}
+      // Ya está: pulsarlo no hace nada, y se dice.
+      aria-disabled={done || undefined}
       data-state={phase}
       className={DISCRETO}
     />
   );
+}
+
+export function SalaDiscoverQuickAdd({ mediaId, title }: { mediaId: string; title: string }) {
+  const { phase, inLibrary, add, label } = useQuickAdd(mediaId, title, useSalaToast());
+  return <SalaDiscoverAddButton phase={phase} done={inLibrary} label={label} onClick={add} />;
 }

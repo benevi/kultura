@@ -209,7 +209,7 @@ test.describe("con la cookie de prueba", () => {
         await expect(page.locator(`${DETAIL} header`)).toContainText(dato);
       }
       await expect(page.getByRole("radiogroup", { name: es.collection.visibility })).toBeVisible();
-      await expect(page.getByRole("link", { name: es.lists.addItem })).toHaveAttribute("href", "/es/discover?type=movie");
+      await expect(page.getByRole("link", { name: es.lists.addItem })).toHaveAttribute("href", /^\/es\/discover\?type=movie&list=/);
       await expect(page.getByRole("heading", { level: 2, name: es.lists.itemsTitle, exact: true })).toBeVisible();
       await expect(page.locator("[data-sala-list-count]")).toHaveText("2 títulos");
       const lista = page.getByRole("list", { name: es.lists.itemsTitle });
