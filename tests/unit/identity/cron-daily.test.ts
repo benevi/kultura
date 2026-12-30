@@ -30,6 +30,11 @@ vi.mock('@/lib/supabase/admin', () => ({
         const n = { delete: () => n, in: () => n, eq: () => n, then: (ok: (v: unknown) => unknown) => ok({ error: null }) }
         return n
       }
+      // Y su rastro en eventos ajenos (mismos tests propios).
+      if (['users', 'username_history', 'analytics_events'].includes(table)) {
+        const e = { select: () => e, eq: () => e, in: () => e, then: (ok: (v: unknown) => unknown) => ok({ data: [], error: null }) }
+        return e
+      }
       const c = h.query
       for (const m of ['select', 'not', 'lte', 'order']) c[m] = vi.fn(() => c)
       c.limit = vi.fn(async () => h.rows)
