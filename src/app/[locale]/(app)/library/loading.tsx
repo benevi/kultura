@@ -1,10 +1,18 @@
+import { getTranslations } from 'next-intl/server'
+import { SalaGridSkeletonLazy } from '@/components/library/sala/SalaGridSkeletonLazy'
+import { salaBibliotecaEnabled } from '@/lib/flags/sala'
+
 /**
  * Esqueleto de la Biblioteca con la forma real (DIS-13): mismo ancho de
  * retícula que la página, el h1 (`PageHeading`), los contadores, la fila de
  * filtros y la rejilla uniforme de `MediaGrid` (3/4/5/6 columnas, hueco 12)
  * con el título debajo de cada póster.
  */
-export default function LibraryLoading() {
+export default async function LibraryLoading() {
+  if (await salaBibliotecaEnabled()) {
+    const t = await getTranslations('common')
+    return <SalaGridSkeletonLazy counters loadingLabel={t('loading')} />
+  }
   return (
     <main className="page-grid py-8">
       <div aria-hidden="true" className="motion-safe:animate-pulse">
