@@ -84,6 +84,17 @@ describe('SalaLibraryAction (F2b)', () => {
     expect(screen.getByRole('button', { name: 'removeConfirm' }).className).toContain('min-h-sala-target')
   })
 
+  it('la escala de la persona se sabe desde el principio: «8 / 10» aunque el diario no haya contestado', async () => {
+    mockFetchDiary.mockReturnValue(new Promise(() => {}))
+    render(
+      <SalaLibraryAction mediaId="movie_550" mediaCache={mediaCache} initialEntry={entry} ratingScale="ten" toastLabels={labels} />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'updateEntry' }))
+    const slider = within(await screen.findByRole('dialog')).getByTestId('sala-rating')
+    expect(slider).toHaveAttribute('max', '10')
+    expect(slider).toHaveValue('8')
+  })
+
   it('añadir: abre el diálogo de Sala con el foco en «Estado» y guarda con la server action', async () => {
     mockSave.mockResolvedValue({ ...entry, status: 'pending' })
     renderAction()
