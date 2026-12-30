@@ -50,6 +50,7 @@ vi.mock("next-intl/server", async () => {
     getTranslations: async ({ locale, namespace }: { locale: "es" | "en"; namespace: string }) =>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       createTranslator({ locale, messages: all[locale] as any, namespace: namespace as any }),
+    getLocale: async () => state.locale,
     getMessages: async () => all[state.locale as "es" | "en"],
     setRequestLocale: () => {},
   };
@@ -355,10 +356,12 @@ describe("ACC-7/TXT-4 — 404 y error global", () => {
     });
   });
 
-  it("con un primer segmento que no es idioma (/algo.php) el título sigue al navegador", async () => {
+  it("con un primer segmento que no es idioma (/algo.php) el título sale en el idioma de la petición, sin leer cabeceras", async () => {
+    // El layout deja puesto el idioma por defecto; leer `accept-language` aquí daba un 500 en las páginas estáticas.
     state.acceptLanguage = "en-GB,en;q=0.9";
+    state.locale = "es";
     expect(await notFoundMetadata({ params: Promise.resolve({ locale: "algo.php" }) })).toMatchObject({
-      title: { absolute: "Page not found · KULTURA" },
+      title: { absolute: "Página no encontrada · KULTURA" },
     });
   });
 

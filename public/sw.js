@@ -47,7 +47,7 @@
  * (y `tests/unit/push/sw-push.test.ts`, las de push).
  * ============================================================ */
 
-const VERSION = "v109";
+const VERSION = "v110";
 const CACHE_PREFIX = "kultura-";
 const STATIC_CACHE = CACHE_PREFIX + "static-" + VERSION;
 const OFFLINE_CACHE = CACHE_PREFIX + "offline-" + VERSION;
@@ -147,7 +147,7 @@ function fallbackOfflineResponse(locale) {
   const html =
     '<!doctype html><html lang="' + (en ? "en" : "es") + '"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>KULTURA</title></head>' +
-    '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0d14;color:#f4f4f6;font-family:system-ui,sans-serif;text-align:center;padding:24px">' +
+    '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#171614;color:#f2f0eb;font-family:system-ui,sans-serif;text-align:center;padding:24px">' +
     "<main><h1>" + (en ? "You're offline" : "Sin conexión") + "</h1><p>" +
     (en ? "Check your connection and try again." : "Comprueba tu conexión y vuelve a intentarlo.") +
     "</p></main></body></html>";
