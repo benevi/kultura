@@ -68,4 +68,12 @@ const A11Y_ENV = {
   NODE_OPTIONS: `--require ${path.join(ROOT, "tests/e2e/a11y/offline-fetch.cjs")}`,
 };
 
+// `SALA_TODAS=1`: todas las banderas de «Sala» a 1, como cuando se active para
+// todo el mundo (job «Sala encendida» del CI). La 3D no, que descarga three.js.
+if (process.env.SALA_TODAS === "1") {
+  for (const key of Object.keys(A11Y_ENV)) {
+    if (key.startsWith("SALA_") && key !== "SALA_FICHA_3D") A11Y_ENV[key] = "1";
+  }
+}
+
 module.exports = { ROOT, A11Y_PORT, MOCK_SUPABASE_PORT, BASE_URL, SUPABASE_URL, A11Y_ENV };
