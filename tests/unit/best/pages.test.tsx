@@ -175,7 +175,7 @@ describe("ranking de un año", () => {
   it("CTA «Guarda los que te faltan» con alta que vuelve al ranking", async () => {
     await show(BestOfPage(params("anime")));
     const cta = screen.getByRole("region", { name: "Guarda los que te faltan" });
-    expect(within(cta).getByRole("link", { name: "Crear mi cuenta gratis" })).toHaveAttribute(
+    expect(within(cta).getByRole("link", { name: "Crear mi cuenta" })).toHaveAttribute(
       "href",
       `/es/login?mode=register&next=${encodeURIComponent(`/es/best/anime/${YEAR}`)}`,
     );

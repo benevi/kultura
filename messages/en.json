@@ -46,7 +46,7 @@
     "metaDescription": "Sign in to KULTURA to save what you want to watch, read and play, and rate what you've finished.",
     "resetMetaTitle": "New password",
     "backHome": "Back to the KULTURA home page",
-    "valueLine": "Your watchlist for movies, TV, anime, manga, games, books and comics. Free and ad-free.",
+    "valueLine": "Your watchlist for movies, TV, anime, manga, games, books and comics. No ads.",
     "showPassword": "Show",
     "hidePassword": "Hide",
     "showPasswordLabel": "Show password",
@@ -234,7 +234,7 @@
   },
   "meta": {
     "defaultTitle": "KULTURA — Your watchlist for movies, TV, anime, manga, games, books and comics",
-    "description": "Track what you want to watch, read and play, rate what you've already seen and share it with your friends. Free and ad-free.",
+    "description": "Track what you want to watch, read and play, rate what you've already seen and share it with your friends. No ads.",
     "skipToContent": "Skip to content"
   },
   "common": {
@@ -365,7 +365,7 @@
     "breadcrumbLabel": "You are here",
     "breadcrumbHome": "Home",
     "ctaAdd": "Add to my library",
-    "ctaHint": "Free and ad-free. Once you sign up you come back to this page.",
+    "ctaHint": "No ads. Once you sign up you come back to this page.",
     "ctaLogin": "Already have an account? Sign in",
     "reportPublic": "Report this title",
     "metaFallback": "{title} on KULTURA: track what you want to watch, read and play, rate what you've finished and share it with your friends.",
@@ -427,8 +427,8 @@
       "genericLead": "See {title} and @{username}'s profile on KULTURA.",
       "viewTitle": "See the title",
       "viewProfile": "See @{username}'s profile",
-      "ctaRegister": "Create your free account and rate it",
-      "ctaHint": "Free and ad-free.",
+      "ctaRegister": "Create your account and rate it",
+      "ctaHint": "No ads.",
       "ctaRate": "Rate it yourself",
       "ownerHint": "Your rating is visible to people who can already see your library (per Settings: your friends or anyone with an account) and to anyone with the link you share from the title page. If you set your library to “Only me”, only you can see it.",
       "posterAlt": "Cover of {title}",
@@ -871,7 +871,7 @@
       "server": "The server isn't responding right now. What's imported stays; try again in a few minutes with the same file.",
       "network": "You're offline. What's imported stays; when you're back online, press “Continue”."
     },
-    "demo": "The demo account is read-only: create your free account to import your history.",
+    "demo": "The demo account is read-only: create your account to import your history.",
     "report": {
       "fileName": "kultura-import-report",
       "title": "Title in the file",
@@ -1081,8 +1081,8 @@
   },
   "invite": {
     "bannerTitle": "{username} invites you to KULTURA",
-    "bannerFriends": "Create a free account and you'll be friends right away, so you can see each other's library.",
-    "bannerText": "Your watchlist for movies, TV, anime, manga, games, books and comics. Free and ad-free.",
+    "bannerFriends": "Create an account and you'll be friends right away, so you can see each other's library.",
+    "bannerText": "Your watchlist for movies, TV, anime, manga, games, books and comics. No ads.",
     "bannerCta": "Accept the invite",
     "share": "Invite friends",
     "shareTitle": "Join me on KULTURA",
@@ -2580,8 +2580,8 @@
     "save": "Save <hidden>{title}</hidden>",
     "cta": {
       "title": "Save the ones you missed",
-      "body": "Mark the ones you already know, add the rest and rate them your way: your own {year} ranking. Free and ad-free.",
-      "action": "Create my free account",
+      "body": "Mark the ones you already know, add the rest and rate them your way: your own {year} ranking. No ads.",
+      "action": "Create my account",
       "login": "I already have an account"
     },
     "hub": {
@@ -2666,7 +2666,7 @@
     "watching": "In progress",
     "publicLists": "Public lists",
     "lockedTitle": "Sign in to see {username}'s library",
-    "lockedText": "Their favorites, what they're into right now and their numbers are only visible with an account, and they decide whether anyone or only their friends can see them. Creating yours is free.",
+    "lockedText": "Their favorites, what they're into right now and their numbers are only visible with an account, and they decide whether anyone or only their friends can see them.",
     "openProfile": "See their profile and add them",
     "signIn": "I already have an account",
     "ownerNote": "Anyone can see your public lists, with or without an account. Your library: {visibility}.",

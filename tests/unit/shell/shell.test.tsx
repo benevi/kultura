@@ -300,7 +300,7 @@ describe("TXT-2/TXT-5/SEO-6 — metadatos por defecto traducidos", () => {
     expect(es.meta.defaultTitle).toContain("Tu watchlist de cine, series, anime, manga, juegos, libros y cómics");
     expect(en.meta.defaultTitle).toContain("Your watchlist for movies, TV, anime, manga, games, books and comics");
     expect(es.meta.description).toBe(
-      "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Gratis y sin anuncios.",
+      "Apunta lo que quieres ver, leer y jugar, puntúa lo que ya viste y compártelo con tus amigos. Sin anuncios.",
     );
   });
 

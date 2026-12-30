@@ -106,10 +106,10 @@ afterAll(() => {
 
 const BEFORE: Record<keyof typeof PAGES, string> = {
   hub: "8fd44a61d5c7c2e87aaf70675090ddf7e6701c39a2463d36ec3f190d4a9c5a1d",
-  formato: "2bffd05f76e6c4e3262a16818e39a0f6cac9580529187f4cea1f3f08827f983f",
-  ranking: "be1ac7a593964c2236bb0318c0a1fe26758b200b9b894ac0ecc6deb9aa327608",
-  provisional: "5a5649a550c413c879b0831ff9f3bb1b4ca8830f53e2fa7340c3df9a7920306f",
-  vacio: "c8ef93a5880bb263498ce7da29de35965c23e080a52737a3eb043628010a717a",
+  formato: "ce85f82e274847b3baa8ead2e9773fc99c1df10eb3923fd44fa5ce4d6f7e9350",
+  ranking: "7856467b0df71dc44dc6347ba83a700d54a94bc56b09bff9d350a20e72244aac",
+  provisional: "d3f3c8034e2f7e358ab27fd685e910f0722cbb6d6a63602f308eb48db17e7ab4",
+  vacio: "0c70f3c1ae9e8ed142b6dccf17f5a0e5e10d773a5f371a33cf3f1d47d1c0fc8c",
   series: "cce8c71d19a5a612b78aabd8605833fe779d487740ce3ecebffd51a718b31f7b",
   anime: "cbc3d4cf8189b30817c3a5e4dd441c8a8b4dce23ede0a916cb6e3f4922bacb38",
 };
