@@ -5,7 +5,7 @@
 // ============================================================
 
 import type { Metadata } from "next";
-import { siteUrl } from "@/lib/site-url";
+import { siteShareImage, siteUrl } from "@/lib/site-url";
 import { bestItemPath, type BestItem } from "@/lib/best/best-of";
 
 const LOCALES = ["es", "en"] as const;
@@ -32,12 +32,15 @@ export function bestMetadata({
   title,
   description,
   indexable = true,
+  ownCard = false,
 }: {
   locale: string;
   path: string;
   title: string;
   description: string;
   indexable?: boolean;
+  /** La página trae su `opengraph-image`: una imagen aquí la taparía. */
+  ownCard?: boolean;
 }): Metadata {
   const l = bestLocale(locale);
   const ogTitle = `${title} · KULTURA`;
@@ -61,6 +64,7 @@ export function bestMetadata({
       url: absoluteUrl(l, path),
       title: ogTitle,
       description,
+      ...(ownCard ? {} : { images: [siteShareImage(l)] }),
     },
     twitter: { card: "summary_large_image", title: ogTitle, description },
   };

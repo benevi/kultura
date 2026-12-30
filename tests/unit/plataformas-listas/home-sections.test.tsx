@@ -64,6 +64,26 @@ describe('FriendsActivity', () => {
     expect(out).toContain('home.activityScore{"score":5}')
   })
 
+  it('la nota va sin redondear y en la escala de quien mira', async () => {
+    const row = {
+      id: 'um1', user_id: 'f1', media_id: 'movie_550', status: 'completed', rating10: 7,
+      created_at: '2026-10-01T00:00:00Z', updated_at: new Date().toISOString(),
+      user: { id: 'f1', username: 'lucia', avatar_color: 'blue', avatar_initials: 'LU' },
+      media: { id: 'movie_550', title: 'El club de la lucha', poster: null, type: 'movie' },
+    }
+    const show = async (scale: 'stars' | 'ten') => {
+      client = fakeSupabase({
+        tables: {
+          friendships: [{ data: [{ requester_id: ME, receiver_id: 'f1' }], error: null }],
+          user_media: [{ data: [row], error: null }],
+        },
+      })
+      return text(await FriendsActivity({ userId: ME, locale: 'es', scale }))
+    }
+    expect(await show('stars')).toContain('home.activityScore{"score":3.5}')
+    expect(await show('ten')).toContain('home.activityScoreTen{"score":7}')
+  })
+
   it('sin amigos: la invitación a añadirlos (no "sin actividad")', async () => {
     client = fakeSupabase({ tables: { friendships: [{ data: [], error: null }] } })
     const out = text(await FriendsActivity({ userId: ME, locale: 'es' }))

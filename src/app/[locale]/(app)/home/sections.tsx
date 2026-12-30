@@ -22,6 +22,7 @@ import {
   SalaHomeTonightSetupLazy,
 } from '@/components/home/sala/SalaHomeLazy'
 import type { SalaActivityEntry } from '@/components/home/sala/SalaHomeActivity'
+import type { RatingScale } from '@/types/library'
 
 /** Pendientes que se miran (los más recientes); `availableTonight` comprueba 24. */
 const TONIGHT_CANDIDATES = 40
@@ -108,8 +109,14 @@ const STATUS_KEY: Record<FeedEntry['status'], string> = {
   abandoned: 'activity.abandoned',
 }
 
+/** La nota tal cual se puso, en la escala de quien mira («3,5 estrellas» o «7 de 10»). */
+function ratingText(t: HomeT, rating10: number | null, scale: RatingScale): string | null {
+  if (!rating10) return null
+  return scale === 'ten' ? t('activityScoreTen', { score: rating10 }) : t('activityScore', { score: Math.round(rating10) / 2 })
+}
+
 /** Los apuntes (con obra) como los pinta `SalaHomeActivity`: la fecha relativa ya escrita. */
-function toSalaEntries(entries: FeedEntry[], locale: string): SalaActivityEntry[] {
+function toSalaEntries(entries: FeedEntry[], locale: string, t: HomeT, scale: RatingScale): SalaActivityEntry[] {
   const now = Date.now()
   return entries.map((entry) => {
     const media = entry.media!
@@ -123,7 +130,7 @@ function toSalaEntries(entries: FeedEntry[], locale: string): SalaActivityEntry[
       mediaTitle: media.title,
       mediaPoster: media.poster,
       href: `/media/${media.type}/${media.id.split('_').slice(1).join('_')}`,
-      score: entry.score,
+      rating: ratingText(t, entry.rating10, scale),
       updatedAt: entry.updatedAt,
       when: relativeTime(entry.updatedAt, locale, now),
     }
@@ -131,7 +138,18 @@ function toSalaEntries(entries: FeedEntry[], locale: string): SalaActivityEntry[
 }
 
 /** `sala` (fase 8.5 I2b-2): los mismos apuntes, pintados con «Sala» (`SalaHomeActivity`). */
-export async function FriendsActivity({ userId, locale, sala = false }: { userId: string; locale: string; sala?: boolean }) {
+export async function FriendsActivity({
+  userId,
+  locale,
+  sala = false,
+  scale = 'stars',
+}: {
+  userId: string
+  locale: string
+  sala?: boolean
+  /** Escala de notas de quien mira. */
+  scale?: RatingScale
+}) {
   const t = await getTranslations('home')
   let friendIds: string[]
   let entries: FeedEntry[]
@@ -145,7 +163,7 @@ export async function FriendsActivity({ userId, locale, sala = false }: { userId
   const visible = entries.filter((e) => e.media)
   if (sala) {
     const state = visible.length > 0 ? 'list' : friendIds.length === 0 ? 'no-friends' : 'no-activity'
-    return <SalaHomeActivityLazy entries={toSalaEntries(visible, locale)} state={state} />
+    return <SalaHomeActivityLazy entries={toSalaEntries(visible, locale, t, scale)} state={state} />
   }
   return (
     <section aria-labelledby="friends-activity-title" className="flex flex-col gap-3">
@@ -167,7 +185,7 @@ export async function FriendsActivity({ userId, locale, sala = false }: { userId
           ) : null}
         </div>
       ) : (
-        activityList(visible, locale, t)
+        activityList(visible, locale, t, scale)
       )}
     </section>
   )
@@ -176,11 +194,12 @@ export async function FriendsActivity({ userId, locale, sala = false }: { userId
 type HomeT = Awaited<ReturnType<typeof getTranslations<'home'>>>
 
 /** Lista de apuntes de actividad (Inicio y perfil de un amigo). */
-function activityList(entries: FeedEntry[], locale: string, t: HomeT) {
+function activityList(entries: FeedEntry[], locale: string, t: HomeT, scale: RatingScale) {
   return (
     <ul className="flex flex-col divide-y divide-surface-border overflow-hidden rounded-bento bg-surface-default">
       {entries.map((entry) => {
         const media = entry.media!
+        const rating = ratingText(t, entry.rating10, scale)
         const href = `/media/${media.type}/${media.id.split('_').slice(1).join('_')}`
         return (
           <li key={entry.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
@@ -207,10 +226,10 @@ function activityList(entries: FeedEntry[], locale: string, t: HomeT) {
                 })}
               </p>
               <p className="font-body text-xs text-text-tertiary">
-                {typeof entry.score === 'number' && entry.score > 0 ? (
+                {rating ? (
                   <>
                     <span aria-hidden="true" className="text-accent-yellow">★</span>{' '}
-                    {t('activityScore', { score: entry.score })}
+                    {rating}
                     {' · '}
                   </>
                 ) : null}
@@ -247,12 +266,15 @@ export async function FriendProfileActivity({
   friendId,
   locale,
   sala = false,
+  scale = 'stars',
 }: {
   viewerId: string
   friendId: string
   locale: string
   /** Fase 8.5 P2 (`SALA_PERFIL`): los mismos apuntes con la vista de Inicio en «Sala». */
   sala?: boolean
+  /** Escala de notas de quien mira. */
+  scale?: RatingScale
 }) {
   let entries: FeedEntry[]
   try {
@@ -261,14 +283,14 @@ export async function FriendProfileActivity({
     return null
   }
   if (entries.length === 0) return null
-  if (sala) return <SalaHomeActivityLazy entries={toSalaEntries(entries, locale)} state="list" />
   const t = await getTranslations('home')
+  if (sala) return <SalaHomeActivityLazy entries={toSalaEntries(entries, locale, t, scale)} state="list" />
   return (
     <section aria-labelledby="profile-activity-title" className="flex flex-col gap-3">
       <h2 id="profile-activity-title" className="font-display text-xl font-bold text-text-primary">
         {t('recentActivity')}
       </h2>
-      {activityList(entries, locale, t)}
+      {activityList(entries, locale, t, scale)}
     </section>
   )
 }

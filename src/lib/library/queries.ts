@@ -4,6 +4,7 @@
 // Uso exclusivo en Server Components, Route Handlers y Server Actions.
 // ============================================================
 
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { createClient } from '@/lib/supabase/server'
 import type { DbUserMedia, DbMedia } from '@/types/supabase'
 import type { LibraryStatus } from '@/types/library'
@@ -49,17 +50,19 @@ function mapEntry(row: UserMediaWithMedia): LibraryEntryWithProgress {
 export async function getUserMedia(userId: string): Promise<LibraryEntryWithProgress[]> {
   const supabase = await createClient()
 
-  const { data, error } = await supabase
-    .from('user_media')
-    .select('*, media(title, poster, year)')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
+  const { data, error } = await fetchAllRows<UserMediaWithMedia>(() =>
+    supabase
+      .from('user_media')
+      .select('*, media(title, poster, year)')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+  )
 
   if (error) {
     throw new Error(`Failed to fetch user media: ${error.message}`)
   }
 
-  return (data as UserMediaWithMedia[]).map(mapEntry)
+  return (data ?? []).map(mapEntry)
 }
 
 /**

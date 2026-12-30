@@ -39,7 +39,7 @@ import type { LibraryPayloadWithProgress } from '@/lib/library/progress'
 import { prefersReducedMotion } from '@/lib/library/motion'
 import { createLogger } from '@/lib/logger'
 import { ApiError } from '@/lib/api/client'
-import type { DiaryConfig, LibraryEntry } from '@/types/library'
+import type { DiaryConfig, LibraryEntry, RatingScale } from '@/types/library'
 
 const log = createLogger('LibraryAction')
 
@@ -128,6 +128,8 @@ interface UseLibraryActionOptions {
   mediaCache: LibraryMediaCache
   initialEntry: LibraryEntry | null
   isAuthenticated: boolean
+  /** Escala de notas de la persona: el diálogo no espera al diario para saberla. */
+  ratingScale?: RatingScale
   toast: LibraryToastApi
   /** Selector del botón de acción de los avisos («Deshacer»). */
   undoSelector: string
@@ -140,6 +142,7 @@ export function useLibraryAction({
   mediaCache,
   initialEntry,
   isAuthenticated,
+  ratingScale,
   toast,
   undoSelector,
   playStamp,
@@ -156,7 +159,9 @@ export function useLibraryAction({
   // toast quedaría debajo y fuera del árbol accesible mientras dure).
   const [saveError, setSaveError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
-  const [diary, setDiary] = useState<DiaryConfig | null>(null)
+  const [diary, setDiary] = useState<DiaryConfig | null>(
+    ratingScale ? { enabled: true, scale: ratingScale, logs: [] } : null
+  )
   const [progressConfig, setProgressConfig] = useState<ProgressConfig | null>(null)
   const [stamp, setStamp] = useState(0)
   // Tras «Deshacer», el foco va a «Actualizar», que vuelve a pintarse (2.4.3).

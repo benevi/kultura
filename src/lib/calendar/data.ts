@@ -27,7 +27,7 @@ import {
 
 const log = createLogger('calendar')
 
-/** Títulos de la biblioteca que se leen como mucho (los más recientes). */
+/** Títulos de la biblioteca que se leen como mucho (primero lo que está en curso; dentro, lo más reciente). */
 export const CALENDAR_LIBRARY_LIMIT = 300
 /** Caché del calendario de cada persona. */
 export const CALENDAR_USER_REVALIDATE_SECONDS = 3600
@@ -76,6 +76,9 @@ export async function readCalendarCandidates(
     .select('media_id, status, updated_at, media(title, poster)')
     .eq('user_id', userId)
     .in('status', ['in_progress', 'pending'])
+    // Lo que está en curso, antes del tope: con más de 300 pendientes recientes
+    // se quedaba fuera. `status` es texto e 'in_progress' ordena antes.
+    .order('status', { ascending: true })
     .order('updated_at', { ascending: false })
     .limit(CALENDAR_LIBRARY_LIMIT)
   if (error) throw new Error(`calendar: user_media · ${error.message}`)

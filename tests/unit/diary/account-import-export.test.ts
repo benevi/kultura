@@ -13,6 +13,8 @@ const upserts: unknown[][] = []
 const upsertErrors: Array<{ code?: string; message: string } | null> = []
 const logInserts: unknown[] = []
 let libraryIds: string[] = []
+/** Lo que ya había en la biblioteca ANTES de importar. */
+let libraryRows: Array<{ media_id: string; status: string; rating10: unknown; watched_at: string | null }> = []
 let existingLogs: Array<Record<string, unknown>> = []
 const existingRanges: Array<[number, number]> = []
 
@@ -26,8 +28,8 @@ vi.mock('@/lib/supabase/server', () => ({
             upserts.push(rows)
             return { error: upsertErrors.shift() ?? null }
           },
-          select: () => ({
-            eq: () => ({ in: async (_c: string, ids: string[]) => ({ data: libraryIds.filter((id) => ids.includes(id)).map((media_id) => ({ media_id })), error: null }) }),
+          select: (cols: string) => ({
+            eq: () => ({ in: async (_c: string, ids: string[]) => cols.includes('status') ? { data: libraryRows.filter((r) => ids.includes(r.media_id)), error: null } : ({ data: libraryIds.filter((id) => ids.includes(id)).map((media_id) => ({ media_id })), error: null }) }),
           }),
         }
       }
@@ -99,6 +101,7 @@ beforeEach(() => {
   upsertErrors.length = 0
   logInserts.length = 0
   libraryIds = ['movie_1', 'movie_2']
+  libraryRows = []
   existingLogs = []
   existingRanges.length = 0
   mockGetUser.mockResolvedValue({ data: { user: { id: ME } }, error: null })
@@ -114,6 +117,19 @@ describe('import', () => {
       { user_id: ME, media_id: 'movie_1', status: 'completed', rating10: 9, watched_at: '2026-10-01', favorite: true },
       { user_id: ME, media_id: 'movie_2', status: 'completed', rating10: 6, watched_at: null, favorite: false },
     ])
+  })
+
+  it('no pisa lo que ya hay: solo rellena la nota y la fecha que falten', async () => {
+    libraryRows = [
+      // Más nuevo que la copia: ni la nota ni el estado cambian.
+      { media_id: 'movie_1', status: 'abandoned', rating10: '4.0', watched_at: '2026-12-01' },
+      // Sin nota: se recupera; el estado sigue siendo el de ahora.
+      { media_id: 'movie_2', status: 'in_progress', rating10: null, watched_at: null },
+    ]
+    const { json } = await runImport(FILE)
+    expect(upserts).toEqual([[{ user_id: ME, media_id: 'movie_2', status: 'in_progress', rating10: 6, watched_at: null }]])
+    expect(json.libraryImported).toBe(2)
+    expect(json.libraryFailed).toBe(0)
   })
 
   it('reimporta el diario de los títulos de la biblioteca y descarta lo inválido', async () => {

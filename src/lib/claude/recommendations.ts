@@ -25,6 +25,7 @@
 // Solo para uso server-side — ANTHROPIC_API_KEY nunca al cliente.
 // ============================================================
 
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { anthropicClient } from '@/lib/claude/client'
 import { env } from '@/lib/env.server'
 import { createClient } from '@/lib/supabase/server'
@@ -186,12 +187,11 @@ export async function getLibraryContext(userId: string, supabaseClient?: Supabas
 
 /** Ids (`{type}_{externalId}`) que el usuario ya tiene en biblioteca. */
 async function getOwnedMediaIds(userId: string, supabase: SupabaseClient): Promise<Set<string>> {
-  const { data } = await supabase
-    .from('user_media')
-    .select('media_id')
-    .eq('user_id', userId)
+  const { data } = await fetchAllRows<{ media_id: string }>(() =>
+    supabase.from('user_media').select('media_id').eq('user_id', userId)
+  )
 
-  return new Set(((data ?? []) as Array<{ media_id: string }>).map((row) => row.media_id))
+  return new Set((data ?? []).map((row) => row.media_id))
 }
 
 /**

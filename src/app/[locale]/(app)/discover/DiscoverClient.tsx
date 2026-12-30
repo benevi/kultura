@@ -34,7 +34,7 @@ export interface DiscoverClientProps {
    * Fase 8.5 D1 (bandera SALA_DESCUBRIR, la lee el servidor): Descubrir en
    * «Sala» (buscador, tipos, rejilla y paginación). `null`: la de hoy.
    */
-  sala?: Pick<SalaDiscoverViewProps, "toastLabels"> | null;
+  sala?: Pick<SalaDiscoverViewProps, "toastLabels" | "targetList"> | null;
 }
 
 export function DiscoverClient({ currentType, currentPage, currentQuery = "", sala = null }: DiscoverClientProps) {
@@ -79,6 +79,7 @@ export function DiscoverClient({ currentType, currentPage, currentQuery = "", sa
         totalPages={totalPages}
         onPageChange={url.goToPage}
         toastLabels={sala.toastLabels}
+        targetList={sala.targetList}
       />
     );
   }

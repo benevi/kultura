@@ -192,6 +192,17 @@ describe('SalaFriends (AM1)', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  it('tras «Reintentar», las solicitudes y los bloqueados que llegan se pintan', () => {
+    const blocked = [{ id: 'b1', username: 'pesado', avatarColor: 'blue', avatarInitials: 'PE' }] as never
+    const { rerender } = renderFriends({ received: [], sent: [], pendingError: true, blockedError: true })
+    expect(screen.queryByText('@pesado')).toBeNull()
+    rerender(<SalaFriends friends={FRIENDS} received={RECEIVED} sent={SENT} pendingError={false} blocked={blocked} />)
+    expect(screen.queryByText('friends.pendingLoadError')).toBeNull()
+    expect(document.body.textContent).toContain(RECEIVED[0].otherUser!.username)
+    expect(document.body.textContent).toContain(SENT[0].otherUser!.username)
+    expect(document.body.textContent).toContain('pesado')
+  })
+
   it('AM2: «Invitar» con su `h2`, «Invitar amigos» y «Ver código QR»; sin enlace, no sale', async () => {
     const { unmount } = renderFriends({ inviteUrl: 'https://kultura.test/es/u/ana?ref=ana&inv=x' })
     expect(screen.getAllByRole('heading', { level: 2 })[0].textContent).toBe('friends.shareProfile')

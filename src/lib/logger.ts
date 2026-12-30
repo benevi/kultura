@@ -15,6 +15,8 @@
  * el reenvío es best-effort y nunca bloquea ni lanza.
  */
 
+import { sentryOptions } from "./sentry-options";
+
 type LogLevel = "debug" | "info" | "warn" | "error";
 
 export type LogContext = Record<string, unknown>;
@@ -70,7 +72,7 @@ let sentryPromise: Promise<SentryModule> | null = null;
  * cuando el hilo queda libre, o este logger con el primer error, lo que llegue
  * antes; los dos comparten esta promesa, así que se descarga e inicializa una
  * sola vez. En el servidor y el edge el SDK ya lo inicializa
- * `instrumentation.ts`: aquí solo se importa.
+ * `src/instrumentation.ts`: aquí solo se importa.
  *
  * Sin `NEXT_PUBLIC_SENTRY_DSN` devuelve null y no descarga nada.
  */
@@ -96,7 +98,7 @@ export function loadSentry(): Promise<SentryModule> | null {
  */
 function initBrowserSentry(Sentry: SentryModule): void {
   try {
-    if (!Sentry.getClient()) Sentry.init({ dsn: process.env.NEXT_PUBLIC_SENTRY_DSN });
+    if (!Sentry.getClient()) Sentry.init(sentryOptions());
   } catch {
     // SDK a medias (o doble de test sin `init`): se sigue sin inicializar.
   }

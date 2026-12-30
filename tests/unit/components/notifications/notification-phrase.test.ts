@@ -71,7 +71,7 @@ describe('notificationTime', () => {
   it('en «Nuevos», el día delante salvo hoy, y el año si no es este', () => {
     expect(notificationTime('2026-12-14T15:05:00Z', 'es', now, false).short).toBe('16:05')
     expect(notificationTime('2026-12-10T15:05:00Z', 'es', now, false).short).toBe('10 dic, 16:05')
-    expect(notificationTime('2025-12-10T15:05:00Z', 'en', now, false).short).toBe('Dec 10, 2025, 04:05 PM')
+    expect(notificationTime('2025-12-10T15:05:00Z', 'en', now, false).short).toBe('10 Dec 2025, 16:05')
   })
 })
 

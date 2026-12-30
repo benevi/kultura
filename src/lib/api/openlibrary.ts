@@ -60,6 +60,7 @@ export interface OpenLibraryWork {
   covers?: number[];
   subjects?: string[];
   first_publish_date?: string;
+  location?: string;
 }
 
 interface OpenLibraryEdition {
@@ -297,6 +298,10 @@ function workDescription(
   return typeof desc === "string" ? desc : desc.value;
 }
 
+/** Una obra fusionada puede llevar a otra también fusionada. */
+const MAX_WORK_REDIRECTS = 3;
+const MERGED_WORK = /^\/works\/OL\d+W$/;
+
 export interface OpenLibraryBookDetail {
   doc: OpenLibraryDoc;
   description?: string;
@@ -373,9 +378,14 @@ async function docFromWork(
  * FALLA (plazo, red, 5xx) y la obra sí llegó, la ficha se monta con la obra
  * (`docFromWork`). Si fallan los dos, se lanza el error del search. Si no hay
  * doc y `/works` responde 404, la obra no existe: se lanza ese 404.
+ *
+ * Open Library fusiona obras repetidas: la vieja desaparece del buscador y su
+ * `/works` solo dice a cuál ir (`location`). Se sigue ese enlace, pero la ficha
+ * conserva el id pedido: es el que está en bibliotecas, listas y enlaces.
  */
 export async function getBookDetail(
-  id: string
+  id: string,
+  hops = MAX_WORK_REDIRECTS
 ): Promise<OpenLibraryBookDetail | null> {
   const workKey = id.startsWith("/works/") ? id : `/works/${id}`;
   // E-BOOKS-ISBN: la ficha SÍ pide `isbn` — es lo que permite puentear a Google
@@ -386,6 +396,12 @@ export async function getBookDetail(
   ]);
   const work = workRes.status === "fulfilled" ? workRes.value : undefined;
   const description = workDescription(work?.description);
+
+  const merged = work?.location;
+  if (merged && MERGED_WORK.test(merged) && merged !== workKey && hops > 0) {
+    const target = await getBookDetail(merged, hops - 1);
+    return target && { ...target, doc: { ...target.doc, key: workKey } };
+  }
 
   if (search.status === "fulfilled") {
     const doc = search.value.docs?.[0];

@@ -97,8 +97,8 @@ vi.mock('@/components/settings/sala/SalaSettingsSkeletonLazy', () => ({
   ),
 }))
 
-import SettingsPage from '@/app/[locale]/(app)/settings/page'
-import SettingsLoading from '@/app/[locale]/(app)/settings/loading'
+import SettingsPage from '@/app/[locale]/(app)/settings/(indice)/page'
+import SettingsLoading from '@/app/[locale]/(app)/settings/(indice)/loading'
 
 const USER = {
   id: 'u1',

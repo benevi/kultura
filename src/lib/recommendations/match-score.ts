@@ -8,6 +8,7 @@
 // de endpoints IA).
 // ============================================================
 
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { createClient } from '@/lib/supabase/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { MediaItem } from '@/types/media'
@@ -146,12 +147,14 @@ export async function getTasteProfile(
   if (cached && Date.now() < cached.expiresAt) return cached.data
 
   const supabase = supabaseClient ?? await createClient()
-  const { data } = await supabase
-    .from('user_media')
-    .select('status, rating10, media(id, type, external_id, metadata)')
-    .eq('user_id', userId)
+  const { data } = await fetchAllRows<UserMediaRow>(() =>
+    supabase
+      .from('user_media')
+      .select('status, rating10, media(id, type, external_id, metadata)')
+      .eq('user_id', userId)
+  )
 
-  const rows = (data ?? []) as unknown as UserMediaRow[]
+  const rows = data ?? []
 
   // E-MATCH-GENRES: las filas cacheadas antes de que se guardase el género
   // (2026-09-12) no tienen ninguno, y sin géneros el perfil queda vacío y TODO

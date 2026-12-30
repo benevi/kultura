@@ -286,6 +286,10 @@
       "rateLimit": "Hay mucha gente consultando. Dale unos segundos y reintenta."
     },
     "sala": {
+      "listAdding": "Añadiendo a «{name}»",
+      "listBack": "Volver a la lista",
+      "listAdd": "Añadir «{title}» a la lista",
+      "listHas": "«{title}» ya está en la lista",
       "searchLabel": "Buscar en el catálogo",
       "clearSearch": "Borrar la búsqueda",
       "resultsFor": "Resultados para «{query}»",
@@ -491,6 +495,7 @@
     "quickAddRateLimited": "Demasiados seguidos. Espera un momento y reintenta.",
     "quickEdit": "Cambiar estado y nota de «{title}»",
     "gridLabel": "Tus títulos",
+    "showMore": "Mostrar más ({shown} de {total})",
     "cardScore": "{scale, select, ten {Tu nota: {value} de 10} other {Tu nota: {value} de 5}}",
     "sala": {
       "statusFilter": "Filtrar por estado",
@@ -506,6 +511,7 @@
       "scoreAny": "Cualquiera",
       "scoreTop": "5 estrellas",
       "scoreMin": "{stars, plural, one {# estrella o más} other {# estrellas o más}}",
+      "scoreMinTen": "{score, select, 10 {10} other {{score} o más}}",
       "favoritesOnly": "Solo favoritos"
     }
   },
@@ -971,7 +977,12 @@
       "abandoned": "<who>{user}</who> ha dejado <what>{title}</what>"
     },
     "activityScore": "{score, plural, one {# estrella} other {# estrellas}}",
+    "activityScoreTen": "{score, number} de 10",
     "sala": {
+      "startTitle": "Empieza tu biblioteca",
+      "startText": "Busca algo que hayas visto, leído o jugado.",
+      "startSearch": "Buscar un título",
+      "startImport": "Importar de otra app",
       "loading": "Cargando «{title}»",
       "results": "{count, plural, one {# obra} other {# obras}}",
       "prev": "Anteriores en «{title}»",
@@ -1328,7 +1339,7 @@
     "changePasswordHint": "Elige una contraseña nueva para entrar con tu correo.",
     "dangerZone": "Zona delicada",
     "exportData": "Exportar mis datos",
-    "exportDataHint": "Descarga un archivo JSON con tu perfil, tu biblioteca, tu diario, tus listas, tus amistades, tus grupos, tus bloqueos, tus eventos de uso, tus consentimientos de correo, los correos semanales que te hemos enviado, el estado de tu cuenta y tus mensajes: los que has enviado y los que te han escrito en las conversaciones en las que sigues. No incluye lo que te escribieron en conversaciones que has dejado: si quieres una copia, pídela en {email}.",
+    "exportDataHint": "Descarga un archivo JSON con tu perfil, tus nombres anteriores, tu biblioteca, tu diario, tus plataformas, tus recomendaciones, tus listas, tus amistades, tus grupos, tus bloqueos, tus eventos de uso, tus consentimientos de correo, los correos semanales que te hemos enviado, el estado de tu cuenta y tus mensajes: los que has enviado y los que te han escrito en las conversaciones en las que sigues. No incluye lo que te escribieron en conversaciones que has dejado: si quieres una copia, pídela en {email}.",
     "exportDataError": "No hemos podido preparar tu archivo. Reintenta en un momento.",
     "deleteAccount": "Eliminar cuenta",
     "deleteAccountHint": "Se borran al momento tu perfil, tu biblioteca, tus listas, tus amistades y lo que enviaste. Los grupos que creaste y tus listas compartidas pasan a otro miembro.",
@@ -1341,7 +1352,7 @@
     "deletePasswordWrong": "La contraseña no es correcta.",
     "deleteReauthRequired": "Por seguridad, cierra sesión y vuelve a entrar; después podrás borrar la cuenta durante 10 minutos.",
     "importData": "Importar datos",
-    "importDataHint": "Recupera tu biblioteca y tus listas desde un fichero exportado. No duplica lo que ya tengas.",
+    "importDataHint": "Recupera tu biblioteca y tus listas desde un fichero exportado. No duplica ni cambia lo que ya tengas.",
     "importDataSuccess": "Importado: {count, plural, one {# título} other {# títulos}} y {lists, plural, one {# lista} other {# listas}}",
     "importDataError": "No hemos podido importar los datos. Comprueba que el archivo es una exportación de KULTURA.",
     "avatarIcon": "Personaje",

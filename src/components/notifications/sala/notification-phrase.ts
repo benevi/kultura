@@ -11,6 +11,7 @@
 import type { AppNotification, GroupInviteState } from '@/lib/social/notifications'
 import { scriptLang } from '@/lib/media/original-title'
 import { CALENDAR_TIME_ZONE } from '@/lib/calendar/types'
+import { dateLocale } from '@/lib/utils/date-locale'
 
 export type NotificationVerb = 'recommendedYou' | 'invitedYou' | 'groupInvite' | 'joinedWithInvite'
 
@@ -109,15 +110,15 @@ export interface NotificationTime {
  */
 export function notificationTime(iso: string, locale: string, now: Date, dayInHeading: boolean): NotificationTime {
   const when = new Date(iso)
-  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: CALENDAR_TIME_ZONE }).format(when)
+  const time = new Intl.DateTimeFormat(dateLocale(locale), { hour: '2-digit', minute: '2-digit', timeZone: CALENDAR_TIME_ZONE }).format(when)
   const sameYear = dayIn(when).slice(0, 4) === dayIn(now).slice(0, 4)
-  const date = new Intl.DateTimeFormat(locale, {
+  const date = new Intl.DateTimeFormat(dateLocale(locale), {
     day: 'numeric',
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),
     timeZone: CALENDAR_TIME_ZONE,
   }).format(when)
-  const full = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeStyle: 'short', timeZone: CALENDAR_TIME_ZONE }).format(when)
+  const full = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'full', timeStyle: 'short', timeZone: CALENDAR_TIME_ZONE }).format(when)
   const showDay = !dayInHeading && dayIn(when) !== dayIn(now)
   return { short: showDay ? `${date}, ${time}` : time, full }
 }

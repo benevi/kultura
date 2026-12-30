@@ -203,7 +203,7 @@ describe('Ajustes › página', () => {
       data: { user: { id: 'u1', email, email_confirmed_at: confirmedAt, app_metadata: {}, user_metadata: { rating_scale: 'ten' } } },
       error: null,
     })
-    const { default: Page } = await import('@/app/[locale]/(app)/settings/page')
+    const { default: Page } = await import('@/app/[locale]/(app)/settings/(indice)/page')
     const main = (await Page({ params: Promise.resolve({ locale: 'es' }) })) as ReactElement<{
       children: ReactElement<{ initialRatingScale: unknown; initialWeeklyEmail: unknown }>
     }>

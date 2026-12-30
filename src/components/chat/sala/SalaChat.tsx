@@ -45,6 +45,7 @@ import { SalaNotice } from '@/components/sala/SalaNotice'
 import { SalaStatusIcon } from '@/components/sala/SalaStatusIcon'
 import type { ConversationSummary } from '@/lib/chat/service'
 import type { SalaChatFriend } from './SalaNewConversationDialog'
+import { dateLocale } from '@/lib/utils/date-locale'
 
 export type { SalaChatFriend }
 
@@ -80,7 +81,7 @@ export function conversationDate(iso: string, locale: string, now = Date.now()):
   const days = Math.floor(diff / DAY)
   if (days < 7) return rtf.format(-days, 'day')
   const sameYear = date.getFullYear() === new Date(now).getFullYear()
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
     day: 'numeric',
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),

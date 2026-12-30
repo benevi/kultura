@@ -30,6 +30,7 @@ import {
   SalaHomeForYouLazy,
   SalaHomeDeletionLazy,
   SalaHomeHeroLazy,
+  SalaHomeStartLazy,
   SalaHomeNewsLazy,
   SalaHomeTitleLazy,
   SalaHomeTonightSkeletonLazy,
@@ -40,6 +41,7 @@ import {
   TonightOnMyPlatforms,
   TonightSkeleton,
 } from './sections'
+import { readRatingScale } from '@/lib/library/scale'
 
 // TXT-5: el título iba fijo en español también en /en.
 export async function generateMetadata(): Promise<Metadata> {
@@ -166,6 +168,10 @@ export default async function HomePage() {
   const signalCount = signalResult.error ? null : signalResult.count
   const showStarter = !todayRecs && signalCount !== null && signalCount < MIN_LIBRARY_ITEMS
 
+  // Nada en curso, pendiente, terminado ni con buena nota: cuenta por estrenar.
+  // Si una lectura falla, no se afirma.
+  const emptyLibrary = !recentResult.error && (recentResult.data ?? []).length === 0 && signalCount === 0
+
   // El progreso vive en las columnas `progress_*` (saneamiento 5.4 y 6.6).
   const inProgressRaw = inProgressResult.data as (Omit<HeroItem, 'progress'> & Record<string, unknown>) | null
   const inProgressRow: HeroItem | null = inProgressRaw
@@ -242,14 +248,18 @@ export default async function HomePage() {
       <main data-sala-home="" className="page-grid [&>*]:max-w-6xl py-6 md:py-8 space-y-8 md:space-y-10">
         <SalaHomeTitleLazy />
         {deletionMessage ? <SalaHomeDeletionLazy message={deletionMessage} cta={tSettings('cancelDeletion')} /> : null}
+        {emptyLibrary ? <SalaHomeStartLazy /> : null}
         <SalaHomeHeroLazy item={inProgress} />
         <SalaHomeContinueLazy title={t('continueWatching')} items={filteredRecent} />
-        <Suspense fallback={<SalaHomeTonightSkeletonLazy />}>
-          <TonightOnMyPlatforms userId={user.id} locale={locale} sala />
-        </Suspense>
+        {/* «Esta noche» elige entre lo pendiente: sin biblioteca no tiene de qué. */}
+        {emptyLibrary ? null : (
+          <Suspense fallback={<SalaHomeTonightSkeletonLazy />}>
+            <TonightOnMyPlatforms userId={user.id} locale={locale} sala />
+          </Suspense>
+        )}
         {salaForYou}
         <Suspense fallback={<SalaHomeActivitySkeletonLazy />}>
-          <FriendsActivity userId={user.id} locale={locale} sala />
+          <FriendsActivity userId={user.id} locale={locale} scale={readRatingScale(user)} sala />
         </Suspense>
         <SalaHomeCircleLazy />
         <SalaHomeNewsLazy />
@@ -278,7 +288,7 @@ export default async function HomePage() {
       {forYou}
       {/* F-25 (PRO-7): lo que hacen los amigos, antes de lo popular entre ellos. */}
       <Suspense fallback={<FriendsActivitySkeleton />}>
-        <FriendsActivity userId={user.id} locale={locale} />
+        <FriendsActivity userId={user.id} locale={locale} scale={readRatingScale(user)} />
       </Suspense>
       <PopularInCircle />
       <GenreNews />

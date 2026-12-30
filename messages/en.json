@@ -286,6 +286,10 @@
       "rateLimit": "Lots of people are searching right now. Give it a few seconds and try again."
     },
     "sala": {
+      "listAdding": "Adding to “{name}”",
+      "listBack": "Back to list",
+      "listAdd": "Add “{title}” to the list",
+      "listHas": "“{title}” is already in the list",
       "searchLabel": "Search the catalog",
       "clearSearch": "Clear search",
       "resultsFor": "Results for “{query}”",
@@ -491,6 +495,7 @@
     "quickAddRateLimited": "Too many in a row. Wait a moment and try again.",
     "quickEdit": "Change status and rating of “{title}”",
     "gridLabel": "Your titles",
+    "showMore": "Show more ({shown} of {total})",
     "cardScore": "{scale, select, ten {Your rating: {value} out of 10} other {Your rating: {value} out of 5}}",
     "sala": {
       "statusFilter": "Filter by status",
@@ -506,6 +511,7 @@
       "scoreAny": "Any",
       "scoreTop": "5 stars",
       "scoreMin": "{stars, plural, one {# star or more} other {# stars or more}}",
+      "scoreMinTen": "{score, select, 10 {10} other {{score} or higher}}",
       "favoritesOnly": "Favorites only"
     }
   },
@@ -971,7 +977,12 @@
       "abandoned": "<who>{user}</who> dropped <what>{title}</what>"
     },
     "activityScore": "{score, plural, one {# star} other {# stars}}",
+    "activityScoreTen": "{score, number} out of 10",
     "sala": {
+      "startTitle": "Start your library",
+      "startText": "Find something you’ve watched, read or played.",
+      "startSearch": "Find a title",
+      "startImport": "Import from another app",
       "loading": "Loading “{title}”",
       "results": "{count, plural, one {# title} other {# titles}}",
       "prev": "Previous in “{title}”",
@@ -1328,7 +1339,7 @@
     "changePasswordHint": "Choose a new password to sign in with your email.",
     "dangerZone": "Danger zone",
     "exportData": "Export my data",
-    "exportDataHint": "Download a JSON file with your profile, library, diary, lists, friendships, groups, blocks, usage events, email consents, the weekly emails we sent you, account status and messages: the ones you sent and the ones written to you in conversations you’re still in. It doesn’t include what others wrote to you in conversations you’ve left: if you want a copy, ask for it at {email}.",
+    "exportDataHint": "Download a JSON file with your profile, previous usernames, library, diary, streaming services, recommendations, lists, friendships, groups, blocks, usage events, email consents, the weekly emails we sent you, account status and messages: the ones you sent and the ones written to you in conversations you’re still in. It doesn’t include what others wrote to you in conversations you’ve left: if you want a copy, ask for it at {email}.",
     "exportDataError": "We couldn't prepare your file. Try again in a moment.",
     "deleteAccount": "Delete account",
     "deleteAccountHint": "Your profile, library, lists, friendships and everything you sent are deleted right away. Groups you created and your shared lists pass to another member.",
@@ -1341,7 +1352,7 @@
     "deletePasswordWrong": "That password isn't right.",
     "deleteReauthRequired": "For your security, sign out and sign back in; then you can delete your account within 10 minutes.",
     "importData": "Import data",
-    "importDataHint": "Restore your library and lists from an exported file. It will not duplicate what you already have.",
+    "importDataHint": "Restore your library and lists from an exported file. It won’t duplicate or change what you already have.",
     "importDataSuccess": "Imported: {count, plural, one {# title} other {# titles}} and {lists, plural, one {# list} other {# lists}}",
     "importDataError": "We couldn't import the data. Check that the file is a KULTURA export.",
     "avatarIcon": "Character",

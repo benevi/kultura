@@ -339,15 +339,20 @@ export async function inviteMember(
   if (!target) return failure('not_found', { field: 'userId', message: 'User not found' })
   if (!friendship) return failure('forbidden', { message: LIST_ERRORS.notFriends })
 
-  const { error } = await supabase
+  const { error, count } = await supabase
     .from('list_members')
-    .upsert({ list_id: listId, user_id: targetUserId }, { onConflict: 'list_id,user_id', ignoreDuplicates: true })
+    .upsert(
+      { list_id: listId, user_id: targetUserId },
+      { onConflict: 'list_id,user_id', ignoreDuplicates: true, count: 'exact' }
+    )
   if (error) {
     // La amistad pudo romperse entre la comprobación y el alta (o un bloqueo).
     if (error.code === '42501') return failure('forbidden', { message: LIST_ERRORS.notFriends })
     log.error('invite failed', { code: error.code, message: error.message })
     return failure('internal', { message: 'Failed to add member' })
   }
+  // Ya era miembro: no se le avisa otra vez.
+  if (count === 0) return success(null)
 
   // Notificación vía admin client (notifications no tiene policy INSERT para anon).
   const admin = createAdminClient()

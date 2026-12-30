@@ -5,7 +5,8 @@
  * Cuenta todo el texto que se ve, también el decorativo (`aria-hidden`: los
  * números del podio, las pegatinas), porque lo que mide DIS-12 es lo que se
  * ve. Fuera solo lo que no se pinta (`sr-only`, ocultos, tamaño 0) y el
- * logotipo (`data-wordmark`: es la marca, no texto de la escala). Antes la
+ * logotipo (`data-wordmark`: es la marca, no texto de la escala) y la cabecera
+ * y el pie de «Sala», que tienen su propia escala mientras los rankings no la tengan. Antes la
  * portada y los rankings usaban 10-12 tamaños.
  *
  * Corre en el mismo job que axe (Supabase simulado, sin red).
@@ -25,7 +26,7 @@ async function fontSizes(page: Page) {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent?.trim();
       const el = node.parentElement;
-      if (!text || !el || el.closest("script, style, noscript, template, [data-wordmark]")) continue;
+      if (!text || !el || el.closest("script, style, noscript, template, [data-wordmark], header:has([data-sala-logo]), [data-sala-footer]")) continue;
       const style = getComputedStyle(el);
       const box = el.getBoundingClientRect();
       if (box.width === 0 || box.height === 0 || style.visibility === "hidden" || style.display === "none") continue;
