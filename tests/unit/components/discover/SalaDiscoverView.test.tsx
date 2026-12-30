@@ -308,3 +308,39 @@ describe('SalaDiscoverView', () => {
     expect(input).toHaveFocus()
   })
 })
+
+// «Añadir título» desde una lista (`/discover?list=<id>`).
+describe('añadiendo a una lista', () => {
+  const list = { id: 'l1', name: 'Pelis de Navidad', singleFormat: true, mediaIds: ['manga_2'] }
+
+  it('dice a cuál, da la vuelta y, si es de un formato, no deja cambiar de tipo', () => {
+    render(<SalaDiscoverView {...props({ targetList: list })} />)
+    expect(screen.getByText('discover.sala.listAdding:{"name":"Pelis de Navidad"}')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'discover.sala.listBack' })).toHaveAttribute('href', '/lists/l1')
+    expect(screen.queryByRole('combobox', { name: 'filters.type' })).toBeNull()
+  })
+
+  it('en una lista mixta el tipo se puede cambiar', () => {
+    render(<SalaDiscoverView {...props({ targetList: { ...list, singleFormat: false } })} />)
+    expect(screen.getByRole('combobox', { name: 'filters.type' })).toBeInTheDocument()
+  })
+
+  it('«+» añade a la lista, no a la biblioteca, y se puede deshacer', async () => {
+    mockFetch.mockResolvedValue({ id: 'it1' })
+    render(<SalaDiscoverView {...props({ targetList: list })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'discover.sala.listAdd:{"title":"Obra 1"}' }))
+    await screen.findByRole('button', { name: 'discover.sala.listHas:{"title":"Obra 1"}' })
+    expect(mockFetch.mock.calls).toEqual([['/api/lists/l1/items', { method: 'POST', json: { mediaId: 'movie_1' } }]])
+    fireEvent.click(screen.getByRole('button', { name: 'library.undo' }))
+    await screen.findByRole('button', { name: 'discover.sala.listAdd:{"title":"Obra 1"}' })
+    expect(mockFetch).toHaveBeenLastCalledWith('/api/lists/l1/items', { method: 'DELETE', json: { itemId: 'it1' } })
+  })
+
+  it('lo que ya está en la lista sale marcado y no se vuelve a pedir', () => {
+    render(<SalaDiscoverView {...props({ targetList: list })} />)
+    const button = screen.getByRole('button', { name: /^discover\.sala\.listHas/ })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(button)
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+})

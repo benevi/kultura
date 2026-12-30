@@ -44,6 +44,7 @@ import { SalaWorkList } from '@/components/sala/SalaWorkList'
 import { ShareLinkButton } from '@/components/social/ShareLinkButton'
 import { removeListItem } from '@/lib/lists/client'
 import { useListDetail } from '@/app/[locale]/(app)/lists/[id]/useListDetail'
+import { useFocusBack } from '@/hooks/useFocusBack'
 import { useListDescription } from '@/app/[locale]/(app)/lists/[id]/useListDescription'
 import {
   DESCRIPTION_MAX,
@@ -80,6 +81,16 @@ export function SalaListDetail({ toastLabels, ...props }: SalaListDetailProps) {
 function mediaHref(item: ListItem): string {
   const type = item.media?.type ?? item.mediaId.split('_')[0]
   return `/media/${type}/${item.mediaId.split('_').slice(1).join('_')}`
+}
+
+/** El orden nuevo, con los títulos que esperan a «Deshacer» en el puesto que tenían. */
+function keepPending(prev: ListItem[], next: ListItem[], pending: ReadonlyMap<string, ListItem>): ListItem[] {
+  const known = new Set(prev.map((i) => i.id))
+  const out = next.filter((i) => known.has(i.id) && !pending.has(i.id))
+  prev.forEach((item, index) => {
+    if (pending.has(item.id)) out.splice(Math.min(index, out.length), 0, item)
+  })
+  return out
 }
 
 const REJILLA = 'grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
@@ -135,12 +146,34 @@ function SalaListDetailView({
 
   useEffect(() => {
     const map = pending.current
-    return () => {
-      // Al salir con avisos aún abiertos: lo que no se deshizo, se quita.
-      for (const item of map.values()) void removeListItem(list.id, item.id).catch(() => undefined)
+    let flushed = false
+    // Al salir con avisos aún abiertos: lo que no se deshizo, se quita.
+    const flush = () => {
+      flushed ||= map.size > 0
+      for (const item of map.values()) void removeListItem(list.id, item.id, true).catch(() => undefined)
       map.clear()
     }
+    // Volver con «Atrás» puede traer la página congelada, con un «Deshacer»
+    // que ya no deshace nada: se carga de nuevo.
+    const back = (event: PageTransitionEvent) => {
+      if (event.persisted && flushed) window.location.reload()
+    }
+    // Cerrar o recargar la pestaña no desmonta nada: solo avisa `pagehide`.
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('pageshow', back)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('pageshow', back)
+      flush()
+    }
   }, [list.id])
+
+  // Ordenar solo ve los títulos a la vista: los que esperan a «Deshacer»
+  // vuelven a su hueco, para que deshacer los encuentre.
+  const onReordered = useCallback(
+    (next: ListItem[]) => onItemsChange(keepPending(itemsRef.current, next, pending.current)),
+    [onItemsChange]
+  )
 
   function remove(item: ListItem) {
     const title = item.media?.title ?? item.mediaId
@@ -172,7 +205,8 @@ function SalaListDetailView({
     list.template ? min(t(`template.${list.template}`)) : null,
     list.isCollaborative ? t('sala.collaborative') : null,
   ].filter((x): x is string => Boolean(x))
-  const addHref = list.mediaType === 'mixed' ? '/discover' : `/discover?type=${list.mediaType}`
+  // Con la lista en la URL, el «+» de Descubrir añade a ella y hay vuelta.
+  const addHref = `/discover?${list.mediaType === 'mixed' ? '' : `type=${list.mediaType}&`}list=${list.id}`
   const publicPath = publicListPath(list)
   const showMembers = list.isCollaborative && canSeeListMembers(list, detail.members, currentUserId)
 
@@ -273,7 +307,7 @@ function SalaListDetailView({
         </div>
 
         {detail.reordering && canEdit && items.length > 0 ? (
-          <SalaReorderableItems listId={list.id} items={visible} onItemsChange={onItemsChange} ranked={ranked} />
+          <SalaReorderableItems listId={list.id} items={visible} onItemsChange={onReordered} ranked={ranked} />
         ) : visible.length === 0 ? (
           <SalaBlockState
             headingLevel={3}
@@ -372,6 +406,7 @@ function SalaListDescription({
   const t = useTranslations('lists')
   const td = useTranslations('diary')
   const counter = (count: number, max: number) => td('chars', { count, max })
+  const editRef = useFocusBack<HTMLButtonElement>(description.editing)
 
   if (isOwner && description.editing) {
     return (
@@ -407,7 +442,7 @@ function SalaListDescription({
       ) : null}
       {isOwner ? (
         <div>
-          <SalaButton variant="quiet" onClick={description.startEditing} className="-ms-6">
+          <SalaButton ref={editRef} variant="quiet" onClick={description.startEditing} className="-ms-6">
             {description.description ? t('editDescription') : t('addDescription')}
           </SalaButton>
         </div>

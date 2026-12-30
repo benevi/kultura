@@ -97,6 +97,20 @@ describe('processImportBatch', () => {
     expect(state.db.tables.user_media_logs).toHaveLength(2)
   })
 
+  it('si falla el diario, los títulos con apuntes vuelven pending y el reintento lo completa', async () => {
+    const items = [item({ key: 'a', ids: { tmdb: 1 }, logs }), item({ key: 'b', ids: { tmdb: 2 } })]
+    state.db.errors['user_media_logs.insert'] = { code: '57014', message: 'timeout' }
+    const first = await run(items)
+    expect(first.results.map((r) => r.outcome)).toEqual(['pending', 'added'])
+    expect(first.diaryImported).toBe(0)
+
+    state.db.errors = {}
+    const again = await run([items[0]])
+    expect(again.results[0].outcome).toBe('kept')
+    expect(again.diaryImported).toBe(2)
+    expect(state.db.tables.user_media).toHaveLength(2)
+  })
+
   it('lo que ya había no se pisa (nota de KULTURA) y lo que falta se completa', async () => {
     state.db.tables.user_media.push({ user_id: 'u1', media_id: 'movie_1', status: 'pending', score: 3, rating10: 6, watched_at: null })
     state.db.tables.user_media.push({ user_id: 'u1', media_id: 'movie_2', status: 'completed', score: 4, rating10: 8, watched_at: '2019-01-01' })

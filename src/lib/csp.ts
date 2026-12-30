@@ -46,7 +46,7 @@ const LOCALES = "es|en";
 export const STATIC_CSP_ROUTES: readonly RegExp[] = [
   new RegExp(`^/(${LOCALES})$`),
   new RegExp(`^/(${LOCALES})/best(/.*)?$`),
-  new RegExp(`^/(${LOCALES})/(privacy|terms|legal|accessibility|offline)$`),
+  new RegExp(`^/(${LOCALES})/(privacy|terms|legal|accessibility|help|offline)$`),
   // F1 · prueba de humo (D2): mini-landings de cuña, sin datos de usuario.
   new RegExp(`^/(${LOCALES})/(series|anime)$`),
 ];

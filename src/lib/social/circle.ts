@@ -4,6 +4,7 @@
 // Uso exclusivo en Server Components y Route Handlers.
 // ============================================================
 
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { createClient } from '@/lib/supabase/server'
 
 export interface CircleMediaItem {
@@ -49,12 +50,11 @@ export async function getPopularInCircle(
   const friendIds = allFriendIds
 
   // 2. Biblioteca del propio usuario (para excluir)
-  const { data: ownMedia } = await supabase
-    .from('user_media')
-    .select('media_id')
-    .eq('user_id', userId)
+  const { data: ownMedia } = await fetchAllRows<{ media_id: string }>(() =>
+    supabase.from('user_media').select('media_id').eq('user_id', userId)
+  )
 
-  const ownSet = new Set((ownMedia ?? []).map((r) => r.media_id as string))
+  const ownSet = new Set((ownMedia ?? []).map((r) => r.media_id))
 
   // 3. Biblioteca de todos los amigos (completados o en progreso)
   const { data: friendsMedia, error: mediaError } = await supabase

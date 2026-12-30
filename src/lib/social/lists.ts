@@ -5,6 +5,7 @@
 // F-25: se leen también descripción, plantilla, orden manual y notas.
 // ============================================================
 
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { createClient } from '@/lib/supabase/server'
 import { LIST_COLUMNS } from '@/lib/social/lists-shared'
 import type { DbList, DbListItem, DbListMember, DbUser, DbMedia } from '@/types/supabase'
@@ -174,12 +175,14 @@ export async function getUserLists(userId: string, options: { covers?: boolean }
   const counts: Record<string, number> = {}
   const covers: Record<string, ListCover[]> = {}
   if (allIds.length > 0) {
-    const { data: countData } = await supabase
-      .from('list_items')
-      .select(options.covers ? 'list_id, position, added_at, media:media_id(title, poster, type)' : 'list_id')
-      .in('list_id', allIds)
+    const { data } = await fetchAllRows<CoverRow>(() =>
+      supabase
+        .from('list_items')
+        .select(options.covers ? 'list_id, position, added_at, media:media_id(title, poster, type)' : 'list_id')
+        .in('list_id', allIds)
+    )
 
-    const rows = (countData ?? []) as unknown as CoverRow[]
+    const rows = data ?? []
     rows.forEach((row) => {
       counts[row.list_id] = (counts[row.list_id] ?? 0) + 1
     })
@@ -228,12 +231,14 @@ export async function getListDetail(listId: string): Promise<{
   if (!listRaw) return null
 
   const [itemsRes, membersRes] = await Promise.all([
-    supabase
-      .from('list_items')
-      .select(`${ITEM_COLUMNS}, ${ITEM_EMBEDS}`)
-      .eq('list_id', listId)
-      .order('position', { ascending: true, nullsFirst: false })
-      .order('added_at', { ascending: false }),
+    fetchAllRows<ListItemRow>(() =>
+      supabase
+        .from('list_items')
+        .select(`${ITEM_COLUMNS}, ${ITEM_EMBEDS}`)
+        .eq('list_id', listId)
+        .order('position', { ascending: true, nullsFirst: false })
+        .order('added_at', { ascending: false })
+    ),
     supabase
       .from('list_members')
       .select('list_id, user_id, user:user_id(id, username, avatar_color, avatar_initials)')
@@ -243,7 +248,7 @@ export async function getListDetail(listId: string): Promise<{
   if (itemsRes.error) throw new Error(`Failed to fetch list items: ${itemsRes.error.message}`)
   if (membersRes.error) throw new Error(`Failed to fetch list members: ${membersRes.error.message}`)
 
-  const items = sortListItems((itemsRes.data as unknown as ListItemRow[]).map(mapListItem))
+  const items = sortListItems((itemsRes.data ?? []).map(mapListItem))
   const list = mapList({ ...(listRaw as unknown as ListRow), item_count: items.length })
   const members = (membersRes.data as unknown as ListMemberRow[]).map(mapMember)
 
@@ -313,12 +318,14 @@ export async function getPublicListExtras(listId: string): Promise<PublicListExt
   const supabase = await createClient()
   const [listRes, itemsRes] = await Promise.all([
     supabase.from('lists').select('description, template').eq('id', listId).eq('is_public', true).maybeSingle(),
-    supabase.from('list_items').select('media_id, position, note').eq('list_id', listId),
+    fetchAllRows<{ media_id: string; position: number | null; note: string | null }>(() =>
+      supabase.from('list_items').select('media_id, position, note').eq('list_id', listId)
+    ),
   ])
   if (listRes.error || itemsRes.error || !listRes.data) return null
   const meta = listRes.data as { description?: string | null; template?: string | null }
   const items = new Map<string, { position: number | null; note: string | null }>()
-  for (const row of (itemsRes.data ?? []) as Array<{ media_id: string; position: number | null; note: string | null }>) {
+  for (const row of itemsRes.data ?? []) {
     items.set(row.media_id, { position: typeof row.position === 'number' ? row.position : null, note: row.note ?? null })
   }
   return { description: meta.description ?? null, template: toTemplate(meta.template), items }

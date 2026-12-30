@@ -24,7 +24,7 @@ import { track } from '@/lib/analytics/track'
 import { createLogger } from '@/lib/logger'
 import { rating10ToScore, scoreToRating10, storedRating10 } from '@/lib/library/rating'
 import { RATING_SCALE_KEY, readRatingScale } from '@/lib/library/scale'
-import { mapLog, parseLogInput, readDiary, today } from '@/lib/library/diary'
+import { DIARY_MORE, mapLog, parseLogInput, readDiary, today } from '@/lib/library/diary'
 import { isDemoUser } from '@/lib/demo'
 import {
   episodeColumns,
@@ -283,16 +283,22 @@ export async function addPendingBulk(
 
 /**
  * Escala (preferencia ½★ o /10) y apuntes del diario: los de un
- * título o, sin `mediaId`, los últimos 100 con su ficha.
+ * título o, sin `mediaId`, 100 con su ficha desde `offset`.
  */
 export async function readDiaryConfig(
   supabase: SupabaseClient,
   user: User,
-  mediaId: string | undefined
+  mediaId: string | undefined,
+  offset?: number
 ): Promise<ServiceResult<DiaryConfig>> {
   const scale = readRatingScale(user)
   try {
-    const diary = await readDiary(supabase, user.id, { mediaId, limit: mediaId ? 50 : 100, withMedia: !mediaId })
+    const diary = await readDiary(supabase, user.id, {
+      mediaId,
+      limit: mediaId ? 50 : DIARY_MORE,
+      offset,
+      withMedia: !mediaId,
+    })
     return success({ enabled: true, scale, logs: diary.logs })
   } catch (err) {
     log.error('Failed to read diary', { err, userId: user.id })

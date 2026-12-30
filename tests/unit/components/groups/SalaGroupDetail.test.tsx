@@ -243,5 +243,6 @@ describe('SalaGroupDetail (G3): invitar amigos', () => {
     client.fetchInvitableFriends.mockResolvedValueOnce([])
     fireEvent.click(within(dialog).getByRole('button', { name: 'errors.tryAgain' }))
     await waitFor(() => expect(dialog.textContent).toContain('groups.noInvitableFriends'))
+    expect(within(dialog).getByRole('link', { name: 'chat.sala.goToFriends' })).toHaveAttribute('href', expect.stringContaining('/friends'))
   })
 })

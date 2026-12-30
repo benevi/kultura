@@ -8,10 +8,6 @@ const AUTH_USER = { id: 'user-001' }
 
 const mockGetUser = vi.fn()
 
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn().mockResolvedValue('es'),
-}))
-
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () => ({
     auth: { getUser: mockGetUser },
@@ -194,5 +190,17 @@ describe('GET /api/ai-recommendations', () => {
     await GET(REQ())
 
     expect(mockGetDaily).toHaveBeenCalledWith('user-001', ['Thriller', 'Drama'], 'es', expect.anything())
+  })
+
+  it('pedidas desde una página en inglés, van en inglés', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
+    mockGetDaily.mockResolvedValue({ recommendations: [], source: 'match' })
+
+    const { GET } = await import('@/app/api/ai-recommendations/route')
+    const url = 'http://localhost/api/ai-recommendations'
+    await GET(new Request(url, { headers: { referer: 'http://localhost/en/home' } }))
+
+    expect(mockReadToday).toHaveBeenCalledWith('user-001', 'en')
+    expect(mockGetDaily).toHaveBeenCalledWith('user-001', ['Thriller', 'Drama'], 'en', expect.anything())
   })
 })

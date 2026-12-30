@@ -14,10 +14,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DbUserMediaLog, DbMedia } from '@/types/supabase'
 import type { DiaryLog, DiaryLogInput } from '@/types/library'
 import { isValidRating10 } from './rating'
+import { DIARY_MORE, DIARY_PAGE } from './diary-page'
+
+export { DIARY_MORE, DIARY_PAGE }
 
 export const REVIEW_MAX = 5000
 export const PRIVATE_NOTE_MAX = 2000
-export const DIARY_PAGE = 200
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -110,21 +112,27 @@ export type DiaryRead = { migrated: true; logs: DiaryLog[] }
 /**
  * El diario de una persona, del más reciente al más antiguo (fecha y, a igual
  * fecha, orden de alta). Con `mediaId`, solo los apuntes de ese título.
+ * Con `offset`, los que siguen a los ya leídos.
  */
 export async function readDiary(
   supabase: SupabaseClient,
   userId: string,
-  options: { mediaId?: string; limit?: number; withMedia?: boolean } = {}
+  options: { mediaId?: string; limit?: number; offset?: number; withMedia?: boolean } = {}
 ): Promise<DiaryRead> {
   let query = supabase
     .from('user_media_logs')
     .select(options.withMedia ? `${LOG_COLUMNS}, media(title, poster, year)` : LOG_COLUMNS)
     .eq('user_id', userId)
   if (options.mediaId) query = query.eq('media_id', options.mediaId)
-  const { data, error } = await query
+  const limit = options.limit ?? DIARY_PAGE
+  // `id` deshace los empates: si no, dos páginas podrían repetir o saltarse un apunte.
+  const ordered = query
     .order('watched_on', { ascending: false })
     .order('created_at', { ascending: false })
-    .limit(options.limit ?? DIARY_PAGE)
+    .order('id', { ascending: false })
+  const { data, error } = await (options.offset
+    ? ordered.range(options.offset, options.offset + limit - 1)
+    : ordered.limit(limit))
   if (error) throw new Error(`Failed to read diary: ${error.message}`)
   return { migrated: true, logs: ((data ?? []) as unknown as LogRow[]).map(mapLog) }
 }

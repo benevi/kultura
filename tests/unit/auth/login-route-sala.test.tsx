@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("next-intl/server", () => ({
+  getLocale: () => Promise.resolve("es"),
   getTranslations: async (arg: string | { namespace: string }) => {
     const ns = typeof arg === "string" ? arg : arg.namespace;
     const messages = es as unknown as Record<string, Record<string, string>>;

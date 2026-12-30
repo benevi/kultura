@@ -6,7 +6,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getUserLists } from '@/lib/social/lists'
-import { ListsClient } from './ListsClient'
+import { ListsClient } from '../ListsClient'
 import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { salaListasEnabled } from '@/lib/flags/sala'

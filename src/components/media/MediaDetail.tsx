@@ -16,13 +16,15 @@ import { posterGradientFeature } from "@/lib/images/poster-gradient";
 import { Suspense, type ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { MediaItem, StreamingProvider } from "@/types/media";
-import type { LibraryEntry } from "@/types/library";
+import type { LibraryEntry, RatingScale } from "@/types/library";
 import type { SteamInfo } from "@/lib/api/steam";
 import type { SourceLink } from "@/lib/media/source-link";
 import { googleBooksUrl, googleBooksVolumeId } from "@/lib/media/google-books";
 import type { KulturaRating } from "@/lib/media/kultura-rating";
 import { mediaPath } from "@/lib/media/seo";
 import { synopsisLang } from "@/lib/media/synopsis-lang";
+import { resolveApiLocale } from "@/lib/api/locale";
+import { languageSection } from "@/lib/translate/language";
 import { languageName, originalTitleFact, shownTitleLang } from "@/lib/media/original-title";
 import { Link } from "@/i18n/navigation";
 import { KButton } from "@/components/ui/KButton";
@@ -112,6 +114,8 @@ interface MediaDetailProps {
    * este título ("Compartir mi nota"). Solo para el dueño de la nota.
    */
   shareRating?: { path: string; rating: string } | null;
+  /** Escala de notas de la persona con sesión (½★ o /10). */
+  ratingScale?: RatingScale;
   /**
    * Fase 8.5 (bandera `SALA_FICHA`, la lee la página): la sala de «Sala»
    * arriba del todo, con el único `h1` (F1), y debajo la franja de datos y la
@@ -222,6 +226,7 @@ export async function MediaDetail({
   breadcrumbs = [],
   adaptations,
   shareRating,
+  ratingScale,
   sala = false,
   salaExtras,
   salaDepth,
@@ -232,6 +237,8 @@ export async function MediaDetail({
   const tAi = await getTranslations("aiRecommendations");
   const tCommon = await getTranslations("common");
   const locale = await getLocale();
+  // RAWG manda algunas sinopsis en inglés y en español seguidas.
+  const synopsis = item.synopsis && languageSection(item.synopsis, resolveApiLocale(locale));
   const extraDetail = getExtraDetailValue(item);
   const googleVolumeId = googleBooksVolumeId(item);
   const typeLabel = tMedia(item.type as Parameters<typeof tMedia>[0]);
@@ -306,6 +313,7 @@ export async function MediaDetail({
       mediaId={item.id}
       mediaCache={libraryMediaCache}
       initialEntry={initialEntry}
+      ratingScale={ratingScale}
       toastLabels={{ region: t("salaToastRegion"), dismiss: t("salaToastDismiss"), hint: t("salaToastHint") }}
     />
   ) : (
@@ -456,19 +464,19 @@ export async function MediaDetail({
             facts={salaFacts}
             synopsisHeading={t("synopsis")}
             synopsis={
-              item.synopsis ? (
+              synopsis ? (
                 <Suspense
                   fallback={
                     <SynopsisSection
-                      text={item.synopsis}
-                      lang={synopsisLang(item.synopsis, locale)}
+                      text={synopsis}
+                      lang={synopsisLang(synopsis, locale)}
                       variant="sala"
-                      langName={languageName(synopsisLang(item.synopsis, locale) ?? null, locale)}
+                      langName={languageName(synopsisLang(synopsis, locale) ?? null, locale)}
                     />
                   }
                 >
                   <TranslatedSynopsis
-                    text={item.synopsis}
+                    text={synopsis}
                     mediaId={item.id}
                     cacheOnly={!isAuthenticated}
                     variant="sala"
@@ -641,6 +649,7 @@ export async function MediaDetail({
                     mediaId={item.id}
                     mediaCache={libraryMediaCache}
                     initialEntry={initialEntry}
+                    ratingScale={ratingScale}
                     isAuthenticated
                   />
                   <div className="flex items-center gap-2.5 flex-wrap">
@@ -694,7 +703,7 @@ export async function MediaDetail({
             )}
 
             {/* Sinopsis */}
-            {item.synopsis && (
+            {synopsis && (
               <section>
                 <h2 className={sectionTitle}>{t("synopsis")}</h2>
                 {/* E-SINOPSIS-I18N: AniList, RAWG y ComicVine solo publican
@@ -703,10 +712,10 @@ export async function MediaDetail({
                     espera y nunca se queda sin sinopsis. Sin sesión solo se
                     usa una traducción ya hecha (tope de IA, D-06). */}
                 <Suspense
-                  fallback={<SynopsisSection text={item.synopsis} lang={synopsisLang(item.synopsis, locale)} />}
+                  fallback={<SynopsisSection text={synopsis} lang={synopsisLang(synopsis, locale)} />}
                 >
                   <TranslatedSynopsis
-                    text={item.synopsis}
+                    text={synopsis}
                     mediaId={item.id}
                     cacheOnly={!isAuthenticated}
                   />

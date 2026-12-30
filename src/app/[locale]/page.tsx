@@ -6,6 +6,7 @@ import { renderDataAttribution } from "@/components/legal/DataAttribution";
 import { legalFooterLinks } from "@/lib/legal/footer-links";
 import { getLandingMedia } from "@/lib/landing/media";
 import { buildLandingScenes } from "@/lib/landing/scenes";
+import { localizeScenes } from "@/lib/landing/titles";
 import { faqJsonLd, faqKeys, type FaqItem } from "@/lib/landing/faq";
 import { env } from "@/lib/env.server";
 import { salaEntradaForAll } from "@/lib/flags/sala";
@@ -73,7 +74,7 @@ export default async function HomePage({ params }: Props) {
     getLandingMedia(),
   ]);
   // Imágenes de la semana; el hueco que falte usa el respaldo fijo.
-  const scenes = buildLandingScenes(media);
+  const scenes = await localizeScenes(buildLandingScenes(media), locale);
   // E-DEMO: el botón solo existe si la cuenta demo está configurada.
   const demo = env.DEMO_USER_EMAIL ? t("hero.demo") : undefined;
   // En5a: la portada en «Sala» solo con SALA_ENTRADA=1 (sigue estática, [Q3]).

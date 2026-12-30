@@ -85,6 +85,18 @@ export function detectLanguage(text: string | null | undefined): DetectedLanguag
   return "unknown";
 }
 
+/** RAWG manda algunas fichas dos veces: en inglés y, tras una línea «Español», en español. */
+const SPANISH_SECTION = /\r?\n\s*Español\s*\r?\n/;
+
+/** La parte del texto en el idioma pedido si trae los dos; si no, el texto entero. */
+export function languageSection(text: string, target: ApiLocale): string {
+  const mark = SPANISH_SECTION.exec(text);
+  if (!mark) return text;
+  const english = text.slice(0, mark.index).trim();
+  const spanish = text.slice(mark.index + mark[0].length).trim();
+  return (target === "es" ? spanish : english) || text;
+}
+
 /**
  * ¿Hace falta traducir este texto al locale activo?
  *

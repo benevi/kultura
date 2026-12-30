@@ -124,8 +124,11 @@ export const libraryDeleteResultSchema = z.null()
 
 // ── /api/library/diary, /prefs y /progress ──────────────────────────────────
 
-/** GET /api/library/diary: con `mediaId`, los apuntes de ese título; sin él, los últimos. */
-export const diaryQuerySchema = z.object({ mediaId: mediaIdSchema.optional() })
+/** GET /api/library/diary: con `mediaId`, los apuntes de ese título; sin él, 100 desde `offset`. */
+export const diaryQuerySchema = z.object({
+  mediaId: mediaIdSchema.optional(),
+  offset: z.coerce.number().int().min(0).max(100_000).optional(),
+})
 
 /** DELETE /api/library/diary. */
 export const diaryDeleteSchema = z.object({ id: uuidSchema })

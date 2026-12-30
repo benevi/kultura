@@ -35,7 +35,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import OfflinePage, { dynamicParams, generateMetadata, generateStaticParams } from "@/app/[locale]/offline/page";
-import ChatLoading from "@/app/[locale]/(app)/chat/loading";
+import ChatLoading from "@/app/[locale]/(app)/chat/(indice)/loading";
 import NotificationsLoading from "@/app/[locale]/(app)/notifications/loading";
 
 const ROOT = path.resolve(__dirname, "../../..");

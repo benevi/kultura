@@ -64,6 +64,7 @@ const STATIC_PATHS = [
   "/en/terms",
   "/es/legal",
   "/en/accessibility",
+  "/es/help",
   "/es/offline",
   "/es/series",
   "/en/anime",

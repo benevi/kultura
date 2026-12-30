@@ -16,7 +16,7 @@ const { LIST_ID, GROUP_ID } = require("./fixtures.cjs");
 interface DialogCase {
   name: string;
   path: string;
-  opener: string;
+  opener: string | RegExp;
   title: string | RegExp;
   role?: "dialog" | "alertdialog";
   sheet?: boolean;
@@ -38,7 +38,13 @@ const DIALOGS: DialogCase[] = [
     title: "¿Eliminar tu cuenta?",
     role: "alertdialog",
   },
-  { name: "InviteFriendsModal", path: `/es/groups/${GROUP_ID}`, opener: "Invitar", title: "Invitar amigos" },
+  {
+    name: "InviteFriendsModal",
+    path: `/es/groups/${GROUP_ID}`,
+    // En «Sala» el botón dice «Invitar amigos».
+    opener: /^Invitar( amigos)?$/,
+    title: "Invitar amigos",
+  },
   {
     name: "LibraryStatusModal",
     path: "/es/media/movie/550",
@@ -215,6 +221,7 @@ test("Hoja: arrastrar el asa hacia abajo la cierra (MOV-8)", async ({ page }, te
   await page.getByRole("button", { name: "Nueva lista", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Crear lista" });
   await expect(dialog).toBeVisible();
+  test.skip((await page.locator("[data-sala-dialog]").count()) > 0, "`SalaDialog` no lleva asa: se cierra con su botón o Esc.");
   const handle = page.getByTestId("sheet-handle");
   const box = (await handle.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

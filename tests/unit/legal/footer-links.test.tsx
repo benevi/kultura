@@ -12,12 +12,13 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 const t = (key: string) => `[${key}]`;
 
 describe("legalFooterLinks", () => {
-  it("da los cuatro documentos en el orden de los pies", () => {
+  it("da los cuatro documentos y la ayuda en el orden de los pies", () => {
     expect(legalFooterLinks(t)).toEqual([
       { key: "privacy", href: "/privacy", text: "[nav.privacy]" },
       { key: "terms", href: "/terms", text: "[nav.terms]" },
       { key: "notice", href: "/legal", text: "[nav.notice]" },
       { key: "accessibility", href: "/accessibility", text: "[nav.accessibility]" },
+      { key: "help", href: "/help", text: "[nav.help]" },
     ]);
   });
 
@@ -42,6 +43,7 @@ describe("LandingFooter", () => {
       "/es/terms",
       "/es/legal",
       "/es/accessibility",
+      "/es/help",
       "/en/series",
     ]);
     expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("hreflang", "en");

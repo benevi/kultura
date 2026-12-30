@@ -217,8 +217,8 @@ test.describe("con «Sala»", () => {
     await expect(score).toHaveValue("all");
     await score.selectOption("4");
     await expect(page).toHaveURL(/[?&]score=4/);
-    // Matrix (8/10) y Elden Ring (7/10, 4 estrellas redondeando) quedan; el manga, sin nota, no.
-    await expect(page.locator("[data-sala-library-count]")).toHaveText("2 títulos");
+    // Queda Matrix (8/10); Elden Ring (7/10, 3,5 estrellas) y el manga, sin nota, no.
+    await expect(page.locator("[data-sala-library-count]")).toHaveText("1 título");
 
     const fav = page.getByRole("switch", { name: es.library.sala.favoritesOnly });
     await expect(fav).toBeVisible();

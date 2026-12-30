@@ -358,4 +358,6 @@ export const LIMITS = {
    * filtrando; frena a un script que vacía los cupos de RAWG o ComicVine.
    */
   discover: { windowMs: 60_000, max: 120 },
+  /** GET /api/landing/sources — lo pide una tarea semanal, 10 req/min por IP. */
+  landing_sources: { windowMs: 60_000, max: 10 },
 } as const

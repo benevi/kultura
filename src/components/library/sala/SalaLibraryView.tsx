@@ -37,6 +37,7 @@ import { SalaSelect } from '@/components/sala/SalaSelect'
 import { SalaSwitch } from '@/components/sala/SalaSwitch'
 import { SalaBlockState } from '@/components/sala/SalaBlockState'
 import { SalaLibraryGrid, type SalaLibraryGridProps } from '@/components/library/sala/SalaLibraryGrid'
+import { useChunkedList } from '@/components/library/useChunkedList'
 import { LIBRARY_SORTS, parseLibrarySort, sortLibrary } from '@/lib/library/sort'
 import type { LibraryStatus } from '@/types/library'
 
@@ -132,7 +133,7 @@ export function SalaLibraryView(props: SalaLibraryViewProps) {
                     'transition-colors duration-sala-fast ease-sala motion-reduce:transition-none',
                     FOCO,
                     view === v
-                      ? 'bg-sala-ink text-sala-background'
+                      ? 'bg-sala-ink text-sala-background forced-colors:underline forced-colors:decoration-4 forced-colors:underline-offset-4'
                       : 'text-sala-ink sala-hover:bg-sala-panel'
                   )}
                 >
@@ -180,6 +181,8 @@ function Collection({ entries, scale, onSaved, toastLabels, counts, filters, onF
 
   const sort = parseLibrarySort(filters.sort)
   const sorted = useMemo(() => sortLibrary(entries, sort, locale), [entries, sort, locale])
+
+  const chunk = useChunkedList(sorted)
 
   const panelActive = (filters.type !== 'all' ? 1 : 0) + (filters.score !== 'all' ? 1 : 0) + (filters.favorites ? 1 : 0)
   const anyActive = panelActive > 0 || filters.status !== 'all'
@@ -287,7 +290,9 @@ function Collection({ entries, scale, onSaved, toastLabels, counts, filters, onF
             <option value="all">{tS('scoreAny')}</option>
             {SCORES.map((score) => (
               <option key={score} value={score}>
-                {score === '5' ? tS('scoreTop') : tS('scoreMin', { stars: Number(score) })}
+                {scale === 'ten'
+                  ? tS('scoreMinTen', { score: Number(score) * 2 })
+                  : score === '5' ? tS('scoreTop') : tS('scoreMin', { stars: Number(score) })}
               </option>
             ))}
           </SalaSelect>
@@ -314,7 +319,14 @@ function Collection({ entries, scale, onSaved, toastLabels, counts, filters, onF
           }
         />
       ) : (
-        <SalaLibraryGrid entries={sorted} scale={scale} onSaved={onSaved} toastLabels={toastLabels} />
+        <div ref={chunk.ref}>
+          <SalaLibraryGrid entries={chunk.visible} scale={scale} onSaved={onSaved} toastLabels={toastLabels} />
+          {chunk.hasMore ? (
+            <SalaButton variant="secondary" onClick={chunk.showMore} className="mx-auto mt-10 flex">
+              {t('showMore', { shown: chunk.visible.length, total: sorted.length })}
+            </SalaButton>
+          ) : null}
+        </div>
       )}
     </>
   )

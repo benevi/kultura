@@ -43,6 +43,7 @@ describe("páginas cacheables", () => {
     "src/app/[locale]/terms/page.tsx",
     "src/app/[locale]/legal/page.tsx",
     "src/app/[locale]/accessibility/page.tsx",
+    "src/app/[locale]/help/page.tsx",
     "src/app/[locale]/offline/page.tsx",
     // F1 (D2): mini-landings de cuña.
     "src/app/[locale]/series/page.tsx",

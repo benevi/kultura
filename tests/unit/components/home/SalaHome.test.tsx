@@ -128,12 +128,10 @@ describe('SalaHomeCircle', () => {
     expect(within(list).getAllByRole('listitem')[1]).toHaveTextContent('home.sala.friends:{"count":1}')
   })
 
-  it('vacío: dice qué habrá aquí y lleva a Amigos', async () => {
+  it('vacío: la fila no sale (la actividad de amigos ya lo dice)', async () => {
     mockFetch.mockResolvedValue([])
-    render(<SalaHomeCircle />)
-    expect(await screen.findByRole('heading', { level: 3, name: 'home.noFriends' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'home.addFriends' })).toHaveAttribute('href', '/friends')
-    expect(screen.queryByRole('listitem')).toBeNull()
+    const { container } = render(<SalaHomeCircle />)
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
   })
 
   it('si falla, lo dice (role="alert") con «Reintentar», que vuelve a pedir y deja el foco en el encabezado', async () => {

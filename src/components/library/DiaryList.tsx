@@ -7,13 +7,14 @@
 // reseña (las que tienen spoilers, ocultas hasta pulsar). Solo lo ve su dueño.
 // ============================================================
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { KButton } from '@/components/ui/KButton'
 import { PosterFrame } from '@/components/media/PosterFrame'
 import { useToastContext } from '@/components/ui/ToastProvider'
-import { deleteDiaryLog } from '@/lib/library/actions'
+import { deleteDiaryLog, fetchOlderDiary } from '@/lib/library/actions'
+import { DIARY_MORE, DIARY_PAGE } from '@/lib/library/diary-page'
 import { formatDiaryDate, formatDiaryMonth } from '@/lib/library/dates'
 import { formatRating } from '@/lib/library/rating'
 import type { DiaryLog, RatingScale } from '@/types/library'
@@ -47,6 +48,34 @@ export function DiaryList({ logs: initialLogs, scale }: DiaryListProps) {
   const [logs, setLogs] = useState(initialLogs)
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
   const [deleting, setDeleting] = useState<string | null>(null)
+  // El servidor manda la primera página; el resto se pide aquí.
+  const [hasMore, setHasMore] = useState(initialLogs.length >= DIARY_PAGE)
+  const [loadingMore, setLoadingMore] = useState(false)
+  /** Primer apunte recién cargado: recibe el foco, porque el botón puede irse. */
+  const firstNew = useRef<string | null>(null)
+  const region = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!firstNew.current) return
+    region.current?.querySelector<HTMLElement>(`[data-log="${firstNew.current}"] a`)?.focus()
+    firstNew.current = null
+  }, [logs])
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const older = await fetchOlderDiary(logs.length)
+      const known = new Set(logs.map((l) => l.id))
+      const fresh = older.filter((l) => !known.has(l.id))
+      firstNew.current = fresh[0]?.id ?? null
+      setHasMore(older.length >= DIARY_MORE)
+      setLogs([...logs, ...fresh])
+    } catch {
+      showError(t('loadMoreFailed'))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   async function remove(log: DiaryLog) {
     setDeleting(log.id)
@@ -80,7 +109,7 @@ export function DiaryList({ logs: initialLogs, scale }: DiaryListProps) {
   }
 
   return (
-    <div className="flex flex-col gap-8" aria-label={t('listLabel')} role="region">
+    <div ref={region} className="flex flex-col gap-8" aria-label={t('listLabel')} role="region">
       {byMonth(logs).map((group) => (
         <section key={group.month} aria-labelledby={`diary-${group.month}`} className="flex flex-col gap-3">
           <h2
@@ -97,7 +126,7 @@ export function DiaryList({ logs: initialLogs, scale }: DiaryListProps) {
               const isHidden = log.spoiler && !revealed.has(log.id)
               const reviewId = `diary-review-${log.id}`
               return (
-                <li key={log.id} className="flex gap-4 rounded-bento bg-surface-default p-3">
+                <li key={log.id} data-log={log.id} className="flex gap-4 rounded-bento bg-surface-default p-3">
                   {/* Portada con tamaño fijo y gradiente detrás (CLS 0). */}
                   <PosterFrame
                     seed={log.mediaId}
@@ -163,7 +192,7 @@ export function DiaryList({ logs: initialLogs, scale }: DiaryListProps) {
                       size="sm"
                       onClick={() => remove(log)}
                       loading={deleting === log.id}
-                      disabled={deleting !== null}
+                      disabled={deleting !== null || loadingMore}
                       aria-label={t('deleteLog', { title, date })}
                     >
                       {t('delete')}
@@ -175,6 +204,18 @@ export function DiaryList({ logs: initialLogs, scale }: DiaryListProps) {
           </ul>
         </section>
       ))}
+      {hasMore ? (
+        <KButton
+          type="button"
+          variant="secondary"
+          onClick={loadMore}
+          loading={loadingMore}
+          disabled={deleting !== null}
+          className="self-center"
+        >
+          {t('loadMore')}
+        </KButton>
+      ) : null}
     </div>
   )
 }
