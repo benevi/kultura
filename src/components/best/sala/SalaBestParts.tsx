@@ -221,3 +221,6 @@ export function SalaBestCover({
     </span>
   );
 }
+
+/** Aviso en su sitio (vacío, provisional, proveedor caído): panel con borde. */
+export const NOTE = "max-w-prose border-2 border-sala-border bg-sala-panel p-4 text-sala-ink";

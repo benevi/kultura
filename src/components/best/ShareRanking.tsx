@@ -14,36 +14,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { KButton } from "@/components/ui/KButton";
 import { preloadShareImage, prepareShareImage, shareNative } from "@/components/pwa/share";
-import { CONTENIDO, TEXTO, salaButtonClasses } from "@/components/sala/sala-button-classes";
 
 interface ShareRankingProps {
   /** Ruta con locale, p. ej. "/es/best/anime/2026". */
   path: string;
   title: string;
-  /** `sala`: los botones de «Sala» (`SALA_MARCA`, la lee el servidor). */
-  skin?: "sala";
-}
-
-/** El botón de «Sala» sin `SalaButton`: sus clases, para no sumar su JS a /best. */
-function SalaShareButton({
-  variant,
-  className,
-  icon,
-  children,
-  ...props
-}: React.ComponentPropsWithRef<"button"> & { variant: "primary" | "secondary"; icon?: React.ReactNode }) {
-  return (
-    <button {...props} className={salaButtonClasses(variant, className)}>
-      <span className={CONTENIDO}>
-        {icon}
-        <span className={TEXTO}>{children}</span>
-      </span>
-    </button>
-  );
+  /** Clases de «Sala» (`SALA_MARCA`), hechas en el servidor: no suman JS. */
+  skin?: { primary: string; secondary: string; wide: string; content: string; text: string };
 }
 
 export function ShareRanking({ path, title, skin }: ShareRankingProps) {
-  const sala = skin === "sala";
   const t = useTranslations("best.share");
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -113,35 +93,37 @@ export function ShareRanking({ path, title, skin }: ShareRankingProps) {
 
   return (
     <div ref={rootRef} role="group" aria-label={t("label")} className="flex flex-wrap items-center gap-2">
-      {sala ? (
-        <SalaShareButton
+      {skin ? (
+        <button
           ref={toggleRef}
           type="button"
-          variant="primary"
+          className={skin.primary}
           aria-expanded={open}
           aria-controls={menuId}
           onClick={share}
           onPointerEnter={() => void prepareShareImage(path)}
           onFocus={() => void prepareShareImage(path)}
-          icon={icon}
         >
-          {t("action")}
-        </SalaShareButton>
+          <span className={skin.content}>
+            {icon}
+            <span className={skin.text}>{t("action")}</span>
+          </span>
+        </button>
       ) : (
-      <KButton
-        ref={toggleRef}
-        type="button"
-        variant="tonal"
-        size="lg"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={share}
-        onPointerEnter={() => void prepareShareImage(path)}
-        onFocus={() => void prepareShareImage(path)}
-      >
-        {icon}
-        {t("action")}
-      </KButton>
+        <KButton
+          ref={toggleRef}
+          type="button"
+          variant="tonal"
+          size="lg"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={share}
+          onPointerEnter={() => void prepareShareImage(path)}
+          onFocus={() => void prepareShareImage(path)}
+        >
+          {icon}
+          {t("action")}
+        </KButton>
       )}
       {/* Atributo `hidden` (lo respeta el árbol de accesibilidad) y además la
           clase: con `flex` siempre puesta, la clase ganaría al atributo. */}
@@ -155,18 +137,18 @@ export function ShareRanking({ path, title, skin }: ShareRankingProps) {
         role="group"
         className={`${open ? "grid sm:flex" : "hidden"} w-full grid-cols-2 gap-2 sm:w-auto sm:flex-wrap sm:items-center`}
       >
-        {sala ? (
-          <>
-            <SalaShareButton type="button" variant="secondary" className="col-span-2" onClick={copy}>
-              {t("copy")}
-            </SalaShareButton>
-            <SalaShareButton type="button" variant="secondary" aria-label={t("onX")} onClick={onX}>
-              X
-            </SalaShareButton>
-            <SalaShareButton type="button" variant="secondary" aria-label={t("onWhatsApp")} onClick={onWhatsApp}>
-              WhatsApp
-            </SalaShareButton>
-          </>
+        {skin ? (
+          [
+            [skin.wide, undefined, copy, t("copy")] as const,
+            [skin.secondary, t("onX"), onX, "X"] as const,
+            [skin.secondary, t("onWhatsApp"), onWhatsApp, "WhatsApp"] as const,
+          ].map(([className, label, onClick, children]) => (
+            <button key={String(children)} type="button" className={className} aria-label={label} onClick={onClick}>
+              <span className={skin.content}>
+                <span className={skin.text}>{children}</span>
+              </span>
+            </button>
+          ))
         ) : (
           <>
             <KButton type="button" variant="secondary" size="lg" className="col-span-2" onClick={copy}>
@@ -181,7 +163,7 @@ export function ShareRanking({ path, title, skin }: ShareRankingProps) {
           </>
         )}
       </div>
-      <span role="status" aria-live="polite" className={sala ? "sala-type-small text-sala-success" : "text-sm font-bold text-accent-positive"}>
+      <span role="status" aria-live="polite" className={skin ? "sala-type-small text-sala-success" : "text-sm font-bold text-accent-positive"}>
         {copied ? t("copied") : ""}
       </span>
     </div>

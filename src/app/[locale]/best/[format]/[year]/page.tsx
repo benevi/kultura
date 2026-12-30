@@ -30,7 +30,7 @@ import {
 } from "@/lib/best/best-of";
 import { bestLocale, bestMetadata, rankingJsonLd, serializeJsonLd, type Crumb } from "@/lib/best/seo";
 import { localeHref } from "@/lib/best/links";
-import { SalaBestRanking } from "@/components/best/sala/SalaBestPages";
+import { SalaBestRanking } from "@/components/best/sala/SalaBestRanking";
 import { salaMarcaForAll } from "@/lib/flags/sala";
 import { dateLocale } from "@/lib/utils/date-locale";
 
