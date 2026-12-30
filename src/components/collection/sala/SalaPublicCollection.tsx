@@ -158,7 +158,7 @@ export async function SalaPublicCollection({
   const hiddenTitle = tp('libraryHidden', { username })
 
   const content = (
-    <main id="main" data-sala-profile="public" className="page-grid [&>*]:max-w-6xl flex-1 py-6 md:py-8 flex flex-col gap-8 md:gap-10">
+    <main id="main" data-sala-profile="public" data-sala-publica="" className="page-grid [&>*]:max-w-6xl flex-1 py-6 md:py-8 flex flex-col gap-8 md:gap-10">
       {invite ? (
         <SalaProfileInviteLazy
           title={ti('bannerTitle', { username })}

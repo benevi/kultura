@@ -68,7 +68,7 @@ describe("ACC-4 — contraste de error, campo y foco", () => {
 });
 
 describe("fondo de la página en «Sala»", () => {
-  const rule = /:root:has\(\[data-sala-header\], \[data-sala-entrada\]\) \{\s*--surface-base: (#[0-9a-f]{6});/.exec(GLOBALS_CSS);
+  const rule = /:root:has\(\[data-sala-header\], \[data-sala-entrada\], \[data-sala-publica\]\) \{\s*--surface-base: (#[0-9a-f]{6});/.exec(GLOBALS_CSS);
 
   it("es el fondo oscuro de «Sala»", () => {
     expect(rule?.[1]).toBe(SALA_COLOR.dark.background);

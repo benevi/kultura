@@ -66,6 +66,7 @@ export async function SalaRatedTitle({ locale, view, chrome, registerHref }: Sal
     <main
       id="main"
       data-sala-profile="rating"
+      data-sala-publica=""
       className="page-grid [&>*]:max-w-6xl flex-1 py-6 md:py-8 flex flex-col gap-10 md:gap-12"
     >
       <SalaProfileReviewLazy

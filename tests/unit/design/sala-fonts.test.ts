@@ -262,6 +262,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/layout/ErrorState.tsx",
       "src/components/layout/sala/SalaAuthHeader.tsx",
       "src/components/layout/sala/SalaChromeStyles.tsx",
+      "src/components/layout/sala/SalaNotFound.tsx",
       "src/components/library/sala/SalaGridSkeleton.tsx",
       "src/components/library/sala/SalaLibraryGrid.tsx",
       "src/components/lists/sala/SalaListDetail.tsx",
