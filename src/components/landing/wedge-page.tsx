@@ -18,7 +18,9 @@ import { localizeTitles } from "@/lib/landing/titles";
 import { pickWedgePoster } from "@/lib/landing/wedge";
 import { siteShareImage, siteUrl } from "@/lib/site-url";
 import type { Wedge } from "@/lib/analytics/attribution";
+import { salaMarcaForAll } from "@/lib/flags/sala";
 import { WedgeLanding, type WedgeCopy } from "./WedgeLanding";
+import { SalaWedgeLanding } from "./SalaWedgeLanding";
 
 type Locale = "es" | "en";
 const asLocale = (raw: string): Locale => (raw === "en" ? "en" : "es");
@@ -87,6 +89,8 @@ export async function WedgePage({ wedge, rawLocale }: { wedge: Wedge; rawLocale:
   const [poster] = await localizeTitles([pickWedgePoster(buildLandingScenes(media), wedge)], locale);
   const text = wedgeText(t, wedge);
   const other: Locale = locale === "es" ? "en" : "es";
+  // Fase 8.5: en «Sala» con `SALA_MARCA=1` (sin leer cookies: sale del CDN).
+  const sala = salaMarcaForAll();
 
   const copy: WedgeCopy = {
     locale,
@@ -100,9 +104,11 @@ export async function WedgePage({ wedge, rawLocale }: { wedge: Wedge; rawLocale:
       nav: tn("footerNav"),
       links: legalFooterLinks(tl),
       otherLocale: { href: `/${other}/${wedge}`, text: tland("footer.otherLocale"), lang: other },
-      attribution: await renderDataAttribution(),
+      attribution: await (sala ? renderDataAttribution("", { sala: true }) : renderDataAttribution()),
     },
   };
+
+  if (sala) return <SalaWedgeLanding wedge={wedge} poster={poster} copy={copy} base={`/${locale}`} />;
 
   return (
     <div className={kulturaDisplay.variable}>

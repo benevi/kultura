@@ -224,4 +224,18 @@ test.describe("pública con SALA_MARCA=1", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await expectNoHorizontalScroll(page, 320);
   });
+
+  // /best (hub, formato y ranking) y las cuñas: la página entera en «Sala».
+  for (const path of ["/es/best", "/es/best/movie", "/es/best/movie/2026", "/es/series", "/es/anime"]) {
+    test(`${path}: axe y sin desbordes a 320, 390, 768 y 1366 px`, async ({ page }) => {
+      await open(page, path);
+      await expect(page.locator(HEADER)).toBeVisible();
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expectNoBlockingViolations(page, path);
+      for (const width of [320, 390, 768, 1366]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expectNoHorizontalScroll(page, width);
+      }
+    });
+  }
 });

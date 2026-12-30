@@ -21,6 +21,8 @@ import {
 } from "@/lib/best/best-of";
 import { bestLocale, bestMetadata, hubJsonLd, serializeJsonLd, type Crumb } from "@/lib/best/seo";
 import { localeHref } from "@/lib/best/links";
+import { SalaBestFormatHub } from "@/components/best/sala/SalaBestPages";
+import { salaMarcaForAll } from "@/lib/flags/sala";
 
 export const revalidate = 86400;
 
@@ -63,6 +65,37 @@ export default async function BestFormatHubPage({ params }: Props) {
     { name: t("breadcrumb.rankings"), path: "/best" },
     { name: t(`chip.${format}`), path: `/best/${format}` },
   ];
+  const jsonLd = (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: serializeJsonLd(
+          hubJsonLd({
+            locale,
+            path: `/best/${format}`,
+            title,
+            description: t(`formatHub.description.${format}`, { first: BEST_FIRST_YEAR }),
+            crumbs,
+            links: years.map((year) => ({ name: t(`title.${format}`, { year }), path: `/best/${format}/${year}` })),
+          }),
+        ),
+      }}
+    />
+  );
+  // Fase 8.5: en «Sala» con `SALA_MARCA=1` (sin leer cookies: sale del CDN).
+  if (salaMarcaForAll()) {
+    return (
+      <SalaBestFormatHub
+        locale={locale}
+        format={format}
+        title={title}
+        crumbs={crumbs}
+        years={years}
+        rankings={rankings}
+        jsonLd={jsonLd}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -118,21 +151,7 @@ export default async function BestFormatHubPage({ params }: Props) {
         <BestCta locale={locale} year={years[0]} returnTo={localeHref(locale, `/best/${format}`)} />
       </main>
       <Footer />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(
-            hubJsonLd({
-              locale,
-              path: `/best/${format}`,
-              title,
-              description: t(`formatHub.description.${format}`, { first: BEST_FIRST_YEAR }),
-              crumbs,
-              links: years.map((year) => ({ name: t(`title.${format}`, { year }), path: `/best/${format}/${year}` })),
-            }),
-          ),
-        }}
-      />
+      {jsonLd}
     </div>
   );
 }

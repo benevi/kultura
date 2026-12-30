@@ -19,9 +19,11 @@ interface ShareRankingProps {
   /** Ruta con locale, p. ej. "/es/best/anime/2026". */
   path: string;
   title: string;
+  /** Clases de «Sala» (`SALA_MARCA`), hechas en el servidor: no suman JS. */
+  skin?: { primary: string; secondary: string; wide: string; content: string; text: string };
 }
 
-export function ShareRanking({ path, title }: ShareRankingProps) {
+export function ShareRanking({ path, title, skin }: ShareRankingProps) {
   const t = useTranslations("best.share");
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -79,24 +81,50 @@ export function ShareRanking({ path, title }: ShareRankingProps) {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
+  const onX = () =>
+    openWindow(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(fullUrl())}`);
+  const onWhatsApp = () => openWindow(`https://wa.me/?text=${encodeURIComponent(`${text} ${fullUrl()}`)}`);
+
+  const icon = (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+    </svg>
+  );
+
   return (
     <div ref={rootRef} role="group" aria-label={t("label")} className="flex flex-wrap items-center gap-2">
-      <KButton
-        ref={toggleRef}
-        type="button"
-        variant="tonal"
-        size="lg"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={share}
-        onPointerEnter={() => void prepareShareImage(path)}
-        onFocus={() => void prepareShareImage(path)}
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-        </svg>
-        {t("action")}
-      </KButton>
+      {skin ? (
+        <button
+          ref={toggleRef}
+          type="button"
+          className={skin.primary}
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={share}
+          onPointerEnter={() => void prepareShareImage(path)}
+          onFocus={() => void prepareShareImage(path)}
+        >
+          <span className={skin.content}>
+            {icon}
+            <span className={skin.text}>{t("action")}</span>
+          </span>
+        </button>
+      ) : (
+        <KButton
+          ref={toggleRef}
+          type="button"
+          variant="tonal"
+          size="lg"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={share}
+          onPointerEnter={() => void prepareShareImage(path)}
+          onFocus={() => void prepareShareImage(path)}
+        >
+          {icon}
+          {t("action")}
+        </KButton>
+      )}
       {/* Atributo `hidden` (lo respeta el árbol de accesibilidad) y además la
           clase: con `flex` siempre puesta, la clase ganaría al atributo. */}
       {/* En móvil, rejilla de 2 columnas («Copiar enlace» ocupa la fila
@@ -109,31 +137,33 @@ export function ShareRanking({ path, title }: ShareRankingProps) {
         role="group"
         className={`${open ? "grid sm:flex" : "hidden"} w-full grid-cols-2 gap-2 sm:w-auto sm:flex-wrap sm:items-center`}
       >
-        <KButton type="button" variant="secondary" size="lg" className="col-span-2" onClick={copy}>
-          {t("copy")}
-        </KButton>
-        <KButton
-          type="button"
-          variant="secondary"
-          size="lg"
-          aria-label={t("onX")}
-          onClick={() =>
-            openWindow(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(fullUrl())}`)
-          }
-        >
-          X
-        </KButton>
-        <KButton
-          type="button"
-          variant="secondary"
-          size="lg"
-          aria-label={t("onWhatsApp")}
-          onClick={() => openWindow(`https://wa.me/?text=${encodeURIComponent(`${text} ${fullUrl()}`)}`)}
-        >
-          WhatsApp
-        </KButton>
+        {skin ? (
+          [
+            [skin.wide, undefined, copy, t("copy")] as const,
+            [skin.secondary, t("onX"), onX, "X"] as const,
+            [skin.secondary, t("onWhatsApp"), onWhatsApp, "WhatsApp"] as const,
+          ].map(([className, label, onClick, children]) => (
+            <button key={String(children)} type="button" className={className} aria-label={label} onClick={onClick}>
+              <span className={skin.content}>
+                <span className={skin.text}>{children}</span>
+              </span>
+            </button>
+          ))
+        ) : (
+          <>
+            <KButton type="button" variant="secondary" size="lg" className="col-span-2" onClick={copy}>
+              {t("copy")}
+            </KButton>
+            <KButton type="button" variant="secondary" size="lg" aria-label={t("onX")} onClick={onX}>
+              X
+            </KButton>
+            <KButton type="button" variant="secondary" size="lg" aria-label={t("onWhatsApp")} onClick={onWhatsApp}>
+              WhatsApp
+            </KButton>
+          </>
+        )}
       </div>
-      <span role="status" aria-live="polite" className="text-sm font-bold text-accent-positive">
+      <span role="status" aria-live="polite" className={skin ? "sala-type-small text-sala-success" : "text-sm font-bold text-accent-positive"}>
         {copied ? t("copied") : ""}
       </span>
     </div>
