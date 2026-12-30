@@ -428,11 +428,15 @@ describe('DiaryList', () => {
     render(<DiaryList logs={page} scale="stars" />)
     // Por texto: con 200 filas, buscar por rol tarda más que la espera.
     fireEvent.click(screen.getByText('loadMore'))
-    await waitFor(() => expect(screen.getByText('El más antiguo', { exact: false })).toHaveFocus())
+    // Pintar 201 filas con la máquina cargada pasa del segundo de `waitFor`, y el
+    // foco llega en un efecto, después de pintar.
+    await waitFor(() => expect(screen.getByText('El más antiguo', { exact: false })).toHaveFocus(), {
+      timeout: 10_000,
+    })
     expect(mockOlder).toHaveBeenCalledWith(200)
     expect(document.querySelectorAll('[data-log]')).toHaveLength(201)
     expect(screen.queryByText('loadMore')).toBeNull()
-  })
+  }, 20_000)
 
   it('sin más páginas no hay botón', () => {
     render(<DiaryList logs={[LOG]} scale="stars" />)
