@@ -11,6 +11,7 @@ import { MediaGrid } from '@/components/media/MediaGrid'
 import { IconLibrary, IconSearch } from '@/components/icons'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { DiaryList } from '@/components/library/DiaryList'
+import { useChunkedList } from '@/components/library/useChunkedList'
 import { LibraryQuickEdit } from '@/components/library/LibraryQuickEdit'
 import { SalaLibraryViewLazy } from '@/components/library/sala/SalaLibraryViewLazy'
 import type { SalaLibraryGridProps } from '@/components/library/sala/SalaLibraryGrid'
@@ -214,16 +215,16 @@ export function LibraryClient({ entries: serverEntries, diary = null, sala = nul
         .filter((e) => {
           if (currentScore === 'all') return true
           const min = parseInt(currentScore, 10)
-          return e.score !== null && e.score >= min
+          // Con la nota exacta: `score` va redondeada y un 7 de 10 pasaba por 4 estrellas.
+          const rating = e.rating10 ?? (e.score === null ? null : e.score * 2)
+          return rating !== null && rating >= min * 2
         })
         .filter((e) => !onlyFavorites || e.favorite === true),
     [entries, currentType, currentStatus, currentScore, onlyFavorites]
   )
 
-  const mediaItems = useMemo(
-    () => filtered.map((e) => entryToMediaItem(e)),
-    [filtered]
-  )
+  const chunk = useChunkedList(filtered)
+  const mediaItems = useMemo(() => chunk.visible.map((e) => entryToMediaItem(e)), [chunk.visible])
 
   const counts = useMemo(() => {
     const byStatus: Record<string, number> = {}
@@ -417,15 +418,24 @@ export function LibraryClient({ entries: serverEntries, diary = null, sala = nul
 
       {/* Grid */}
       {filtered.length > 0 && (
-        <MediaGrid
-          items={mediaItems}
-          showType
-          requirePoster={false}
-          renderAction={(item) => {
-            const entry = byId.get(item.id)
-            return entry ? <LibraryQuickEdit entry={entry} title={item.title} onSaved={handleSaved} /> : null
-          }}
-        />
+        <>
+          <MediaGrid
+            items={mediaItems}
+            showType
+            requirePoster={false}
+            renderAction={(item) => {
+              const entry = byId.get(item.id)
+              return entry ? <LibraryQuickEdit entry={entry} title={item.title} onSaved={handleSaved} /> : null
+            }}
+          />
+          {chunk.hasMore && (
+            <div className="mt-8 flex justify-center">
+              <KButton variant="secondary" size="md" onClick={chunk.showMore}>
+                {t('showMore', { shown: chunk.visible.length, total: filtered.length })}
+              </KButton>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

@@ -1,4 +1,12 @@
-export default function DiscoverLoading() {
+import { getTranslations } from 'next-intl/server'
+import { SalaGridSkeletonLazy } from '@/components/library/sala/SalaGridSkeletonLazy'
+import { salaDescubrirEnabled } from '@/lib/flags/sala'
+
+export default async function DiscoverLoading() {
+  if (await salaDescubrirEnabled()) {
+    const t = await getTranslations('common')
+    return <SalaGridSkeletonLazy loadingLabel={t('loading')} />
+  }
   return (
     <main className="page-grid py-8">
       {/* Filter bar skeleton */}

@@ -17,7 +17,6 @@ vi.mock("next/cache", () => ({
     return fn;
   },
 }));
-vi.mock("@/lib/env.public", () => ({ publicEnv: { NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co/" } }));
 vi.mock("@/lib/supabase/admin", () => {
   const q = {
     select: () => q,
@@ -38,9 +37,9 @@ const row = {
 };
 
 describe("landing-media", () => {
-  it("construye la URL pública del bucket «landing» sin barras dobles", () => {
+  it("sirve los archivos del bucket «landing» por nuestro dominio, sin barras dobles", () => {
     expect(landingPublicUrl("/2026-11-02/hero-0.jpg")).toBe(
-      "https://abc.supabase.co/storage/v1/object/public/landing/2026-11-02/hero-0.jpg",
+      "/landing/week/2026-11-02/hero-0.jpg",
     );
   });
 

@@ -75,10 +75,13 @@ export async function expectNoBlockingViolations(page: Page, label: string, incl
 export async function expectSalaBodyOnGrid(page: Page) {
   const e = await page.evaluate(() => {
     const left = (sel: string) => {
-      const el = document.querySelector(sel);
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 ? Math.round(r.left) : null;
+      // El primero que se ve: la cabecera de «Sala» pinta símbolo y logotipo
+      // y enseña uno según el ancho.
+      for (const el of document.querySelectorAll(sel)) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return Math.round(r.left);
+      }
+      return null;
     };
     return {
       logo: left("header svg"),
@@ -147,11 +150,16 @@ export async function walkTab(page: Page, maxStops = 40): Promise<FocusStop[]> {
       // Anillo dibujado aparte cuando un `clip-path` recortaría el contorno
       // (portada, A6): un `::after` que sobresale de la caja con fondo, o un
       // envoltorio inmediato que pinta el contorno mientras el hijo tiene el foco.
+      // En las tarjetas de «Sala», el `::after` del enlace cubre la tarjeta y
+      // pinta él el contorno.
       const after = getComputedStyle(el, "::after");
       const pseudoRing =
         after.content !== "none" && after.content !== "normal" && after.position === "absolute" &&
         parseFloat(after.top) < 0 && parseFloat(after.left) < 0 &&
         after.backgroundColor !== "rgba(0, 0, 0, 0)";
+      const afterOutline =
+        after.content !== "none" && after.content !== "normal" &&
+        after.outlineStyle !== "none" && parseFloat(after.outlineWidth) > 0;
       const wrap = el.parentElement;
       const wrapRing = !!wrap && (() => {
         const w = getComputedStyle(wrap);
@@ -187,7 +195,7 @@ export async function walkTab(page: Page, maxStops = 40): Promise<FocusStop[]> {
         tag: el.tagName.toLowerCase(),
         name: (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 60),
         visible,
-        indicator: outline || shadow || pseudoRing || wrapRing,
+        indicator: outline || shadow || pseudoRing || afterOutline || wrapRing,
       };
     });
     if (!stop) continue;

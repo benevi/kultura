@@ -5,6 +5,7 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { notFound } from "next/navigation";
 import { preconnect } from "react-dom";
 import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
+import { CampaignLinks } from "@/components/layout/CampaignLinks";
 import { isAppLocale } from "@/i18n/detect";
 import { SHELL_CLIENT_NAMESPACES, pickMessages } from "@/i18n/client-messages";
 import { shellViewport, shellMetadata } from "@/i18n/metadata";
@@ -92,6 +93,8 @@ export default async function LocaleLayout({
         </NextIntlClientProvider>
         {/* F-28: sin `?t=` (enlaces firmados del correo) en las páginas vistas. */}
         <VercelAnalytics />
+        {/* D-12: los `utm_*` de la visita, en los enlaces al alta. */}
+        <CampaignLinks />
       </body>
     </html>
   );

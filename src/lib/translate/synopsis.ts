@@ -44,7 +44,7 @@ import { anthropicClient } from "@/lib/claude/client";
 import { env } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveApiLocale, type ApiLocale } from "@/lib/api/locale";
-import { needsTranslation } from "@/lib/translate/language";
+import { languageSection, needsTranslation } from "@/lib/translate/language";
 import { createLogger } from "@/lib/logger";
 import { reserveAiCall } from "@/lib/claude/budget";
 
@@ -222,10 +222,9 @@ export async function translateSynopsis({
   mediaId,
   cacheOnly = false,
 }: TranslateSynopsisOptions): Promise<string> {
-  const source = text?.trim() ?? "";
-  if (source.length === 0) return "";
-
   const target = resolveApiLocale(locale);
+  const source = languageSection(text?.trim() ?? "", target);
+  if (source.length === 0) return "";
 
   // Capa 1 — gratis: el proveedor ya lo sirvió en el idioma pedido.
   if (!needsTranslation(source, target)) return source;

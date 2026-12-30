@@ -38,7 +38,8 @@ async function edges(page: Page, content?: string) {
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0 ? r : null;
     };
-    const logo = visible(document.querySelector("header svg"));
+    // «Sala» pinta dos (símbolo y logotipo) y enseña uno según el ancho.
+    const logo = Array.from(document.querySelectorAll("header svg")).map(visible).find(Boolean) ?? null;
     // El encabezado de la página: el h1 visible (Inicio lo tiene solo para
     // lectores de pantalla; ahí, el primer h2).
     const heading =

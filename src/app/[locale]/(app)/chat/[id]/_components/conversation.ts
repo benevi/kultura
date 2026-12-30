@@ -2,6 +2,8 @@
 // KULTURA — /chat/[id]: tipos y utilidades puras de la conversación.
 // ============================================================
 
+import { dateLocale } from '@/lib/utils/date-locale'
+
 export interface Message {
   id: string
   content: string
@@ -30,7 +32,7 @@ export function isTempMessage(message: Pick<Message, 'id'>): boolean {
 }
 
 export function timeLabel(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  return new Intl.DateTimeFormat(dateLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 }
 
 /** Página anterior: va arriba, sin repetir los que ya están. */

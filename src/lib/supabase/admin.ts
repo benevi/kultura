@@ -16,7 +16,7 @@ import type { Database } from '@/types/supabase'
  */
 export function createAdminClient() {
   // env/publicEnv ya validados (Zod): la service-role key existe o el server
-  // no habría arrancado (instrumentation.ts). Acceso a `env` es lazy + memoizado.
+  // no habría arrancado (src/instrumentation.ts). Acceso a `env` es lazy + memoizado.
   return createSupabaseClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     env.SUPABASE_SERVICE_ROLE_KEY,

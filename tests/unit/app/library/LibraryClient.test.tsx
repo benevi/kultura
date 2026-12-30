@@ -78,4 +78,16 @@ describe("Biblioteca — fila de contadores del artboard", () => {
     expect(screen.getByTestId("grid").textContent).toBe("2");
     expect(counterValue("counters.completed")).toBe("3");
   });
+
+  it("la nota mínima mira la nota exacta: un 7 de 10 no llega a 4 estrellas", () => {
+    current = new URLSearchParams("score=4");
+    const rated = [
+      { ...entry(1, "completed"), rating10: 7, score: 4 },
+      { ...entry(2, "completed"), rating10: 8, score: 4 },
+      { ...entry(3, "completed"), rating10: 10, score: 5 },
+      entry(4, "completed"),
+    ];
+    render(<LibraryClient entries={rated} />);
+    expect(screen.getByTestId("grid").textContent).toBe("2");
+  });
 });
