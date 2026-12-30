@@ -66,7 +66,7 @@ test.describe("service worker y modo sin conexión", () => {
     const scope = await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.scope);
     expect(new URL(scope!).pathname).toBe("/");
     const contents = await cacheContents(page);
-    const offline = contents["kultura-offline-v1"] ?? [];
+    const offline = Object.entries(contents).find(([name]) => name.startsWith("kultura-offline-"))?.[1] ?? [];
     expect(offline.filter((p) => p.endsWith("/offline")).sort()).toEqual(["/en/offline", "/es/offline"]);
     // Con sus scripts y hojas, para hidratarse sin red.
     expect(offline.some((p) => /^\/_next\/static\/chunks\/.+\.js$/.test(p))).toBe(true);
@@ -92,8 +92,17 @@ test.describe("service worker y modo sin conexión", () => {
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sin conexión");
     // Los estáticos salen de la caché: la página no se pinta sin estilos.
-    const bg = await page.evaluate(() => getComputedStyle(document.querySelector("main")!).backgroundColor);
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(bg).not.toBe("rgba(0, 0, 0, 0)");
+    // Y con sus fuentes: la del encabezado ha llegado de la caché (con
+    // `SALA_MARCA=1`, la de «Sala», que solo nombra su hoja).
+    const fonts = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const family = getComputedStyle(document.querySelector("h1")!).fontFamily.split(",")[0].replace(/["']/g, "").trim();
+      const faces = Array.from(document.fonts).filter((f) => f.family.replace(/["']/g, "") === family);
+      return { family, loaded: faces.some((f) => f.status === "loaded"), failed: faces.filter((f) => f.status === "error").length };
+    });
+    expect(fonts, JSON.stringify(fonts)).toMatchObject({ loaded: true, failed: 0 });
   });
 
   test("sin red, un enlace interno también acaba en la página offline", async ({ page, context }) => {

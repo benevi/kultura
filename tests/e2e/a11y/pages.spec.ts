@@ -30,6 +30,8 @@ const PUBLIC_PAGES: Array<{ path: string; status?: number }> = [
   { path: "/es/anime" },
   { path: "/es/terms" },
   { path: "/es/esta-pagina-no-existe", status: 404 },
+  // 404 de fuera de `/[locale]` (no pasa por el middleware): la raíz, bilingüe.
+  { path: "/a.php/b", status: 404 },
   // Ficha pública (D-01, F-15): sin sesión, con cabecera pública.
   { path: "/es/media/movie/550" },
 ];

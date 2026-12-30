@@ -121,6 +121,9 @@ export function clientSentryDefines(isServer) {
 const nextConfig = {
   // SEG-10: no anunciar el framework (cabecera X-Powered-By: Next.js).
   poweredByHeader: false,
+  // Fase 8.5: `global-error.tsx` es de cliente y no recibe nada del servidor;
+  // `SALA_MARCA=1` le llega incrustada al construir (solo sí o no).
+  env: { SALA_ERROR_SKIN: process.env.SALA_MARCA?.trim() === "1" ? "sala" : "hoy" },
   webpack(config, { isServer, webpack }) {
     const defines = clientSentryDefines(isServer);
     if (defines) config.plugins.push(new webpack.DefinePlugin(defines));

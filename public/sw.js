@@ -47,7 +47,7 @@
  * (y `tests/unit/push/sw-push.test.ts`, las de push).
  * ============================================================ */
 
-const VERSION = "v108";
+const VERSION = "v109";
 const CACHE_PREFIX = "kultura-";
 const STATIC_CACHE = CACHE_PREFIX + "static-" + VERSION;
 const OFFLINE_CACHE = CACHE_PREFIX + "offline-" + VERSION;
@@ -129,6 +129,18 @@ function extractStaticAssets(html) {
   return unique;
 }
 
+/**
+ * Fuentes latinas que pide una hoja (`url(/_next/static/media/…-latin-…woff2)`):
+ * las de «Sala» no se precargan desde el HTML y sin red no llegarían. Solo las
+ * latinas: es y en no necesitan más, y las CJK son más de cien trozos.
+ */
+function extractCssFonts(css) {
+  const found = String(css || "").match(/\/_next\/static\/media\/[A-Za-z0-9._\-]+\.woff2/g) || [];
+  return found.filter(function (path, i) {
+    return found.indexOf(path) === i && path.indexOf("-latin-") >= 0 && path.indexOf("-latin-ext-") < 0;
+  });
+}
+
 /** Respuesta mínima si ni siquiera la página offline está guardada. */
 function fallbackOfflineResponse(locale) {
   const en = locale === "en";
@@ -175,15 +187,24 @@ async function precacheOffline(strictAssets) {
     extractStaticAssets(page.html).forEach(function (a) { if (assets.indexOf(a) < 0) assets.push(a); });
   });
   const offline = await caches.open(OFFLINE_CACHE);
-  const results = await Promise.allSettled(
-    assets.map(async function (asset) {
-      const hit = (await offline.match(asset)) || (await caches.match(asset, { cacheName: STATIC_CACHE }));
-      if (hit) return { path: asset, response: hit };
-      const response = await fetch(asset);
-      if (!isCacheable(response)) throw new Error("asset " + asset + ": " + response.status);
-      return { path: asset, response: response };
-    })
-  );
+  const getAsset = async function (asset) {
+    const hit = (await offline.match(asset)) || (await caches.match(asset, { cacheName: STATIC_CACHE }));
+    if (hit) return { path: asset, response: hit };
+    const response = await fetch(asset);
+    if (!isCacheable(response)) throw new Error("asset " + asset + ": " + response.status);
+    return { path: asset, response: response };
+  };
+  const results = await Promise.allSettled(assets.map(getAsset));
+  // Segunda vuelta: las fuentes que solo nombran las hojas ya descargadas.
+  const fonts = [];
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i];
+    if (r.status !== "fulfilled" || !/\.css$/.test(r.value.path)) continue;
+    extractCssFonts(await r.value.response.clone().text()).forEach(function (f) {
+      if (assets.indexOf(f) < 0 && fonts.indexOf(f) < 0) fonts.push(f);
+    });
+  }
+  Array.prototype.push.apply(results, await Promise.allSettled(fonts.map(getAsset)));
   if (strictAssets && results.some(function (r) { return r.status !== "fulfilled"; })) {
     throw new Error("offline assets incomplete");
   }
