@@ -975,6 +975,10 @@
     "activityScore": "{score, plural, one {# estrella} other {# estrellas}}",
     "activityScoreTen": "{score, number} de 10",
     "sala": {
+      "startTitle": "Empieza tu biblioteca",
+      "startText": "Busca algo que hayas visto, leído o jugado.",
+      "startSearch": "Buscar un título",
+      "startImport": "Importar de otra app",
       "loading": "Cargando «{title}»",
       "results": "{count, plural, one {# obra} other {# obras}}",
       "prev": "Anteriores en «{title}»",
