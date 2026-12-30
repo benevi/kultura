@@ -145,7 +145,7 @@ describe('conversationDate', () => {
     expect(conversationDate('2026-11-28T12:00:00Z', 'es', now)).toBe('hace 4 días')
     expect(conversationDate('2026-11-12T12:00:00Z', 'es', now)).toBe('12 nov')
     expect(conversationDate('2025-11-12T12:00:00Z', 'es', now)).toBe('12 nov 2025')
-    expect(conversationDate('2026-11-12T12:00:00Z', 'en', now)).toBe('Nov 12')
+    expect(conversationDate('2026-11-12T12:00:00Z', 'en', now)).toBe('12 Nov')
   })
 })
 

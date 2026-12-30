@@ -30,6 +30,7 @@ import {
 } from "@/lib/best/best-of";
 import { bestLocale, bestMetadata, rankingJsonLd, serializeJsonLd, type Crumb } from "@/lib/best/seo";
 import { localeHref } from "@/lib/best/links";
+import { dateLocale } from "@/lib/utils/date-locale";
 
 export const revalidate = 86400;
 
@@ -93,7 +94,7 @@ export default async function BestOfPage({ params }: Props) {
   const years = bestYears();
   const previousYear = years.find((y) => y < parsed.year);
   const updated = new Date(ranking.updatedAt);
-  const updatedLabel = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Europe/Madrid" }).format(updated);
+  const updatedLabel = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "long", timeZone: "Europe/Madrid" }).format(updated);
 
   return (
     <div className="min-h-screen flex flex-col">
