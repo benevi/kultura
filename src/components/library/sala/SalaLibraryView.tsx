@@ -290,7 +290,9 @@ function Collection({ entries, scale, onSaved, toastLabels, counts, filters, onF
             <option value="all">{tS('scoreAny')}</option>
             {SCORES.map((score) => (
               <option key={score} value={score}>
-                {score === '5' ? tS('scoreTop') : tS('scoreMin', { stars: Number(score) })}
+                {scale === 'ten'
+                  ? tS('scoreMinTen', { score: Number(score) * 2 })
+                  : score === '5' ? tS('scoreTop') : tS('scoreMin', { stars: Number(score) })}
               </option>
             ))}
           </SalaSelect>

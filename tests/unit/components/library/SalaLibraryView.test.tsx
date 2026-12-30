@@ -166,6 +166,15 @@ describe('SalaLibraryView: panel de filtros', () => {
     expect(onFilter).toHaveBeenLastCalledWith({ score: 'all' })
   })
 
+  it('nota mínima con «Nota sobre 10»: los cortes, sobre 10', () => {
+    renderView({ scale: 'ten' })
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    const select = screen.getByRole('combobox', { name: 'library.sala.scoreLabel' }) as HTMLSelectElement
+    expect([...select.options].slice(1).map((o) => [o.value, o.textContent])).toEqual(
+      [5, 4, 3, 2].map((s) => [String(s), `library.sala.scoreMinTen:{"score":${s * 2}}`])
+    )
+  })
+
   it('solo favoritos: un interruptor (role="switch")', () => {
     const { onFilter, rerender } = renderView({ filters: { ...FILTERS, favorites: true } })
     fireEvent.click(screen.getByRole('button', { expanded: false }))

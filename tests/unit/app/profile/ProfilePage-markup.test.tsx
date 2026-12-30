@@ -245,7 +245,7 @@ describe('Perfil con «Sala» (SALA_PERFIL=1)', () => {
       friendshipId: 'friendship-1',
     })
     const activity = html.match(/data-stub="FriendProfileActivity" data-props="([^"]+)"/)![1].replace(/&quot;/g, '"')
-    expect(JSON.parse(activity)).toEqual({ viewerId: 'viewer-1', friendId: 'owner-1', locale: 'es', sala: true })
+    expect(JSON.parse(activity)).toEqual({ viewerId: 'viewer-1', friendId: 'owner-1', locale: 'es', scale: 'stars', sala: true })
     expect(html).not.toContain('data-stub="FriendshipButton"')
     expect(html).not.toContain('data-stub="ReportButton"')
     expect(state.sala?.edit).toBeUndefined()

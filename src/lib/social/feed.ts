@@ -18,6 +18,8 @@ export interface FeedEntry {
   mediaId: string
   status: DbUserMedia['status']
   score: number | null
+  /** La nota exacta (0,5-10), sin redondear. */
+  rating10: number | null
   createdAt: string
   updatedAt: string
   user: Pick<DbUser, 'id' | 'username' | 'avatar_color' | 'avatar_initials'>
@@ -89,6 +91,7 @@ export async function getFriendsFeed(
       mediaId: row.media_id,
       status: row.status,
       score: rating10ToScore(storedRating10(row.rating10)),
+      rating10: storedRating10(row.rating10),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       user: row.user!,

@@ -40,6 +40,7 @@ import {
   TonightOnMyPlatforms,
   TonightSkeleton,
 } from './sections'
+import { readRatingScale } from '@/lib/library/scale'
 
 // TXT-5: el título iba fijo en español también en /en.
 export async function generateMetadata(): Promise<Metadata> {
@@ -249,7 +250,7 @@ export default async function HomePage() {
         </Suspense>
         {salaForYou}
         <Suspense fallback={<SalaHomeActivitySkeletonLazy />}>
-          <FriendsActivity userId={user.id} locale={locale} sala />
+          <FriendsActivity userId={user.id} locale={locale} scale={readRatingScale(user)} sala />
         </Suspense>
         <SalaHomeCircleLazy />
         <SalaHomeNewsLazy />
@@ -278,7 +279,7 @@ export default async function HomePage() {
       {forYou}
       {/* F-25 (PRO-7): lo que hacen los amigos, antes de lo popular entre ellos. */}
       <Suspense fallback={<FriendsActivitySkeleton />}>
-        <FriendsActivity userId={user.id} locale={locale} />
+        <FriendsActivity userId={user.id} locale={locale} scale={readRatingScale(user)} />
       </Suspense>
       <PopularInCircle />
       <GenreNews />

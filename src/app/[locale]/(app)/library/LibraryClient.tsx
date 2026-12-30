@@ -215,7 +215,9 @@ export function LibraryClient({ entries: serverEntries, diary = null, sala = nul
         .filter((e) => {
           if (currentScore === 'all') return true
           const min = parseInt(currentScore, 10)
-          return e.score !== null && e.score >= min
+          // Con la nota exacta: `score` va redondeada y un 7 de 10 pasaba por 4 estrellas.
+          const rating = e.rating10 ?? (e.score === null ? null : e.score * 2)
+          return rating !== null && rating >= min * 2
         })
         .filter((e) => !onlyFavorites || e.favorite === true),
     [entries, currentType, currentStatus, currentScore, onlyFavorites]
