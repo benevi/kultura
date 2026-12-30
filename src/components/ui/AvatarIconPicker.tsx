@@ -92,14 +92,12 @@ export function AvatarIconPicker({
             disabled={disabled}
             onClick={() => onChange(key)}
             className={cn(
-              'rounded-full transition-transform hover:scale-105 disabled:opacity-50',
+              'transition-transform hover:scale-105 disabled:opacity-50',
               'focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring',
               selected ? 'ring-2 ring-accent-positive ring-offset-2 ring-offset-surface-default forced-colors:[outline-style:solid] forced-colors:outline-2 forced-colors:outline-offset-2 forced-colors:outline-[CanvasText]' : ''
             )}
           >
-            {/* El personaje trae su propio disco: pintarlo sobre un fondo de
-                color lo aplanaba y hacía que los doce parecieran el mismo. */}
-            <Icon className="w-11 h-11 rounded-full" aria-hidden="true" />
+            <Icon className="w-11 h-11" aria-hidden="true" />
           </button>
         )
       })}

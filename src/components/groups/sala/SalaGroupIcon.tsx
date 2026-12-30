@@ -32,7 +32,7 @@ export function SalaGroupIcon({
       style={coverColor ? { backgroundColor: coverColor } : undefined}
     >
       {Icon ? (
-        <Icon className="h-10 w-10" />
+        <Icon className="h-full w-full" />
       ) : (
         <span className="flex h-8 w-8 items-center justify-center bg-sala-background sala-type-label text-sala-ink">
           {initial || '·'}

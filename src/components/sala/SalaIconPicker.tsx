@@ -43,6 +43,15 @@ export const SALA_CHOICE_MARK = cn(
   '[&>span]:bg-sala-ink [&>span]:text-sala-background'
 )
 
+/**
+ * La marca del personaje elegido, en la esquina de abajo a la derecha (el
+ * chaflán va a la izquierda): centrada tapaba la cara.
+ */
+const CORNER_MARK = cn(
+  'pointer-events-none absolute -bottom-1 -right-1 hidden h-5 w-5 items-center justify-center peer-checked:flex forced-colors:!hidden',
+  'bg-sala-ink text-sala-background [&>svg]:h-4 [&>svg]:w-4'
+)
+
 export interface SalaIconPickerProps {
   /** El rótulo del grupo de radios (`legend`). */
   legend: string
@@ -88,10 +97,8 @@ export function SalaIconPicker({ legend, name, value, onChange, noneLabel, iconL
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center p-0.5">
                 {Icon ? <Icon className="h-10 w-10" /> : <span className="sala-type-label">Aa</span>}
               </span>
-              <span className={SALA_CHOICE_MARK}>
-                <span>
-                  <SalaChoiceCheck />
-                </span>
+              <span className={CORNER_MARK}>
+                <SalaChoiceCheck />
               </span>
               <span className="sr-only">{label}</span>
             </label>
