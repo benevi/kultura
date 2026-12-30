@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { getTranslations } from "next-intl/server";
 import { bricolageGrotesque, figtree } from "@/app/fonts";
+import { Sala404, SalaButtonAnchor, SalaOtherLanguage, SalaPublicState } from "@/components/layout/sala/SalaPublicState";
 import { KButton } from "@/components/ui/KButton";
 import { shellViewport, SITE_NAME } from "@/i18n/metadata";
+import { salaMarcaForAll } from "@/lib/flags/sala";
 
 /**
  * 404 de fuera de `/[locale]` (rutas que no pasan por el middleware, p. ej.
@@ -38,6 +40,35 @@ export default async function RootNotFound() {
     getTranslations({ locale: "es", namespace: "errors" }),
     getTranslations({ locale: "en", namespace: "errors" }),
   ]);
+
+  // Fase 8.5: con `SALA_MARCA=1`, sin leer cabeceras ni cookies. La mitad en
+  // inglés va en su panel.
+  if (salaMarcaForAll()) {
+    return (
+      <html lang="es">
+        <body className="bg-surface-base antialiased">
+          <SalaPublicState
+            media={<Sala404 />}
+            title={es("notFoundTitle")}
+            description={<p>{es("notFoundDescription")}</p>}
+            actions={
+              <SalaButtonAnchor href={HOME.es} variant="primary">
+                {es("goHome")}
+              </SalaButtonAnchor>
+            }
+          >
+            <SalaOtherLanguage
+              lang="en"
+              title={en("notFoundTitle")}
+              description={en("notFoundDescription")}
+              href={HOME.en}
+              goHome={en("goHome")}
+            />
+          </SalaPublicState>
+        </body>
+      </html>
+    );
+  }
 
   return (
     <html lang="es">

@@ -30,14 +30,29 @@ const COPY = {
  * la app: este documento sustituye al layout raíz y Next no carga su CSS, así
  * que todo va en línea y con la fuente del sistema.
  */
-const C = {
-  bg: '#0c0d14', // --surface-base
-  text: '#f4f5f8', // --text-primary
-  muted: '#aeb0be', // --text-secondary
-  border: '#303240', // --surface-border
-  pink: '#fb40ad', // --accent-pink
-  onPink: '#12080c', // --on-accent-pink
-}
+/**
+ * Fase 8.5: `SALA_MARCA=1`, incrustada al construir (`next.config.mjs`). Aquí
+ * no llega nada del servidor y este archivo va en el JS de todas las páginas.
+ */
+const SALA = process.env.SALA_MARCA_BUILD === '1'
+
+const C = SALA
+  ? {
+      bg: '#171614', // --sala-background (oscuro)
+      text: '#f2f0eb', // --sala-ink
+      muted: '#b2b1ae', // --sala-ink-secondary
+      border: '#f2f0eb', // el secundario de «Sala» lleva el borde de tinta
+      primary: '#c0bdb8', // --sala-accent
+      onPrimary: '#140e04', // --sala-accent-ink
+    }
+  : {
+      bg: '#0c0d14', // --surface-base
+      text: '#f4f5f8', // --text-primary
+      muted: '#aeb0be', // --text-secondary
+      border: '#303240', // --surface-border
+      primary: '#fb40ad', // --accent-pink
+      onPrimary: '#12080c', // --on-accent-pink
+    }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
@@ -45,12 +60,12 @@ const button = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  height: 44,
+  height: SALA ? 48 : 44,
   padding: '0 24px',
-  borderRadius: 9999,
+  borderRadius: SALA ? 0 : 9999,
   fontFamily: FONT,
   fontSize: 16,
-  fontWeight: 700,
+  fontWeight: SALA ? 600 : 700,
   textDecoration: 'none',
   cursor: 'pointer',
 } as const
@@ -99,11 +114,11 @@ export default function GlobalError({
             minHeight: 'calc(100vh - 64px)',
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
+            alignItems: SALA ? 'flex-start' : 'center',
             justifyContent: 'center',
             gap: 24,
             padding: 32,
-            textAlign: 'center',
+            textAlign: SALA ? 'left' : 'center',
             outline: 'none',
           }}
         >
@@ -111,15 +126,15 @@ export default function GlobalError({
           <p style={{ margin: 0, maxWidth: 384, color: C.muted, fontSize: 16, lineHeight: 1.5 }}>
             {copy.description}
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: SALA ? 'flex-start' : 'center' }}>
             <button
               type="button"
               onClick={reset}
-              style={{ ...button, border: 'none', backgroundColor: C.pink, color: C.onPink, fontWeight: 800 }}
+              style={{ ...button, border: 'none', backgroundColor: C.primary, color: C.onPrimary, fontWeight: SALA ? 600 : 800 }}
             >
               {copy.retry}
             </button>
-            <a href={`/${locale}`} style={{ ...button, border: `1px solid ${C.border}`, color: C.text }}>
+            <a href={`/${locale}`} style={{ ...button, border: `${SALA ? 2 : 1}px solid ${C.border}`, color: C.text, ...(SALA ? { height: 44 } : {}) }}>
               {copy.home}
             </a>
           </div>

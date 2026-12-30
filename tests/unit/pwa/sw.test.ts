@@ -255,6 +255,24 @@ describe("sw.js · ciclo de vida", () => {
     expect(w.state.skipWaiting).toBe(1);
   });
 
+  it("install guarda las fuentes latinas que solo nombra la hoja (las de «Sala»), y solo esas", async () => {
+    const font = (name: string) => `/_next/static/media/${name}.abc123.woff2`;
+    const latin = font("Anybody-latin-wdth-wght");
+    const css = [latin, font("Anybody-latin-ext-wdth-wght"), font("NotoSansKR-2-wght")]
+      .map((u) => `@font-face{src:url(${u}) format("woff2")}`)
+      .join("");
+    w = loadWorker(async (input) => {
+      const raw = typeof input === "string" ? input : (input as Request).url;
+      if (raw.endsWith("/_next/static/css/app.css")) return basic(css, { status: 200 });
+      return network(input);
+    });
+    await dispatch(w, "install");
+    const offline = await w.caches.open(w.context.OFFLINE_CACHE as string);
+    const fonts = Array.from(offline.entries.keys()).map((u) => new URL(u).pathname).filter((p) => p.endsWith(".woff2"));
+    expect(fonts.sort()).toEqual([latin, "/_next/static/media/font.woff2"].sort());
+    expect(await (await offline.match("/_next/static/css/app.css"))!.text()).toBe(css);
+  });
+
   it("install no falla si un estático no llega (la página se pinta sin él)", async () => {
     w = loadWorker(async (input) => {
       const raw = typeof input === "string" ? input : (input as Request).url;

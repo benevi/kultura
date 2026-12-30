@@ -5,9 +5,11 @@ import { KButton } from "@/components/ui/KButton";
 import { retryTarget } from "./retry";
 
 interface RetryButtonProps {
-  label: string;
+  label: React.ReactNode;
   /** Adónde ir si la propia URL es la página offline (recargarla no sirve). */
   homeHref: string;
+  /** «Sala»: un `<button>` con estas clases (las calcula el servidor) en vez de `KButton`. */
+  className?: string;
 }
 
 /**
@@ -16,12 +18,20 @@ interface RetryButtonProps {
  * `/es/offline` a mano, se va a la portada. Al volver la red, se reintenta
  * solo. El texto llega del servidor: ningún namespace de textos en el cliente.
  */
-export function RetryButton({ label, homeHref }: RetryButtonProps) {
+export function RetryButton({ label, homeHref, className }: RetryButtonProps) {
   useEffect(() => {
     const retry = () => retryNavigation(homeHref);
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
   }, [homeHref]);
+
+  if (className) {
+    return (
+      <button type="button" className={className} onClick={() => retryNavigation(homeHref)}>
+        {label}
+      </button>
+    );
+  }
 
   return (
     <KButton type="button" variant="primary" onClick={() => retryNavigation(homeHref)}>

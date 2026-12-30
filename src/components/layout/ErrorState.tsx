@@ -62,7 +62,8 @@ export function ErrorState({ error, reset, fullPage = false, homeHref = '/home' 
     // Sustituye a la página, que es quien pone el `<main>`: lo pone él, en la
     // retícula de la app (DIS-8), con el borde izquierdo del logo y del
     // contenido. El fondo es el de la página.
-    <main className="page-grid text-sala-ink">
+    // `data-sala-publica`: el gris de «Sala» debajo también sin cabecera.
+    <main data-sala-publica="" className="page-grid text-sala-ink">
       {/* La pestaña dice qué ha pasado, no el título de la página que falló.
           React 19 lo sube al <head>. */}
       <title>{`${t('somethingWentWrong')} · KULTURA`}</title>
