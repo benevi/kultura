@@ -10,6 +10,8 @@
 //   las 00:30 caería en otro día al hidratar).
 // ============================================================
 
+import { dateLocale } from '@/lib/utils/date-locale'
+
 export interface DayGroup<M> {
   /** `AAAA-MM-DD` del día: la clave del grupo. */
   key: string
@@ -58,8 +60,8 @@ export function groupItemsByDay<M>(items: M[], { locale, now = new Date(), timeZ
   const today = keyOf(now)
   const yesterday = previousKey(today)
   const thisYear = today.slice(0, 4)
-  const sameYear = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone })
-  const otherYear = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone })
+  const sameYear = new Intl.DateTimeFormat(dateLocale(locale), { day: 'numeric', month: 'long', timeZone })
+  const otherYear = new Intl.DateTimeFormat(dateLocale(locale), { day: 'numeric', month: 'long', year: 'numeric', timeZone })
 
   const groups: DayGroup<M>[] = []
   for (const item of items) {

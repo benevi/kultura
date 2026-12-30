@@ -8,16 +8,17 @@
 // está pintado.
 // ============================================================
 
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getLandingMedia } from "@/lib/landing/media";
 import { buildLandingScenes } from "@/lib/landing/scenes";
+import { localizeTitles } from "@/lib/landing/titles";
 import { SalaAuthImage } from "./SalaAuthShell";
 
 const FORMATS = new Set(["movie", "tv", "anime", "manga", "game", "book", "comic"]);
 
 export async function EntradaImage() {
-  const [media, tm] = await Promise.all([getLandingMedia(), getTranslations("media")]);
-  const hero = buildLandingScenes(media).hero[0];
+  const [media, tm, locale] = await Promise.all([getLandingMedia(), getTranslations("media"), getLocale()]);
+  const [hero] = await localizeTitles([buildLandingScenes(media).hero[0]], locale);
   const parts = [hero.title];
   if (FORMATS.has(hero.type)) parts.push(tm(hero.type as "movie"));
   if (hero.year) parts.push(String(hero.year));

@@ -40,11 +40,12 @@ describe('Footer (D1)', () => {
     render(await Footer())
     expect(screen.getByRole('link', { name: 'Aviso legal' })).toHaveAttribute('href', '/es/legal')
     expect(screen.getByRole('link', { name: 'Accesibilidad' })).toHaveAttribute('href', '/es/accessibility')
-    expect(screen.getAllByRole('link').slice(0, 4).map((a) => a.getAttribute('href'))).toEqual([
+    expect(screen.getAllByRole('link').slice(0, 5).map((a) => a.getAttribute('href'))).toEqual([
       '/es/privacy',
       '/es/terms',
       '/es/legal',
       '/es/accessibility',
+      '/es/help',
     ])
   })
 

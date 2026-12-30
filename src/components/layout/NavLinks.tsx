@@ -24,7 +24,7 @@ export function NavLinks({ username }: { username: string }) {
   const calendarActive = isNavActive(pathname, '/calendar')
 
   return (
-    <nav aria-label={t('primaryNav')} className="hidden md:flex flex-1 justify-center min-w-0">
+    <nav aria-label={t('primaryNav')} className="hidden [@media(min-width:48rem)]:flex flex-1 justify-center min-w-0">
       <ul className="flex items-center gap-1">
         {primaryNavItems(username).map(({ key, labelKey, href, icon: Icon }) => {
           const active = isNavActive(pathname, href)

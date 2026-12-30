@@ -14,11 +14,11 @@
 // ANTHROPIC_API_KEY solo se usa en el servidor — nunca en el cliente.
 // ============================================================
 
-import { getLocale } from 'next-intl/server'
 import { ok, rateLimit, requireUser } from '@/lib/api/route'
 import { getDailyAiRecommendations, readTodayAiRecommendations } from '@/lib/claude/recommendations'
 import { getStarterItems } from '@/lib/recommendations/starter'
 import { getUserStats } from '@/lib/library/stats'
+import { localeFromRequest } from '@/lib/media/request-locale'
 import { localizeGenreLabels } from '@/lib/api/genre-label-maps'
 import type { AiRecsResult } from '@/lib/claude/recommendations'
 
@@ -42,7 +42,8 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response
   const { user, supabase } = auth
 
-  const locale = await getLocale()
+  // El de la página que las pide: `getLocale()` da siempre «es» en `/api/*`.
+  const locale = localeFromRequest(request)
 
   // Lo de hoy, si ya existe, se sirve ANTES del límite por minuto: es una
   // lectura sin coste y, sobre todo, la cuenta demo (E-DEMO) la comparten

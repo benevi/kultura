@@ -22,7 +22,7 @@ import type { ReactNode } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
-import { siteUrl } from '@/lib/site-url'
+import { siteShareImage, siteUrl } from '@/lib/site-url'
 import { LEGAL_CONTACT_EMAIL } from '@/app/.well-known/contact'
 
 export { LEGAL_CONTACT_EMAIL }
@@ -72,7 +72,7 @@ type Chunks = (chunks: ReactNode) => ReactNode
  * heredaría esa CSP en vez de la suya con nonce. Un `<a>` carga el documento
  * nuevo con su propia CSP.
  */
-function richTags(locale: string): Record<string, string | Chunks> {
+export function richTags(locale: string): Record<string, string | Chunks> {
   const internal = (href: string): Chunks =>
     function InternalLink(chunks) {
       return (
@@ -101,6 +101,8 @@ function richTags(locale: string): Record<string, string | Chunks> {
     accessibility: internal('/accessibility'),
     report: internal('/report'),
     settings: internal('/settings'),
+    login: internal('/login'),
+    suggestions: internal('/suggestions'),
   }
 }
 
@@ -134,6 +136,7 @@ export async function legalMetadata(doc: LegalDoc, locale: string): Promise<Meta
       type: 'website',
       locale: l === 'en' ? 'en_US' : 'es_ES',
       alternateLocale: l === 'en' ? ['es_ES'] : ['en_US'],
+      images: [siteShareImage(l)],
     },
   }
 }

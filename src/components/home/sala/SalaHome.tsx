@@ -52,6 +52,7 @@ import { Link } from '@/i18n/navigation'
 import { SalaWorkCard } from '@/components/sala/SalaWorkCard'
 import { SalaBlockState } from '@/components/sala/SalaBlockState'
 import { SalaButton } from '@/components/sala/SalaButton'
+import { SalaLink } from '@/components/sala/SalaLink'
 import { SalaNotice } from '@/components/sala/SalaNotice'
 import { progressKindFor } from '@/lib/library/progress'
 import { SalaHomeProgress } from './SalaHomeProgress'
@@ -96,6 +97,29 @@ export function SalaHomeTitle() {
     <h1 data-sala-home-title="" className="font-sala-text text-sala-ink sala-type-heading [overflow-wrap:anywhere]">
       {t('title')}
     </h1>
+  )
+}
+
+/** Cuenta sin nada en la biblioteca: qué es esto y cómo llegar al primer título. */
+export function SalaHomeStart() {
+  const t = useTranslations('home.sala')
+  return (
+    <SalaBlockState
+      data-sala-home-start=""
+      className="py-0 font-sala-text"
+      title={t('startTitle')}
+      description={t('startText')}
+      action={
+        <SalaButton asChild variant="primary">
+          <Link href="/search">{t('startSearch')}</Link>
+        </SalaButton>
+      }
+      secondary={
+        <SalaLink variant="standalone" href="/settings/import">
+          {t('startImport')}
+        </SalaLink>
+      }
+    />
   )
 }
 
@@ -175,6 +199,9 @@ export function SalaHomeCircle() {
   const tS = useTranslations('home.sala')
   const tType = useTranslations('discoverFilters.typeBadge')
   const { data, status, retry } = useHomeFetch<CircleMediaItem[]>('/api/popular-in-circle', (list) => list.length === 0)
+  // Sin nada que enseñar, la fila no sale: «Actividad reciente», justo encima,
+  // ya dice si no hay amigos o si no se han movido, y ofrece añadirlos.
+  if (status === 'empty') return null
   const items = status === 'error' ? [] : (data ?? [])
   return (
     <Row
@@ -183,20 +210,6 @@ export function SalaHomeCircle() {
       loading={status === 'loading'}
       count={items.length}
       onRetry={status === 'error' ? retry : undefined}
-      after={
-        status === 'empty' ? (
-          <SalaBlockState
-            headingLevel={3}
-            title={t('noFriends')}
-            description={t('noFriendsHint')}
-            action={
-              <SalaButton asChild variant="secondary">
-                <Link href="/friends">{t('addFriends')}</Link>
-              </SalaButton>
-            }
-          />
-        ) : null
-      }
     >
       {items.map((item) => (
         <SalaWorkCard

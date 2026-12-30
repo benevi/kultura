@@ -82,6 +82,14 @@ beforeEach(() => {
 });
 
 describe("translateSynopsis", () => {
+  it("texto doble de RAWG (inglés + «Español» + español): la parte de cada idioma, sin pagar", async () => {
+    const { translateSynopsis } = await loadModule();
+    const text = `${ENGLISH}\n\nEspañol\n${SPANISH}`;
+    expect(await translateSynopsis({ text, locale: "es", mediaId: "game_1" })).toBe(SPANISH);
+    expect(await translateSynopsis({ text, locale: "en", mediaId: "game_1" })).toBe(ENGLISH);
+    expect(streamMock).not.toHaveBeenCalled();
+  });
+
   it("texto ya en el idioma activo → se devuelve tal cual sin llamar al modelo", async () => {
     const { translateSynopsis } = await loadModule();
     const out = await translateSynopsis({

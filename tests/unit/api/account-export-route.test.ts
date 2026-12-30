@@ -208,7 +208,7 @@ describe('GET /api/account/export', () => {
     expect(mockGetListDetail).toHaveBeenCalledTimes(1)
   })
 
-  it('si falla el detalle de una lista, el export sigue adelante sin su contenido', async () => {
+  it('si falla el detalle de una lista, el export sigue adelante y dice que las listas van incompletas', async () => {
     mockGetUser.mockResolvedValue({ data: { user: AUTH_USER }, error: null })
     mockProfileSingle.mockResolvedValue({ data: PROFILE_ROW, error: null })
     mockGetUserMedia.mockResolvedValue([])
@@ -221,7 +221,9 @@ describe('GET /api/account/export', () => {
     const res = await (await import('@/app/api/account/export/route')).GET(exportRequest())
 
     expect(res.status).toBe(200)
-    expect((await res.json()).lists[0].items).toEqual([])
+    const body = await res.json()
+    expect(body.lists[0].items).toEqual([])
+    expect(body.truncated).toEqual(['lists'])
   })
 
   it('sin su fila privada (lectura del servidor fallida) → 500, nunca un export a medias', async () => {
@@ -294,6 +296,43 @@ describe('GET /api/account/export', () => {
       expect(body.notifications.map((n: { id: string }) => n.id)).toEqual(['n1'])
       expect(body.reports).toEqual([
         { id: 'rep1', targetType: 'media', targetId: 'movie_9', reason: 'spam', createdAt: '2026-06-01' },
+      ])
+    })
+
+    it('plataformas, nombres anteriores, visibilidad, recomendaciones, vetos y aportaciones a listas ajenas', async () => {
+      arrange()
+      Object.assign(adminState.db.tables, {
+        users: [{ id: ME, username: 'alice', ...OWN_PRIVATE }, { id: OTHER, username: 'bob' }],
+        user_streaming_services: [
+          { user_id: ME, services: [8, 337], region: 'ES', updated_at: '2026-12-01' },
+          { user_id: OTHER, services: [9], region: 'US', updated_at: '2026-12-01' },
+        ],
+        username_history: [
+          { old_username: 'alicia', user_id: ME, changed_at: '2026-11-02' },
+          { old_username: 'roberto', user_id: OTHER, changed_at: '2026-11-02' },
+        ],
+        ai_recs: [{ user_id: ME, day: '2026-12-02', locale: 'es', payload: [{ id: 'movie_1' }], created_at: '2026-12-02' }],
+        email_optin_requests: [{ id: 'o1', user_id: ME, created_at: '2026-12-03' }],
+        group_bans: [{ group_id: 'g3', user_id: ME, banned_by: STRANGER, created_at: '2026-12-04' }],
+        lists: [{ id: 'mine', owner_id: ME }, { id: 'theirs', owner_id: OTHER }],
+        list_items: [
+          { id: 'a', list_id: 'mine', media_id: 'movie_1', note: null, added_at: '2026-12-05', added_by: ME },
+          { id: 'b', list_id: 'theirs', media_id: 'movie_2', note: 'verla', added_at: '2026-12-06', added_by: ME },
+          { id: 'c', list_id: 'theirs', media_id: 'movie_3', note: null, added_at: '2026-12-06', added_by: OTHER },
+        ],
+      })
+      const body = await (await (await import('@/app/api/account/export/route')).GET(exportRequest())).json()
+      expect(body.profile.library_visibility).toBe('friends')
+      expect(body.streamingServices).toEqual({ services: [8, 337], region: 'ES', updatedAt: '2026-12-01' })
+      expect(body.previousUsernames).toEqual([{ username: 'alicia', changedAt: '2026-11-02' }])
+      expect(body.aiRecommendations).toEqual([
+        { day: '2026-12-02', locale: 'es', recommendations: [{ id: 'movie_1' }], createdAt: '2026-12-02' },
+      ])
+      expect(body.emailOptinRequests).toEqual([{ id: 'o1', createdAt: '2026-12-03' }])
+      expect(body.groupBans).toEqual([{ groupId: 'g3', createdAt: '2026-12-04' }])
+      expect(JSON.stringify(body.groupBans)).not.toContain(STRANGER)
+      expect(body.listContributions).toEqual([
+        { listId: 'theirs', mediaId: 'movie_2', note: 'verla', addedAt: '2026-12-06' },
       ])
     })
 

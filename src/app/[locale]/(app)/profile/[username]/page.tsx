@@ -20,6 +20,7 @@ import { ShareLinkButton } from '@/components/social/ShareLinkButton'
 import { hasPublicLists } from '@/lib/social/public-collection'
 import { MediaRow } from '@/components/home/MediaRow'
 import { FriendProfileActivity, FriendsActivitySkeleton } from '../../home/sections'
+import { readRatingScale } from '@/lib/library/scale'
 import { KButton } from '@/components/ui/KButton'
 import { Link } from '@/i18n/navigation'
 import { IconLibrary } from '@/components/icons'
@@ -232,7 +233,7 @@ export default async function ProfilePage({ params }: Props) {
         {/* Lo último que ha hecho tu amigo, con la vista de Inicio en «Sala» (P2). */}
         {currentUser && friendshipStatus === 'accepted' && libraryVisible && (
           <Suspense fallback={<SalaHomeActivitySkeletonLazy />}>
-            <FriendProfileActivity viewerId={currentUser.id} friendId={profileUser.id} locale={locale} sala />
+            <FriendProfileActivity viewerId={currentUser.id} friendId={profileUser.id} locale={locale} scale={readRatingScale(currentUser)} sala />
           </Suspense>
         )}
 
@@ -317,7 +318,7 @@ export default async function ProfilePage({ params }: Props) {
       {/* Lo último que ha hecho tu amigo (PRO-7): no retrasa el resto. */}
       {currentUser && friendshipStatus === 'accepted' && libraryVisible && (
         <Suspense fallback={<FriendsActivitySkeleton />}>
-          <FriendProfileActivity viewerId={currentUser.id} friendId={profileUser.id} locale={locale} />
+          <FriendProfileActivity viewerId={currentUser.id} friendId={profileUser.id} locale={locale} scale={readRatingScale(currentUser)} />
         </Suspense>
       )}
 

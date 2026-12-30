@@ -96,6 +96,15 @@ export function useDiscoverUrl(type: DiscoverType, query: string, { shallow = fa
     return out;
   }, [type, searchParams]);
 
+  // «Añadir título» desde una lista: el destino sigue en la URL al cambiar de
+  // tipo, buscar o quitar filtros.
+  const targetList = searchParams.get("list");
+  const base = (entries: Record<string, string>) => {
+    const params = new URLSearchParams(entries);
+    if (targetList) params.set("list", targetList);
+    return params;
+  };
+
   const go = (params: URLSearchParams) => router.push(`/discover?${params.toString()}`);
   // Sin servidor: la página lee `page` de la URL (`urlPage`) y pide los datos sola.
   const goShallow = (params: URLSearchParams) =>
@@ -119,25 +128,20 @@ export function useDiscoverUrl(type: DiscoverType, query: string, { shallow = fa
      * La búsqueda se conserva: "búscame esto mismo en series".
      */
     changeType(newType: string) {
-      const params = new URLSearchParams();
-      params.set("type", newType);
-      params.set("page", "1");
+      const params = base({ type: newType, page: "1" });
       if (isSearching) params.set("q", query.trim());
       go(params);
     },
 
     /** Busca dentro de /discover: escribe `q`, página 1, conserva el tipo. */
     submitSearch(q: string) {
-      const params = new URLSearchParams();
-      params.set("type", type);
-      params.set("page", "1");
-      params.set("q", q);
+      const params = base({ type, page: "1", q });
       go(params);
     },
 
     /** Limpia búsqueda o filtros: vuelve al catálogo del tipo activo. */
     resetToCatalog() {
-      router.push(`/discover?type=${type}&page=1`);
+      go(base({ type, page: "1" }));
     },
 
     /** Cambio de un filtro sobre la URL actual, siempre a la página 1. */
@@ -162,9 +166,7 @@ export function useDiscoverUrl(type: DiscoverType, query: string, { shallow = fa
      * filtros» de la biblioteca), en la página 1.
      */
     clearFilters() {
-      const params = new URLSearchParams();
-      params.set("type", type);
-      params.set("page", "1");
+      const params = base({ type, page: "1" });
       const sort = searchParams.get("sort");
       if (sort) params.set("sort", sort);
       goShallow(params);

@@ -12,6 +12,7 @@ import dynamic from 'next/dynamic'
 export const SalaHomeTitleLazy = dynamic(() => import('./SalaHome').then((m) => m.SalaHomeTitle))
 export const SalaHomeHeroLazy = dynamic(() => import('./SalaHome').then((m) => m.SalaHomeHero))
 export const SalaHomeContinueLazy = dynamic(() => import('./SalaHome').then((m) => m.SalaHomeContinue))
+export const SalaHomeStartLazy = dynamic(() => import('./SalaHome').then((m) => m.SalaHomeStart))
 export const SalaHomeCircleLazy = dynamic(() => import('./SalaHome').then((m) => m.SalaHomeCircle))
 export const SalaHomeNewsLazy = dynamic(() => import('./SalaHome').then((m) => m.SalaHomeNews))
 // I2b-2: «Esta noche», «Para ti» y la actividad de amigos, cada una en su módulo.

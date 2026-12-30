@@ -241,6 +241,7 @@ export async function renderFicha({
         isAuthenticated={Boolean(user)}
         matchScore={matchScores.get(item.id)}
         shareRating={shareRatingFor(user, profile?.username, initialEntry, item, locale)}
+        ratingScale={user ? readRatingScale(user) : undefined}
         sala={sala}
         salaExtras={salaExtras}
         salaDepth={salaDepth}

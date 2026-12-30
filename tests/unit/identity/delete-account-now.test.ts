@@ -13,9 +13,13 @@ const ME = '11111111-1111-4111-8111-111111111111'
 
 type Step = string
 let log: Step[] = []
-let fail: { transfer?: boolean; sent?: boolean; joined?: boolean; delete?: boolean } = {}
+let fail: { transfer?: boolean; sent?: boolean; joined?: boolean; events?: boolean; delete?: boolean } = {}
 
 function fakeAdmin() {
+  const rows: Record<string, unknown[]> = {
+    users: [{ username: 'ana' }],
+    username_history: [{ old_username: 'anita' }],
+  }
   return {
     rpc: async (fn: string) => {
       log.push(`rpc:${fn}`)
@@ -24,7 +28,17 @@ function fakeAdmin() {
     from: (table: string) => {
       const filters: string[] = []
       let op = ''
+      let patch = ''
       const q = {
+        select: () => {
+          op = 'select'
+          return q
+        },
+        update: (row: unknown) => {
+          op = 'update'
+          patch = JSON.stringify(row)
+          return q
+        },
         delete: () => {
           op = 'delete'
           return q
@@ -38,6 +52,18 @@ function fakeAdmin() {
           return q
         },
         then: (resolve: (v: unknown) => unknown) => {
+          if (op === 'select') {
+            const data = filters.includes(`props->>inviter_id=${ME}`)
+              ? [{ id: 'e1', props: { inviter_id: ME, channel: 'ref' } }]
+              : filters.includes('props->>ref=(ana,anita)')
+                ? [{ id: 'e2', props: { ref: 'anita', channel: 'ref' } }]
+                : rows[table] ?? []
+            return resolve(fail.events ? { data: null, error: { message: 'eventos rotos' } } : { data, error: null })
+          }
+          if (op === 'update') {
+            log.push(`update:${table}:${filters.join('&')}:${patch}`)
+            return resolve({ error: null })
+          }
           const entry = `${op}:${table}:${filters.join('&')}`
           log.push(entry)
           const joined = filters.includes('type=invite_accepted')
@@ -71,6 +97,8 @@ describe('deleteAccountNow', () => {
       'rpc:transfer_owned_content',
       `delete:notifications:type=(recommendation,list_invite,group_invite)&payload->>fromUserId=${ME}`,
       `delete:notifications:type=invite_accepted&payload->>userId=${ME}`,
+      'update:analytics_events:id=e1:{"props":{"channel":"ref"}}',
+      'update:analytics_events:id=e2:{"props":{"channel":"ref"}}',
       `deleteUser:${ME}`,
     ])
   })
@@ -91,6 +119,13 @@ describe('deleteAccountNow', () => {
       expect(log.some((l) => l.startsWith('deleteUser'))).toBe(false)
     }
   )
+
+  it('si no se puede limpiar su rastro en eventos ajenos, la cuenta no se borra', async () => {
+    fail.events = true
+    const res = await deleteAccountNow(fakeAdmin(), ME)
+    expect(res).toEqual({ ok: false, step: 'events', message: 'eventos rotos' })
+    expect(log.some((l) => l.startsWith('deleteUser'))).toBe(false)
+  })
 
   it('si Auth falla, lo dice con su paso (los avisos ya no están: reintentar no cambia nada)', async () => {
     fail.delete = true

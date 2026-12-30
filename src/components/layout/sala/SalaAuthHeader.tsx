@@ -22,13 +22,15 @@ import type { ViewerProfile } from '@/lib/media/viewer'
 // mismas tres cajas (Social, avisos con su contador y la cuenta), de 48 px.
 // Sin línea de abajo: la separa del contenido un paso de tono (`panel`, como
 // la barra inferior y el pie; biblia §1).
-// En el móvil la navegación sigue en `BottomNav` (M3).
+// En el móvil, y con la letra del navegador muy grande, la navegación sigue en
+// `BottomNav` (M3): el corte va en rem para que crezca con la letra.
 // ============================================================
 
-const NAV_LINK = 'relative px-3 text-sala-ink-secondary'
+/** Nombres de una palabra: nunca se parten (`TEXTO` lo permite en textos largos). */
+const NAV_LINK = 'relative whitespace-nowrap px-2 text-sala-ink-secondary lg:px-3 [&>span]:[overflow-wrap:normal]'
 /** Página actual: tinta y una barra de 4 px bajo la caja de 48 px. */
 const NAV_CURRENT =
-  'text-sala-ink after:absolute after:inset-x-3 after:bottom-0 after:h-1 after:bg-sala-ink'
+  'text-sala-ink after:absolute after:inset-x-2 lg:after:inset-x-3 after:bottom-0 after:h-1 after:bg-sala-ink forced-colors:after:bg-[CanvasText]'
 
 function SalaNavLinks({ username }: { username: string }) {
   const t = useTranslations('nav')
@@ -40,8 +42,8 @@ function SalaNavLinks({ username }: { username: string }) {
   ]
 
   return (
-    <nav aria-label={t('primaryNav')} className="hidden md:flex flex-1 justify-center min-w-0">
-      <ul className="flex items-center gap-1 lg:gap-2">
+    <nav aria-label={t('primaryNav')} className="hidden [@media(min-width:48rem)]:flex flex-1 justify-center min-w-0">
+      <ul className="flex items-center lg:gap-2">
         {items.map(({ key, href, label, wide }) => {
           const active = isNavActive(pathname, href)
           return (

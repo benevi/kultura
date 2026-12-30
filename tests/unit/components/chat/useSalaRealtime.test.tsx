@@ -97,7 +97,7 @@ function setup(initial: Message[] = [msg('a', 'u2', '2026-12-02T10:00:00.000Z')]
       scrollToBottom,
       markConversationRead,
     })
-    return { messages, ...realtime }
+    return { messages, setMessages, ...realtime }
   })
   return { ...hook, onArrived, onRemoved, markConversationRead }
 }
@@ -180,6 +180,42 @@ describe('useSalaRealtime', () => {
     await act(async () => rt.status!('SUBSCRIBED'))
     expect(result.current.connection).toBe('live')
     expect(client.fetchNewerMessages).toHaveBeenCalledTimes(1)
+  })
+
+  it('tras un corte, lo que escribiste tú no tapa lo que te perdiste', async () => {
+    const { result } = setup()
+    await waitFor(() => expect(rt.status).toBeTruthy())
+    await act(async () => rt.status!('SUBSCRIBED'))
+    await act(async () => rt.status!('CHANNEL_ERROR'))
+    // Tu mensaje se envía por HTTP, después de uno del otro que no llegó.
+    act(() => result.current.setMessages((prev) => [...prev, msg('mio', ME, '2026-12-02T10:05:00.000Z')]))
+    client.fetchNewerMessages.mockClear()
+    client.fetchNewerMessages.mockResolvedValueOnce({
+      messages: [msg('suyo', 'u2', '2026-12-02T10:04:00.000Z'), msg('mio', ME, '2026-12-02T10:05:00.000Z')],
+      hasMore: false,
+    })
+    await act(async () => rt.status!('SUBSCRIBED'))
+    expect(client.fetchNewerMessages).toHaveBeenCalledWith('c1', '2026-12-02T10:00:00.000Z', 'a')
+    // En orden de envío y sin repetir el tuyo.
+    expect(result.current.messages.map((m) => m.id)).toEqual(['a', 'suyo', 'mio'])
+  })
+
+  it('si la recuperación falla, la siguiente vuelve a pedir desde el mismo sitio', async () => {
+    setup()
+    await waitFor(() => expect(rt.status).toBeTruthy())
+    client.fetchNewerMessages.mockRejectedValueOnce(new Error('sin red'))
+    await act(async () => rt.status!('SUBSCRIBED'))
+    act(() => rt.handlers.INSERT({ new: { id: 'c', content: 'x', sender_id: 'u2', created_at: '2026-12-02T10:06:00.000Z' } }))
+    await act(async () => void window.dispatchEvent(new Event('online')))
+    expect(client.fetchNewerMessages).toHaveBeenLastCalledWith('c1', '2026-12-02T10:00:00.000Z', 'a')
+  })
+
+  it('conversación vacía: también recupera el primer mensaje', async () => {
+    client.fetchNewerMessages.mockResolvedValueOnce({ messages: [msg('b', 'u2', '2026-12-02T10:01:00.000Z')], hasMore: false })
+    const { result } = setup([])
+    await waitFor(() => expect(rt.status).toBeTruthy())
+    await act(async () => rt.status!('SUBSCRIBED'))
+    expect(result.current.messages.map((m) => m.id)).toEqual(['b'])
   })
 
   it('al volver a la pestaña o recuperar la red, recupera', async () => {

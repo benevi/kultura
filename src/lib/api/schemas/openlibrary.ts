@@ -22,6 +22,8 @@ export const openLibraryWorkSchema = z.looseObject({
   covers: z.array(z.number()).optional(),
   subjects: z.array(z.string()).optional(),
   first_publish_date: z.string().optional(),
+  /** Obra fusionada con otra: `type.key` es `/type/redirect` y esta, la que queda. */
+  location: z.string().optional(),
 });
 
 /** /works/{id}/editions.json (respaldo de la ficha: portada, ISBN, editorial, idioma). */

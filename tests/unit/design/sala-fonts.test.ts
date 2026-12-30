@@ -212,6 +212,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
     // - `SalaProfile` (fase 8.5, P1): el perfil, por `next/dynamic` y solo con
     //   la bandera `SALA_PERFIL` encendida. `SalaProfileSkeleton` (P2): el
     //   esqueleto de su `loading.tsx`, igual que el de Inicio.
+    // - `SalaGridSkeleton`: el esqueleto de Biblioteca y Descubrir, igual.
     // - `SalaListsIndex` (fase 8.5, L1): el índice de listas, por `next/dynamic`
     //   y solo con la bandera `SALA_LISTAS` encendida; `SalaListsSkeleton`, el
     //   esqueleto de su `loading.tsx`, igual. `SalaListDetail` (L3) y
@@ -262,6 +263,7 @@ describe("las pantallas de hoy solo descargan «Sala» donde ya la usan", () => 
       "src/components/layout/sala/SalaAuthHeader.tsx",
       "src/components/layout/sala/SalaChromeStyles.tsx",
       "src/components/layout/sala/SalaNotFound.tsx",
+      "src/components/library/sala/SalaGridSkeleton.tsx",
       "src/components/library/sala/SalaLibraryGrid.tsx",
       "src/components/lists/sala/SalaListDetail.tsx",
       "src/components/lists/sala/SalaListDetailSkeleton.tsx",

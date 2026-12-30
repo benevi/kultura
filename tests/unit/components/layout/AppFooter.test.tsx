@@ -63,6 +63,7 @@ describe('AppFooter (D1)', () => {
       '/terms',
       '/legal',
       '/accessibility',
+      '/help',
       '/suggestions',
     ])
   })

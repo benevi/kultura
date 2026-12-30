@@ -20,7 +20,7 @@ export const STATIC_CSP_SOURCES = [
   "/:locale(es|en)",
   "/:locale(es|en)/best",
   "/:locale(es|en)/best/:path*",
-  "/:locale(es|en)/:page(privacy|terms|legal|accessibility|offline)",
+  "/:locale(es|en)/:page(privacy|terms|legal|accessibility|help|offline)",
   "/:locale(es|en)/:wedge(series|anime)",
 ];
 

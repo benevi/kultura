@@ -70,8 +70,8 @@ vi.mock('@/components/chat/sala/SalaChatSkeletonLazy', () => ({
   ),
 }))
 
-import ChatPage from '@/app/[locale]/(app)/chat/page'
-import ChatLoading from '@/app/[locale]/(app)/chat/loading'
+import ChatPage from '@/app/[locale]/(app)/chat/(indice)/page'
+import ChatLoading from '@/app/[locale]/(app)/chat/(indice)/loading'
 
 const LUCIA = { id: 'u2', username: 'lucia_lee', avatarColor: '#123456', avatarInitials: 'LL' }
 const FRIENDS = [

@@ -83,7 +83,7 @@ describe('(app)/layout con sesión', () => {
     const padded = footer.closest('[class*="pb-[calc(4rem+env(safe-area-inset-bottom))]"]')
     expect(padded).not.toBeNull()
     expect(padded).toContainElement(screen.getByTestId('page'))
-    expect(padded!.className).toContain('md:pb-0')
+    expect(padded!.className).toContain('[@media(min-width:48rem)]:pb-0')
   })
 
   it('usa min-h-dvh (no 100vh, que en móvil no descuenta la barra del navegador)', async () => {

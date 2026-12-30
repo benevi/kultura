@@ -126,12 +126,28 @@ export function SalaFriends({
   const [failed, setFailed] = useState<{ id: string; action: Action; message: string } | null>(null)
   const [announce, setAnnounce] = useState('')
 
+  // «Reintentar» vuelve a leer en el servidor: si esta vez han llegado, se
+  // pintan. Sin esto el aviso se iba y las solicitudes seguían sin salir.
+  const [hadPendingError, setHadPendingError] = useState(pendingError)
+  if (hadPendingError !== pendingError) {
+    setHadPendingError(pendingError)
+    if (!pendingError) {
+      setReceived(initialReceived)
+      setSent(initialSent)
+    }
+  }
+
   const [unfriending, setUnfriending] = useState<Friendship | null>(null)
   const [unfriendBusy, setUnfriendBusy] = useState(false)
   const [unfriendError, setUnfriendError] = useState<string | null>(null)
 
   /** AM4: la sección sale si al cargar había alguien (o un error) y se queda. */
   const [blocked, setBlocked] = useState(initialBlocked)
+  const [hadBlockedError, setHadBlockedError] = useState(blockedError)
+  if (hadBlockedError !== blockedError) {
+    setHadBlockedError(blockedError)
+    if (!blockedError) setBlocked(initialBlocked)
+  }
   const showBlocked = initialBlocked.length > 0 || blockedError
   const [unblockBusy, setUnblockBusy] = useState<string | null>(null)
   const [unblockFailed, setUnblockFailed] = useState<string | null>(null)

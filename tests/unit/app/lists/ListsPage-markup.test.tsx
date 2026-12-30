@@ -65,8 +65,8 @@ vi.mock('@/components/lists/sala/SalaListsSkeletonLazy', () => ({
   SalaListsSkeletonLazy: (props: Record<string, unknown>) => <div data-sala-stub="skeleton" data-props={JSON.stringify(props)} />,
 }))
 
-import ListsPage from '@/app/[locale]/(app)/lists/page'
-import ListsLoading from '@/app/[locale]/(app)/lists/loading'
+import ListsPage from '@/app/[locale]/(app)/lists/(indice)/page'
+import ListsLoading from '@/app/[locale]/(app)/lists/(indice)/loading'
 import { ListsClient } from '@/app/[locale]/(app)/lists/ListsClient'
 
 function list(i: number, extra: Partial<List> = {}): List {

@@ -109,6 +109,6 @@ describe('BottomNav', () => {
     render(<BottomNav username="ana" />)
     const nav = screen.getByRole('navigation')
     expect(nav.className).toContain('pb-[env(safe-area-inset-bottom)]')
-    expect(nav.className).toContain('md:hidden')
+    expect(nav.className).toContain('[@media(min-width:48rem)]:hidden')
   })
 })

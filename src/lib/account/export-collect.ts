@@ -11,7 +11,10 @@
 // Y para completar el art. 15: los bloqueos que HA HECHO (nunca quién le ha
 // bloqueado), sus eventos de uso, sus altas y bajas del correo semanal, los
 // correos semanales que se le han enviado y el estado de la cuenta (términos
-// aceptados y borrado programado).
+// aceptados y borrado programado). Y lo último que faltaba: sus plataformas y
+// región, sus nombres de usuario anteriores, las recomendaciones guardadas,
+// los correos de confirmación pedidos, los grupos que le han vetado (sin
+// quién) y los títulos que ha añadido a listas de otras personas.
 //
 // Se lee con el cliente ADMIN porque la RLS no siempre deja al usuario leer lo
 // suyo (`reports` no tiene política SELECT; los posts de un grupo del que salió
@@ -68,6 +71,10 @@ const ORDER_KEYS: Record<string, string[]> = {
   blocks: ['blocker_id', 'blocked_id'],
   account_state: ['user_id'],
   email_preferences: ['user_id'],
+  user_streaming_services: ['user_id'],
+  username_history: ['old_username'],
+  ai_recs: ['day'],
+  group_bans: ['group_id'],
 }
 
 /**
@@ -206,6 +213,18 @@ export interface ExportSections {
   emailSends: Row[]
   /** Términos aceptados y borrado programado; null si no hay fila. */
   accountState: Row | null
+  /** Plataformas de vídeo marcadas y país; null si nunca las ha tocado. */
+  streamingServices: Row | null
+  /** Nombres de usuario que tuvo antes. */
+  previousUsernames: Row[]
+  /** Recomendaciones de «Para ti» guardadas, una por día. */
+  aiRecommendations: Row[]
+  /** Correos de confirmación del resumen semanal pedidos (se purgan a los 2 días). */
+  emailOptinRequests: Row[]
+  /** Grupos que le han vetado: cuál y cuándo, nunca quién lo decidió. */
+  groupBans: Row[]
+  /** Títulos que ha añadido a listas de otras personas. */
+  listContributions: Row[]
 }
 
 export async function collectExportSections(admin: SupabaseClient, userId: string): Promise<ExportSections> {
@@ -234,6 +253,12 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
     consentRows,
     sendRows,
     stateRows,
+    streamingRows,
+    usernameRows,
+    aiRows,
+    optinRows,
+    banRows,
+    addedRows,
   ] = await Promise.all([
     all('messages', 'messages', q('messages', 'id, conversation_id, content, created_at', 'sender_id')),
     all('conversations', 'conversation_members', q('conversation_members', 'conversation_id, last_read_at', 'user_id')),
@@ -291,6 +316,13 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
       'account_state',
       q('account_state', 'terms_accepted_at, terms_version, onboarded_at, deletion_requested_at', 'user_id')
     ),
+    all('streamingServices', 'user_streaming_services', q('user_streaming_services', 'services, region, updated_at', 'user_id')),
+    all('previousUsernames', 'username_history', q('username_history', 'old_username, changed_at', 'user_id')),
+    all('aiRecommendations', 'ai_recs', q('ai_recs', 'day, locale, payload, created_at', 'user_id')),
+    all('emailOptinRequests', 'email_optin_requests', q('email_optin_requests', 'id, created_at', 'user_id')),
+    // Sin `banned_by`: quién lo vetó es de esa otra persona.
+    all('groupBans', 'group_bans', q('group_bans', 'group_id, created_at', 'user_id')),
+    all('listContributions', 'list_items', q('list_items', 'id, list_id, media_id, note, added_at', 'added_by')),
   ])
 
   // Conversaciones de las que sigue siendo miembro: fechas, participantes y
@@ -322,6 +354,12 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
     column: 'id',
     ids: groupIds,
   })
+
+  // Las listas propias ya van enteras en `lists`: aquí, solo las de otros.
+  const addedLists = await fetchIn(admin, budget, 'listContributions.lists', {
+    table: 'lists', columns: 'id, owner_id', column: 'id', ids: Array.from(new Set(addedRows.map((r) => String(r.list_id)))),
+  })
+  const foreignLists = new Set(addedLists.filter((l) => l.owner_id !== userId).map((l) => String(l.id)))
 
   // Nombres de usuario de la otra parte (chats, recomendaciones, invitaciones).
   const otherIds = new Set<string>()
@@ -540,5 +578,27 @@ export async function collectExportSections(admin: SupabaseClient, userId: strin
             : null,
         }
       : null,
+    streamingServices: streamingRows[0]
+      ? {
+          services: streamingRows[0].services,
+          region: str(streamingRows[0].region),
+          updatedAt: str(streamingRows[0].updated_at),
+        }
+      : null,
+    previousUsernames: usernameRows
+      .map((u) => ({ username: u.old_username, changedAt: str(u.changed_at) }))
+      .sort((a, b) => String(a.changedAt).localeCompare(String(b.changedAt))),
+    aiRecommendations: aiRows.map((r) => ({
+      day: r.day,
+      locale: r.locale,
+      recommendations: r.payload,
+      createdAt: str(r.created_at),
+    })),
+    emailOptinRequests: [...optinRows].sort(byCreatedAt).map((r) => ({ id: r.id, createdAt: str(r.created_at) })),
+    groupBans: [...banRows].sort(byCreatedAt).map((b) => ({ groupId: b.group_id, createdAt: str(b.created_at) })),
+    listContributions: addedRows
+      .filter((r) => foreignLists.has(String(r.list_id)))
+      .map((r) => ({ listId: r.list_id, mediaId: r.media_id, note: str(r.note), addedAt: str(r.added_at) }))
+      .sort((a, b) => String(a.addedAt).localeCompare(String(b.addedAt))),
   }
 }

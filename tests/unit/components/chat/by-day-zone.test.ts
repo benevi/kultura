@@ -48,7 +48,7 @@ describe('groupItemsByDay con zona', () => {
     expect(g.key).toBe('2026-01-01')
     expect(g.date).toBe('1 de enero')
     const [old] = groupItemsByDay([item('a', '2025-03-03T10:00:00Z')], opts('2026-12-14T12:00:00Z', 'en'))
-    expect(old.date).toBe('March 3, 2025')
+    expect(old.date).toBe('3 March 2025')
   })
 
   it('«ayer» cruza el año y el cambio de hora', () => {

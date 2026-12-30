@@ -31,7 +31,7 @@ describe('groupByDay', () => {
   it('con el año si no es este; en inglés, en inglés', () => {
     const [g] = groupByDay([{ created_at: at(2025, 1, 3) }], 'es', NOW)
     expect(g.date).toBe('3 de enero de 2025')
-    expect(groupByDay([{ created_at: at(2026, 11, 12) }], 'en', NOW)[0].date).toBe('November 12')
+    expect(groupByDay([{ created_at: at(2026, 11, 12) }], 'en', NOW)[0].date).toBe('12 November')
   })
 
   it('ayer cruza el cambio de mes y de año', () => {
