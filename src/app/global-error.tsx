@@ -34,7 +34,7 @@ const COPY = {
  * Fase 8.5: `SALA_MARCA=1`, incrustada al construir (`next.config.mjs`). Aquí
  * no llega nada del servidor y este archivo va en el JS de todas las páginas.
  */
-const SALA = process.env.SALA_MARCA_BUILD === '1'
+const SALA = process.env.SALA_ERROR_SKIN === 'sala'
 
 const C = SALA
   ? {

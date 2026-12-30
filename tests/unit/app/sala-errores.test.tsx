@@ -81,7 +81,7 @@ describe("404 raíz en «Sala»", () => {
 
 describe("error global", () => {
   async function render(flag: string) {
-    vi.stubEnv("SALA_MARCA_BUILD", flag);
+    vi.stubEnv("SALA_ERROR_SKIN", flag === "1" ? "sala" : "hoy");
     vi.resetModules();
     const { default: GlobalError } = await import("@/app/global-error");
     return renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
@@ -105,6 +105,6 @@ describe("error global", () => {
 
   it("la bandera llega al cliente desde next.config", () => {
     const config = fs.readFileSync(path.resolve(__dirname, "../../../next.config.mjs"), "utf8");
-    expect(config).toMatch(/SALA_MARCA_BUILD: process\.env\.SALA_MARCA\?\.trim\(\) === "1"/);
+    expect(config).toMatch(/SALA_ERROR_SKIN: process\.env\.SALA_MARCA\?\.trim\(\) === "1"/);
   });
 });
