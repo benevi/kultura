@@ -2128,6 +2128,30 @@
       "comic": "Cómic"
     }
   },
+  "help": {
+    "title": "Ayuda y contacto",
+    "metaDescription": "Cómo contactar con KULTURA y qué hacer si no puedes entrar, algo falla o quieres denunciar un contenido.",
+    "intro": "¿Tienes una duda o algo no funciona? Escríbeme a <mail>{email}</mail>, en español o en inglés.",
+    "sections": {
+      "access": {
+        "title": "No puedes entrar",
+        "p1": "Si has olvidado la contraseña, pide un enlace en <login>la página de entrar</login>. Si no te llega el correo, mira en spam y en promociones.",
+        "p2": "Si sigue sin llegar, escríbeme desde el correo de tu cuenta. No me envíes nunca tu contraseña."
+      },
+      "bug": {
+        "title": "Algo falla",
+        "p1": "Cuéntame qué hacías, en qué página y con qué móvil o navegador. Una captura ayuda. Si has entrado en tu cuenta, también puedes usar <suggestions>Sugerencias</suggestions>."
+      },
+      "report": {
+        "title": "Denunciar un contenido",
+        "p1": "Usa el <report>formulario de denuncia</report>. No hace falta tener cuenta."
+      },
+      "data": {
+        "title": "Tu cuenta y tus datos",
+        "p1": "En <settings>Ajustes</settings> puedes descargar tus datos y borrar tu cuenta. Si no puedes entrar, pídemelo por correo."
+      }
+    }
+  },
   "legal": {
     "dataSources": "Datos de <tmdb>TMDB</tmdb>, <rawg>RAWG</rawg>, Steam, AniList, MangaDex, <openlibrary>Open Library</openlibrary>, Google Books y <comicvine>Comic Vine</comicvine>.",
     "tmdbNotice": "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.",
@@ -2137,7 +2161,8 @@
       "privacy": "Privacidad",
       "terms": "Términos",
       "notice": "Aviso legal",
-      "accessibility": "Accesibilidad"
+      "accessibility": "Accesibilidad",
+      "help": "Ayuda y contacto"
     },
     "doc": {
       "summaryTitle": "Lo importante",

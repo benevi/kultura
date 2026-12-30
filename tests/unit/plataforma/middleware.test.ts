@@ -143,6 +143,7 @@ describe("D-02 — rutas cacheables en el CDN", () => {
     "/en/terms",
     "/es/legal",
     "/es/accessibility",
+    "/es/help",
     "/es/offline",
   ];
   const DYNAMIC = [

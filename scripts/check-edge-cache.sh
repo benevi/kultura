@@ -31,7 +31,7 @@ for p in "$RANK" /es /es/privacy; do
 done
 
 echo "== 3. CSP: fija en las cacheables, nonce en el resto, nunca unsafe-eval"
-for p in /es /en "$RANK" /es/best /es/privacy /es/terms /es/legal /es/accessibility /es/offline; do
+for p in /es /en "$RANK" /es/best /es/privacy /es/terms /es/legal /es/accessibility /es/help /es/offline; do
   csp="$(hv "$(h "$p")" content-security-policy)"; sleep 1
   if [[ "$csp" == *"script-src 'self' 'unsafe-inline'"* && "$csp" != *nonce-* && "$csp" != *unsafe-eval* ]]; then ok "$p fija"; else ko "$p: $csp"; fi
 done

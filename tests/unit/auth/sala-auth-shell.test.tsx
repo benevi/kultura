@@ -29,7 +29,7 @@ describe("SalaAuthShell", () => {
     expect(screen.getByRole("main")).toHaveAttribute("id", "main");
     expect(screen.getByRole("main")).toHaveTextContent("hijo");
     expect(screen.getByRole("link", { name: "Volver" })).toHaveAttribute("href", "/es");
-    for (const path of ["/es/privacy", "/es/terms", "/es/legal", "/es/accessibility"]) {
+    for (const path of ["/es/privacy", "/es/terms", "/es/legal", "/es/accessibility", "/es/help"]) {
       expect(document.querySelector(`footer a[href="${path}"]`)).toBeInTheDocument();
     }
     expect(screen.getByTestId("atribucion").closest("footer")).toBeInTheDocument();

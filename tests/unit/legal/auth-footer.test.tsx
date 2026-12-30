@@ -14,6 +14,7 @@ vi.mock('next-intl/server', () => ({
       'nav.terms': 'Términos',
       'nav.notice': 'Aviso legal',
       'nav.accessibility': 'Accesibilidad',
+      'nav.help': 'Ayuda y contacto',
     }
     return map[key] ?? key
   }, {
@@ -36,6 +37,7 @@ describe('renderAuthFooter', () => {
       ['Términos', '/es/terms'],
       ['Aviso legal', '/es/legal'],
       ['Accesibilidad', '/es/accessibility'],
+      ['Ayuda y contacto', '/es/help'],
     ])
     expect(screen.queryByRole('link', { name: 'RAWG' })).toBeNull()
   })
