@@ -2171,8 +2171,8 @@
     "privacy": {
       "title": "Privacy Policy",
       "metaDescription": "What data KULTURA processes, why, with which providers, for how long and how to exercise your rights, in plain words.",
-      "updated": "Last updated: 9 December 2026",
-      "version": "Version 2026-12-09.3",
+      "updated": "Last updated: 29 December 2026",
+      "version": "Version 2026-12-29.1",
       "summary": {
         "s1": "KULTURA is made by me, Víctor Franco, as a free personal project with no ads. For anything about your data, write to <mail>{email}</mail>.",
         "s2": "I only process what the app needs to work (your email, your username and what you save and share) and what you turn on, like the weekly email. I don't sell data or run ads.",
@@ -2195,10 +2195,10 @@
             "library": "<b>Library</b>: saved titles, status, ratings, progress, dates and, if you use the diary, your entries and reviews. If you import from another app, the file is read in your browser and only what goes into your library is sent.",
             "social": "<b>Social activity</b>: friendships and requests, blocks, private messages, lists, groups and their posts, recommendations between friends and notifications. If you sign up with someone's invite link, you become friends and, with the default visibility, each of you can see the other's library. You can remove the friendship whenever you like.",
             "weekly": "<b>Weekly email</b>, if you turn it on: whether it's on, when you accepted it or unsubscribed and which version of the text you saw, a fingerprint (hash) of the address you confirmed so I can tell if it changes, which weeks I sent it, and when I sent you confirmation links, so I don't send too many.",
-            "sent": "<b>What you send me</b>: suggestions and reports. In the <report>report form for people without an account</report>, also the contact email if you choose to leave one.",
-            "technical": "<b>Technical data</b>: IP address and browser data to serve the site, stop abuse and rate-limit requests; error reports; and aggregated usage data (see “Analytics and cookies”). If you turn on push notifications on a device, also the notification address its browser creates, its encryption keys and the language of the notifications."
+            "sent": "<b>What you send me</b>: suggestions and reports. In the <report>report form for people without an account</report>, also your contact email.",
+            "technical": "<b>Technical data</b>: IP address and browser data to serve the site, stop abuse and rate-limit requests; error reports; and usage data (see “Analytics and cookies”). If you turn on push notifications on a device, also the notification address its browser creates, its encryption keys and the language of the notifications."
           },
-          "p2": "To create an account, an email and password, or signing in with Google, are required; without them the account can't be created (Art. 13(2)(e) GDPR). Everything else is optional: bio, avatar, what you save or share and the email in the report form.",
+          "p2": "To create an account, an email and password, or signing in with Google, are required; without them the account can't be created (Art. 13(2)(e) GDPR). Everything else is optional: bio, avatar, and what you save or share. Reporting without an account requires a contact email, so I can reply.",
           "p3": "I don't ask for special categories of data. Still, what you watch, read or play can say things about you: that's why your library is not public by default."
         },
         "purposes": {
@@ -2208,7 +2208,7 @@
             "ai": "<b>AI recommendations</b>, only when you press the button: it's a feature you ask for, under the same contract. If you don't press it, nothing is sent.",
             "security": "<b>Security</b> (rate limiting, abuse prevention, error diagnostics and backups): legitimate interest in keeping the service working and safe (Art. 6(1)(f) GDPR).",
             "moderation": "<b>Reports and moderation</b>: complying with the Digital Services Act (Art. 6(1)(c) GDPR) and legitimate interest in protecting the people who use KULTURA.",
-            "stats": "<b>Aggregated usage statistics</b> (how many people sign up or use each feature): legitimate interest in improving the product, with no cookies and no tracking across other sites.",
+            "stats": "<b>Usage statistics</b> (how many people sign up or use each feature, studied as a whole): legitimate interest in improving the product, with no cookies and no tracking across other sites.",
             "emails": "<b>Account emails</b> (confirmation, email or password changes and security codes): performance of the contract. I don't send advertising.",
             "weekly": "<b>Weekly email</b>, only if you turn it on in <settings>Settings</settings> and press the confirmation link you get: your consent (Art. 6(1)(a) GDPR). Every Monday it brings the week's episodes, premieres and releases from what you have in your library; if there's nothing that week, you don't get it. You can unsubscribe in Settings or with the link in every email. If you change your account's email address, the weekly email is turned off and I send a confirmation link to the new one; until you confirm it, you get nothing. I keep a record of when you sign up and unsubscribe so I can show you gave your consent (Art. 7(1) GDPR)."
           },
@@ -2237,12 +2237,12 @@
           "title": "Providers and international transfers",
           "p1": "To run KULTURA I use these providers, which process data on my behalf under a data processing agreement:",
           "list": {
-            "vercel": "<b>Vercel</b> (Vercel Inc., USA): website hosting, with the server in Frankfurt (EU), visit counting, and image optimization and temporary image caching, including link-sharing images.",
+            "vercel": "<b>Vercel</b> (Vercel Inc., USA): website hosting, with the server in Frankfurt (EU), visit counting and page speed measurement, and image optimization and temporary image caching, including link-sharing images.",
             "supabase": "<b>Supabase</b> (Supabase Inc., USA): database and sign-in, hosted in the EU (Frankfurt). It also sends the sign-in emails: confirming your account and email changes, resetting your password and security codes.",
             "anthropic": "<b>Anthropic</b> (Anthropic PBC, USA): AI recommendations, only when you press the button.",
-            "sentry": "<b>Sentry</b> (Functional Software Inc., USA): error reports, hosted in the EU (Germany).",
-            "resend": "<b>Resend</b> (Plus Five Five Inc., USA): sends the weekly email and its confirmation emails, only if you turn it on, and emails me a notice of each report. For the weekly email it gets your address, your username, that week's titles and dates, and the links in the email; the unsubscribe link carries an internal identifier of your account. For each report it gets its content and, if you left one, your contact email. It keeps each email sent and its log for 30 days.",
-            "upstash": "<b>Upstash</b> (Upstash Inc., USA): a counter for rate limiting. It only receives an encrypted fingerprint (hash) of the IP or ID, which expires within minutes.",
+            "sentry": "<b>Sentry</b> (Functional Software Inc., USA): error reports, hosted in the EU (Germany). Each error report says what failed and on which page (its address may include a username), and may include the internal identifier of your account or of the content involved. It also alerts me to each content report, with its category and the identifier of the reported content, without your explanation or your email. It doesn't include your password or your IP, and I don't send what you write on purpose.",
+            "resend": "<b>Resend</b> (Plus Five Five Inc., USA): sends the weekly email and its confirmation emails, only if you turn it on, and may email me a notice of each report. For the weekly email it gets your address, your username, that week's titles and dates, and the links in the email; the unsubscribe link carries an internal identifier of your account. For each report notified this way it gets its content and, if you sent it from your account, your account's internal identifier; if you sent it without an account, your contact email. It keeps each email sent and its log for 30 days.",
+            "upstash": "<b>Upstash</b> (Upstash Inc., USA): a counter for rate limiting. About you, it only receives a fingerprint (hash) of the IP or ID, which expires within about 2 hours at most.",
             "google": "<b>Google</b> (Google Ireland Ltd.): sign-in, only if you choose to sign in with Google.",
             "push": "<b>Browser push notification services</b> (Google, Mozilla, Apple or Microsoft, depending on yours): only if you turn on notifications. They deliver each notification encrypted and can't read it; the notification says who wrote to you, never the text of the message.",
             "github": "<b>GitHub</b> (GitHub Inc., USA): stores the backups, which are encrypted before they leave, so GitHub can't read them."
@@ -2250,7 +2250,7 @@
           "p2": "Several are US companies or may access data from there to provide support. These <b>international transfers</b> rely on the EU-US Data Privacy Framework where the company is certified and, in any case, on the European Commission's standard contractual clauses included in their processing terms (Arts. 45 and 46 GDPR).",
           "p3": "Title information comes from public catalogs: TMDB (with JustWatch data for “Where to watch”), RAWG, Steam, AniList, MangaDex, Open Library, Google Books and Comic Vine. To find the same title in several catalogs (for example, an AniList anime and its TMDB page), KULTURA queries Wikidata. KULTURA's server makes these requests with the search text or the title's public identifier, without your IP or your account. Covers are shown in two ways: many load directly from those catalogs' image servers, which receive your IP as with any website you visit; others go through Vercel's image service, which downloads them, resizes them for your screen and keeps a temporary cached copy, which expires on its own, to serve them faster. In that case the catalog does not receive your IP. Link-sharing images may include the title's cover. For the home page, KULTURA also keeps cropped copies of some covers and images, which may come from TMDB, Steam, MangaDex, RAWG or Open Library, and, for almost all of them, a depth map for the relief effect. Each week's copies are stored with Supabase, in the EU (Frankfurt), and are deleted automatically a few weeks after being replaced; a few fixed ones ship with the website's own files for when the week's copies are missing. They contain no data about you.",
           "p3b": "On the page of some films, series, anime and video games, the title’s image moves with depth. For this, KULTURA stores with Supabase, in the EU (Frankfurt), two greyscale images per title, computed from its official image from TMDB or RAWG: the outline of what is in the foreground and a depth map. The original image is not stored. They are computed off your device, in an automated KULTURA job, and are renewed or deleted after 6 months. They contain no data about you and do not reveal who has viewed the title.",
-          "p4": "Trailers on some title pages come from YouTube (Google): the trailer loads from youtube-nocookie.com only when you press play; from that moment, Google's policy applies.",
+          "p4": "Trailers on some title pages come from YouTube (Google): the trailer loads from youtube-nocookie.com only when you press play; from that moment, Google's policy applies. Trailers for some video games come from Steam (Valve): the video is requested from its servers only when you press play, and from that moment Valve's policy applies. The trailer thumbnail does load earlier, from YouTube's or Steam's servers, which receive your IP.",
           "p5": "No provider receives data for advertising, and I don't sell or share data with anyone unless the law requires it."
         },
         "analytics": {
@@ -2259,16 +2259,15 @@
           "list": {
             "session": "<b>Session</b> (Supabase, sb-…-auth-token cookies): strictly necessary to keep you signed in. They're deleted when you sign out and last 400 days at most.",
             "locale": "<b>Language</b> (NEXT_LOCALE): remembers the language you pick until you close the browser.",
-            "sala": "<b>“Sala” test</b> (kultura_sala_prueba): only set if you open the test link I give some people to try the new design of some screens (for now, each title's page) before it reaches everyone. Its value is “1”: it stores no data about you, isn't used to track you, and only KULTURA's server reads it. It lasts 60 days; to remove it sooner, open /api/sala-prueba?on=0 on this site or clear this site's cookies.",
-            "storage": "<b>Local storage</b>: during sign-up, the browser briefly keeps the character you pick and deletes it once sign-up is done.",
+            "sala": "<b>“Sala” test</b> (kultura_sala_prueba): only set if you open the test link I give some people to try the app's new design before it reaches everyone. Its value is “1”: it stores no data about you, isn't used to track you, and only KULTURA's server reads it. It lasts 60 days; to remove it sooner, open /api/sala-prueba?on=0 on this site or clear this site's cookies.",
             "import": "<b>Import progress</b> (local storage): if you import your library from another service, the browser keeps what has already been matched (each work's title and year, never the file) so you can pick up where you left off if you close the page. It's tied to your account and is deleted when you sign out, with “Start over” or, if more than a week has passed, the next time you import.",
             "install": "<b>Install-the-app prompt</b> (local storage): only if you answer the prompt, the browser remembers that you pressed “Not now” (and when, so it isn't offered again for 30 days) or that you've already installed it. It doesn't count your visits. It's deleted when you clear this site's data in your browser.",
             "push": "<b>Notifications offer</b> (local and session storage): if you press “Not now”, the browser remembers it so they aren't offered again; also, during a visit, it remembers they were already offered so it happens at most once.",
             "cache": "<b>App cache</b>: while you're signed in, the browser keeps the site's files (code, styles and fonts) and an “offline” page, to load faster and tell you when there's no connection. It never stores pages with your data.",
             "motion": "<b>Motion sensor</b>: on your phone, when you view a title page with the image in relief, the browser reads the device’s tilt to move the image. It is used at that moment and in your browser: it is not sent to KULTURA or stored. It is not used if your system asks to reduce motion or if you pause the motion."
           },
-          "p2": "Visits are counted with Vercel Web Analytics, which uses no cookies: it counts page views with a temporary fingerprint that is discarded within 24 hours and can't identify you.",
-          "p3": "KULTURA may also record usage events from registered people (for example, signing up, saving a first title or accepting an invitation) and how you arrived when you signed up (an invitation or campaign link), to study them in aggregate, with no cookies and no cross-site tracking."
+          "p2": "Visits are counted with Vercel Web Analytics, which uses no cookies: it counts page views with a temporary fingerprint that is discarded within 24 hours and can't identify you. Vercel Speed Insights also measures, again without cookies, how long each page takes to load: it receives the page address, the type of device and browser, the operating system, the connection and the country. In both, the address may include a profile's username; what you search for, invitation data and email-link codes are removed before it is sent.",
+          "p3": "KULTURA may also record usage events from registered people (for example, signing up, saving a first title or accepting an invitation) and how you arrived when you signed up (an invitation or campaign link), to study them as a whole. They are stored linked to your account, with no cookies and no cross-site tracking."
         },
         "retention": {
           "title": "How long I keep data",
@@ -2282,7 +2281,7 @@
             "email": "Weekly email: whether it's on, and your sign-ups and opt-outs, for as long as you have the account. Which weeks I sent it: about 13 weeks (90 days). The record of confirmation links sent: 2 days. Resend keeps each email for 30 days.",
             "notifications": "In-app notifications: read ones, 90 days after you read them; all others, 12 months after they arrive.",
             "push": "Devices with push notifications: until you turn them off or sign out on that device, the browser cancels them, or 10 deliveries in a row fail. They're deleted with your account.",
-            "logs": "Server logs: deleted automatically within a day. Error reports (Sentry): 30 days. Rate-limit fingerprints: a few minutes.",
+            "logs": "Server logs: deleted automatically within a day. Error reports (Sentry): 30 days. Rate-limit fingerprints: about 2 hours at most.",
             "backups": "Encrypted weekly backups: 90 days. What you delete disappears from them when they expire.",
             "reports": "Reports and their outcome: as long as needed to resolve the case and handle a possible appeal."
           }
@@ -2290,7 +2289,7 @@
         "rights": {
           "title": "Your rights",
           "p1": "You can ask for access, rectification, erasure, objection, restriction of processing and portability of your data. You can do many things yourself in <settings>Settings</settings>: edit your profile, change who sees your library, export your data and delete your account. For anything else, write to <mail>{email}</mail>; I reply within one month at most.",
-          "p2": "The export is a JSON file with your profile, library, lists, friendships, the messages you sent and the ones other people wrote to you in the conversations you're still in (with who wrote them), your conversations (dates and participants), posts, groups, invitations, recommendations sent and received, suggestions, notifications, reports, your diary, your devices with push notifications, who you've blocked, your usage events, the weekly email (whether it's on, your sign-ups and opt-outs, and the ones I sent you) and your account status (accepted terms and scheduled deletion). It doesn't include what other people wrote to you in conversations you've left (if you want a copy, ask me by email and I'll send it) or the encryption keys of push notifications: for each device you only get the dates and the start of its notification address.",
+          "p2": "The export is a JSON file with your profile, your previous usernames, library, streaming services and country, lists, the titles you've added to other people's lists, friendships, the messages you sent and the ones other people wrote to you in the conversations you're still in (with who wrote them), your conversations (dates and participants), posts, groups, the groups that have banned you, invitations, recommendations sent and received, the latest AI recommendations, suggestions, notifications, reports, your diary, your devices with push notifications, who you've blocked, your usage events, the weekly email (whether it's on, your sign-ups and opt-outs, and the ones I sent you) and your account status (accepted terms and scheduled deletion). It doesn't include what other people wrote to you in conversations you've left (if you want a copy, ask me by email and I'll send it) or the encryption keys of push notifications: for each device you only get the dates and the start of its notification address.",
           "p3": "If you think I haven't handled your request properly, you can complain to the Spanish Data Protection Agency (<aepd>aepd.es</aepd>) or to the authority in your country."
         },
         "minors": {
@@ -2390,8 +2389,8 @@
     "notice": {
       "title": "Legal notice",
       "metaDescription": "Who is behind KULTURA, how to get in touch, the Digital Services Act point of contact and how to report content.",
-      "updated": "Last updated: 9 December 2026",
-      "version": "Version 2026-12-09",
+      "updated": "Last updated: 29 December 2026",
+      "version": "Version 2026-12-29",
       "summary": {
         "s1": "Run by: Víctor Franco. Contact: <mail>{email}</mail>.",
         "s2": "To report content, even without an account, use the <report>report form</report>.",
@@ -2415,7 +2414,7 @@
         },
         "reports": {
           "title": "Reporting illegal content",
-          "p1": "Anyone, with or without an account, can flag content they believe is illegal or against the <terms>terms</terms> in the <report>report form</report> or with the “Report” button inside the app. It helps to say which content it is (its link), why you think it's illegal and, if you'd like a reply, an email address.",
+          "p1": "Anyone, with or without an account, can flag content they believe is illegal or against the <terms>terms</terms> in the <report>report form</report> or with the “Report” button inside the app. Say which content it is (its link) and why you think it's illegal or against the terms. If you report without an account, an email address is also required so I can reply.",
           "p2": "Every notice is reviewed by a person and gets a reference. If I act on content or an account, I explain the decision to the person affected and how to appeal. If someone is in danger, call 112: the form is not an emergency service."
         },
         "ip": {

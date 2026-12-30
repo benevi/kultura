@@ -2171,8 +2171,8 @@
     "privacy": {
       "title": "Política de privacidad",
       "metaDescription": "Qué datos trata KULTURA, para qué, con qué proveedores, cuánto tiempo y cómo ejercer tus derechos, explicado sin rodeos.",
-      "updated": "Última actualización: 9 de diciembre de 2026",
-      "version": "Versión 2026-12-09.3",
+      "updated": "Última actualización: 29 de diciembre de 2026",
+      "version": "Versión 2026-12-29.1",
       "summary": {
         "s1": "KULTURA la hago yo, Víctor Franco, como proyecto personal gratuito y sin anuncios. Para cualquier cosa sobre tus datos, escríbeme a <mail>{email}</mail>.",
         "s2": "Solo trato lo necesario para que la app funcione (tu correo, tu nombre de usuario y lo que guardas y compartes) y lo que tú activas, como el resumen semanal por correo. No vendo datos ni hago publicidad.",
@@ -2195,10 +2195,10 @@
             "library": "<b>Biblioteca</b>: títulos guardados, estado, notas, progreso, fechas y, si usas el diario, tus apuntes y reseñas. Si importas desde otra app, el archivo se lee en tu navegador y solo llega lo que pasa a tu biblioteca.",
             "social": "<b>Actividad social</b>: amistades y solicitudes, bloqueos, mensajes privados, listas, grupos y sus publicaciones, recomendaciones entre amigos y notificaciones. Si te registras con el enlace de invitación de alguien, quedáis como amigos y, con la visibilidad por defecto, cada uno ve la biblioteca del otro. Puedes quitar la amistad cuando quieras.",
             "weekly": "<b>Resumen semanal por correo</b>, si lo activas: si está activado, cuándo lo aceptaste o te diste de baja y con qué versión del texto, una huella (hash) de la dirección que confirmaste para saber si ha cambiado, qué semanas te lo envié y cuándo te mandé enlaces de confirmación, para no mandar demasiados.",
-            "sent": "<b>Lo que me envías</b>: sugerencias y denuncias. En el <report>formulario de denuncia sin cuenta</report>, también el correo de contacto si decides dejarlo.",
-            "technical": "<b>Datos técnicos</b>: dirección IP y datos del navegador para servir la web, frenar abusos y limitar peticiones; informes de errores, y datos de uso agregados (ver «Analítica y cookies»). Si activas las notificaciones push en un dispositivo, también la dirección de avisos que crea su navegador, sus claves de cifrado y el idioma de los avisos."
+            "sent": "<b>Lo que me envías</b>: sugerencias y denuncias. En el <report>formulario de denuncia sin cuenta</report>, también tu correo de contacto.",
+            "technical": "<b>Datos técnicos</b>: dirección IP y datos del navegador para servir la web, frenar abusos y limitar peticiones; informes de errores, y datos de uso (ver «Analítica y cookies»). Si activas las notificaciones push en un dispositivo, también la dirección de avisos que crea su navegador, sus claves de cifrado y el idioma de los avisos."
           },
-          "p2": "Para crear la cuenta son obligatorios el correo y la contraseña, o entrar con Google; sin ellos no se puede crear la cuenta (art. 13.2.e RGPD). Todo lo demás es opcional: biografía, avatar, lo que guardes o compartas y el correo del formulario de denuncia.",
+          "p2": "Para crear la cuenta son obligatorios el correo y la contraseña, o entrar con Google; sin ellos no se puede crear la cuenta (art. 13.2.e RGPD). Todo lo demás es opcional: biografía, avatar, y lo que guardes o compartas. Para denunciar sin cuenta hace falta un correo de contacto, para poder responderte.",
           "p3": "No pido categorías especiales de datos. Aun así, lo que ves, lees o juegas puede decir cosas de ti: por eso tu biblioteca no es pública por defecto."
         },
         "purposes": {
@@ -2208,7 +2208,7 @@
             "ai": "<b>Recomendaciones con IA</b>, solo cuando pulsas el botón: es una función que pides tú, dentro del mismo contrato. Si no lo pulsas, no se envía nada.",
             "security": "<b>Seguridad</b> (límite de peticiones, prevención de abusos, diagnóstico de errores y copias de seguridad): interés legítimo en que el servicio funcione y sea seguro (art. 6.1.f RGPD).",
             "moderation": "<b>Denuncias y moderación</b>: cumplir el Reglamento de Servicios Digitales (art. 6.1.c RGPD) e interés legítimo en proteger a quienes usan KULTURA.",
-            "stats": "<b>Estadísticas de uso agregadas</b> (cuánta gente se registra o usa cada función): interés legítimo en mejorar el producto, sin cookies y sin seguirte por otras webs.",
+            "stats": "<b>Estadísticas de uso</b> (cuánta gente se registra o usa cada función, estudiado en conjunto): interés legítimo en mejorar el producto, sin cookies y sin seguirte por otras webs.",
             "emails": "<b>Correos de la cuenta</b> (confirmación, cambio de correo o de contraseña y códigos de seguridad): ejecución del contrato. No envío publicidad.",
             "weekly": "<b>Resumen semanal</b>, solo si lo activas en <settings>Ajustes</settings> y pulsas el enlace de confirmación que te llega: tu consentimiento (art. 6.1.a RGPD). Cada lunes trae los episodios, estrenos y lanzamientos de la semana de lo que tienes en tu biblioteca; si una semana no hay nada, no te llega. Te das de baja en Ajustes o con el enlace de cada correo. Si cambias la dirección de tu cuenta, el resumen se desactiva y te mando a la nueva un enlace para confirmarla; hasta entonces no recibes nada. Guardo tus altas y bajas para poder demostrar que diste tu consentimiento (art. 7.1 RGPD)."
           },
@@ -2237,12 +2237,12 @@
           "title": "Proveedores y transferencias internacionales",
           "p1": "Para que KULTURA funcione uso estos proveedores, que tratan datos por encargo mío y con un contrato de tratamiento de datos:",
           "list": {
-            "vercel": "<b>Vercel</b> (Vercel Inc., EE. UU.): alojamiento de la web, con el servidor en Fráncfort (UE), medición de visitas y optimización y caché temporal de imágenes, incluidas las imágenes para compartir enlaces.",
+            "vercel": "<b>Vercel</b> (Vercel Inc., EE. UU.): alojamiento de la web, con el servidor en Fráncfort (UE), medición de visitas y de la velocidad de carga, y optimización y caché temporal de imágenes, incluidas las imágenes para compartir enlaces.",
             "supabase": "<b>Supabase</b> (Supabase Inc., EE. UU.): base de datos e inicio de sesión, alojados en la UE (Fráncfort). También envía los correos de acceso: confirmar la cuenta y el cambio de correo, recuperar la contraseña y los códigos de seguridad.",
             "anthropic": "<b>Anthropic</b> (Anthropic PBC, EE. UU.): recomendaciones con IA, solo al pulsar el botón.",
-            "sentry": "<b>Sentry</b> (Functional Software Inc., EE. UU.): informes de errores, alojados en la UE (Alemania).",
-            "resend": "<b>Resend</b> (Plus Five Five Inc., EE. UU.): envía el resumen semanal y sus correos de confirmación, solo si lo activas, y me envía el aviso de cada denuncia. Del resumen recibe tu dirección, tu nombre de usuario, los títulos y fechas de esa semana y los enlaces del correo; el enlace de baja lleva un identificador interno de tu cuenta. De cada denuncia recibe su contenido y, si lo dejaste, tu correo de contacto. Guarda cada correo enviado y su registro 30 días.",
-            "upstash": "<b>Upstash</b> (Upstash Inc., EE. UU.): contador para limitar peticiones. Solo recibe una huella cifrada (hash) de la IP o del identificador, que caduca en minutos.",
+            "sentry": "<b>Sentry</b> (Functional Software Inc., EE. UU.): informes de errores, alojados en la UE (Alemania). Cada informe dice qué ha fallado y en qué página (su dirección puede llevar un nombre de usuario), y puede incluir el identificador interno de tu cuenta o del contenido afectado. También me avisa por ahí de cada denuncia, con su categoría y el identificador de lo denunciado, sin tu explicación ni tu correo. No incluye tu contraseña ni tu IP, y no envío a propósito lo que escribes.",
+            "resend": "<b>Resend</b> (Plus Five Five Inc., EE. UU.): envía el resumen semanal y sus correos de confirmación, solo si lo activas, y puede enviarme el aviso de cada denuncia. Del resumen recibe tu dirección, tu nombre de usuario, los títulos y fechas de esa semana y los enlaces del correo; el enlace de baja lleva un identificador interno de tu cuenta. De cada denuncia avisada así recibe su contenido y, si la enviaste con tu cuenta, su identificador interno; si fue sin cuenta, tu correo de contacto. Guarda cada correo enviado y su registro 30 días.",
+            "upstash": "<b>Upstash</b> (Upstash Inc., EE. UU.): contador para limitar peticiones. De ti solo recibe una huella (hash) de la IP o del identificador, que caduca en unas 2 horas como mucho.",
             "google": "<b>Google</b> (Google Ireland Ltd.): inicio de sesión, solo si eliges entrar con Google.",
             "push": "<b>Servicios de notificaciones push</b> del navegador (Google, Mozilla, Apple o Microsoft, según el que uses): solo si activas las notificaciones. Entregan cada aviso cifrado y no pueden leerlo; el aviso dice quién te escribe, nunca el texto del mensaje.",
             "github": "<b>GitHub</b> (GitHub Inc., EE. UU.): guarda las copias de seguridad, que se cifran antes de salir, así que GitHub no puede leerlas."
@@ -2250,7 +2250,7 @@
           "p2": "Varios son empresas de EE. UU. o pueden acceder desde allí para dar soporte. Esas <b>transferencias internacionales</b> se amparan en el Marco de Privacidad de Datos UE-EE. UU. cuando la empresa está adherida y, en todo caso, en las cláusulas contractuales tipo de la Comisión Europea incluidas en sus condiciones de tratamiento (arts. 45 y 46 RGPD).",
           "p3": "La información de los títulos sale de catálogos públicos: TMDB (con datos de JustWatch para «Dónde ver»), RAWG, Steam, AniList, MangaDex, Open Library, Google Books y Comic Vine. Para saber que un mismo título está en varios catálogos (por ejemplo, un anime de AniList y su ficha en TMDB) se consulta Wikidata. Las consultas las hace el servidor de KULTURA con el texto de la búsqueda o el identificador público del título, sin tu IP ni tu cuenta. Las portadas se muestran de dos formas: muchas se cargan directamente desde los servidores de imágenes de esos catálogos, que reciben tu IP como al visitar cualquier web; otras pasan por el servicio de imágenes de Vercel, que las descarga, las adapta al tamaño de tu pantalla y guarda una copia temporal en caché, que caduca sola, para servirlas más rápido. En ese caso el catálogo no recibe tu IP. Las imágenes para compartir enlaces pueden incluir la portada del título. Para la portada de la web, KULTURA guarda además copias recortadas de algunas portadas e imágenes, que pueden salir de TMDB, Steam, MangaDex, RAWG u Open Library, y, de casi todas, un mapa de profundidad para el efecto de relieve. Las de cada semana se guardan en Supabase, en la UE (Fráncfort), y se borran solas a las pocas semanas de renovarse; unas pocas, fijas, van con los archivos de la propia web para cuando falten las de la semana. No contienen datos tuyos.",
           "p3b": "En la ficha de algunas películas, series, animes y videojuegos, la imagen de la obra se mueve con relieve. Para eso KULTURA guarda en Supabase, en la UE (Fráncfort), dos imágenes en escala de grises por obra, calculadas a partir de su imagen oficial de TMDB o RAWG: la silueta de lo que está en primer plano y un mapa de profundidad. La imagen original no se guarda. Se calculan fuera de tu dispositivo, en una tarea automática de KULTURA, y se renuevan o se borran a los 6 meses. No contienen datos tuyos ni dicen quién ha visto la obra.",
-          "p4": "Los tráileres de algunas fichas son de YouTube (Google): el tráiler se carga desde youtube-nocookie.com solo cuando pulsas reproducir; a partir de ese momento se aplica la política de Google.",
+          "p4": "Los tráileres de algunas fichas son de YouTube (Google): el tráiler se carga desde youtube-nocookie.com solo cuando pulsas reproducir; a partir de ese momento se aplica la política de Google. Los de algunos videojuegos vienen de Steam (Valve): el vídeo se pide a sus servidores solo cuando pulsas reproducir, y desde ese momento se aplica la política de Valve. La miniatura del tráiler sí se carga antes, desde los servidores de YouTube o de Steam, que reciben tu IP.",
           "p5": "Ningún proveedor recibe datos para publicidad, y no vendo ni cedo datos a nadie salvo obligación legal."
         },
         "analytics": {
@@ -2259,16 +2259,15 @@
           "list": {
             "session": "<b>Sesión</b> (Supabase, cookies sb-…-auth-token): estrictamente necesarias para mantenerte conectado. Se borran al cerrar sesión y duran como mucho 400 días.",
             "locale": "<b>Idioma</b> (NEXT_LOCALE): recuerda el idioma que eliges hasta que cierras el navegador.",
-            "sala": "<b>Prueba de «Sala»</b> (kultura_sala_prueba): solo se pone si abres el enlace de prueba que doy a algunas personas para ver el diseño nuevo de algunas pantallas (por ahora, la ficha de cada título) antes de que llegue a todos. Vale «1»: no guarda ningún dato tuyo ni sirve para seguirte, y solo la lee el servidor de KULTURA. Dura 60 días; para quitarla antes, abre la dirección /api/sala-prueba?on=0 de esta web o borra las cookies de este sitio.",
-            "storage": "<b>Almacenamiento local</b>: durante el registro, el navegador guarda un momento el personaje que eliges y lo borra al terminar el alta.",
+            "sala": "<b>Prueba de «Sala»</b> (kultura_sala_prueba): solo se pone si abres el enlace de prueba que doy a algunas personas para ver el diseño nuevo de la app antes de que llegue a todos. Vale «1»: no guarda ningún dato tuyo ni sirve para seguirte, y solo la lee el servidor de KULTURA. Dura 60 días; para quitarla antes, abre la dirección /api/sala-prueba?on=0 de esta web o borra las cookies de este sitio.",
             "import": "<b>Avance de una importación</b> (almacenamiento local): si importas tu biblioteca de otro servicio, el navegador guarda lo que ya se ha emparejado (título y año de cada obra, nunca el archivo) para seguir por donde ibas si cierras la página. Va ligado a tu cuenta y se borra al cerrar sesión, con «Empezar de cero» o, si ha pasado más de una semana, la próxima vez que importes.",
             "install": "<b>Aviso de instalar la app</b> (almacenamiento local): solo si respondes al aviso, el navegador recuerda que pulsaste «Ahora no» (y cuándo, para no volver a ofrecerla en 30 días) o que ya la instalaste. No cuenta tus visitas. Se borra al borrar los datos de este sitio en el navegador.",
             "push": "<b>Oferta de notificaciones</b> (almacenamiento local y de sesión): si pulsas «Ahora no», el navegador lo recuerda para no volver a ofrecértelas; además, mientras dura la visita, recuerda que ya se ofrecieron para hacerlo como mucho una vez.",
             "cache": "<b>Caché de la app</b>: con la sesión iniciada, el navegador guarda los archivos de la web (código, estilos y fuentes) y una página «sin conexión», para cargar más rápido y avisarte si no hay red. Nunca guarda páginas con tus datos.",
             "motion": "<b>Sensor de movimiento</b>: en el móvil, al ver una ficha con la imagen en relieve, el navegador lee la inclinación del dispositivo para mover la imagen. Se usa en ese momento y en tu navegador: no se envía a KULTURA ni se guarda. No se usa si tu sistema pide reducir el movimiento o si pausas el movimiento."
           },
-          "p2": "Las visitas se cuentan con Vercel Web Analytics, que no usa cookies: cuenta páginas vistas con una huella temporal que se descarta en 24 horas y no permite identificarte.",
-          "p3": "Además, KULTURA puede registrar eventos de uso de las personas registradas (por ejemplo, el alta, el primer título guardado o una invitación aceptada) y por dónde llegaste al registrarte (un enlace de invitación o de una campaña), para estudiarlos de forma agregada, sin cookies y sin rastreo entre webs."
+          "p2": "Las visitas se cuentan con Vercel Web Analytics, que no usa cookies: cuenta páginas vistas con una huella temporal que se descarta en 24 horas y no permite identificarte. Vercel Speed Insights mide además, también sin cookies, cuánto tarda en cargar cada página: recibe la dirección de la página, el tipo de dispositivo y de navegador, el sistema, la conexión y el país. En las dos, la dirección puede llevar el nombre de usuario de un perfil; antes de enviarla se quitan lo que buscas, los datos de una invitación y los códigos de los enlaces del correo.",
+          "p3": "Además, KULTURA puede registrar eventos de uso de las personas registradas (por ejemplo, el alta, el primer título guardado o una invitación aceptada) y por dónde llegaste al registrarte (un enlace de invitación o de una campaña), para estudiarlos en conjunto. Se guardan ligados a tu cuenta, sin cookies y sin rastreo entre webs."
         },
         "retention": {
           "title": "Cuánto tiempo guardo los datos",
@@ -2282,7 +2281,7 @@
             "email": "Resumen semanal: si está activado y tus altas y bajas, mientras tengas la cuenta. Qué semanas te lo envié: unas 13 semanas (90 días). Los avisos de enlaces de confirmación enviados: 2 días. Resend guarda cada correo 30 días.",
             "notifications": "Avisos de la app: los leídos, 90 días desde que los lees; los demás, 12 meses desde que llegan.",
             "push": "Dispositivos con notificaciones push: hasta que las desactives o cierres sesión en ese dispositivo, el navegador las dé de baja o fallen 10 envíos seguidos. Se borran con la cuenta.",
-            "logs": "Registros del servidor: se borran solos en menos de un día. Informes de errores (Sentry): 30 días. Huellas del límite de peticiones: unos minutos.",
+            "logs": "Registros del servidor: se borran solos en menos de un día. Informes de errores (Sentry): 30 días. Huellas del límite de peticiones: unas 2 horas como mucho.",
             "backups": "Copias de seguridad semanales cifradas: 90 días. Lo que borras desaparece de ellas cuando caducan.",
             "reports": "Denuncias y su resolución: el tiempo necesario para resolver el caso y atender una posible reclamación."
           }
@@ -2290,7 +2289,7 @@
         "rights": {
           "title": "Tus derechos",
           "p1": "Puedes pedir acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad de tus datos. Muchas cosas las haces tú desde <settings>Ajustes</settings>: editar tu perfil, cambiar quién ve tu biblioteca, exportar tus datos y borrar tu cuenta. Para lo demás, escríbeme a <mail>{email}</mail>; respondo en un mes como máximo.",
-          "p2": "La exportación es un archivo JSON con tu perfil, biblioteca, listas, amistades, los mensajes que has enviado y los que te han escrito en las conversaciones en las que sigues (con quién los escribió), tus conversaciones (fechas y participantes), publicaciones, grupos, invitaciones, recomendaciones enviadas y recibidas, sugerencias, notificaciones, denuncias, tu diario, los dispositivos con notificaciones push, a quién has bloqueado, tus eventos de uso, el resumen semanal (si lo tienes activado, tus altas y bajas y los que te he enviado) y el estado de tu cuenta (términos aceptados y borrado programado). No incluye lo que te escribieron en las conversaciones que has dejado (si quieres una copia, pídemela por correo y te la envío) ni las claves de cifrado de las notificaciones push: de cada dispositivo van solo las fechas y el principio de su dirección de avisos.",
+          "p2": "La exportación es un archivo JSON con tu perfil, tus nombres de usuario anteriores, biblioteca, plataformas de vídeo y país, listas, los títulos que has añadido a listas de otras personas, amistades, los mensajes que has enviado y los que te han escrito en las conversaciones en las que sigues (con quién los escribió), tus conversaciones (fechas y participantes), publicaciones, grupos, los grupos que te han vetado, invitaciones, recomendaciones enviadas y recibidas, las últimas recomendaciones de IA, sugerencias, notificaciones, denuncias, tu diario, los dispositivos con notificaciones push, a quién has bloqueado, tus eventos de uso, el resumen semanal (si lo tienes activado, tus altas y bajas y los que te he enviado) y el estado de tu cuenta (términos aceptados y borrado programado). No incluye lo que te escribieron en las conversaciones que has dejado (si quieres una copia, pídemela por correo y te la envío) ni las claves de cifrado de las notificaciones push: de cada dispositivo van solo las fechas y el principio de su dirección de avisos.",
           "p3": "Si crees que no he atendido bien tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos (<aepd>aepd.es</aepd>)."
         },
         "minors": {
@@ -2390,8 +2389,8 @@
     "notice": {
       "title": "Aviso legal",
       "metaDescription": "Quién está detrás de KULTURA, cómo contactar, el punto de contacto del Reglamento de Servicios Digitales y cómo denunciar contenido.",
-      "updated": "Última actualización: 9 de diciembre de 2026",
-      "version": "Versión 2026-12-09",
+      "updated": "Última actualización: 29 de diciembre de 2026",
+      "version": "Versión 2026-12-29",
       "summary": {
         "s1": "Responsable: Víctor Franco. Contacto: <mail>{email}</mail>.",
         "s2": "Para denunciar contenido, incluso sin cuenta, usa el <report>formulario de denuncia</report>.",
@@ -2415,7 +2414,7 @@
         },
         "reports": {
           "title": "Denunciar contenido ilegal",
-          "p1": "Cualquier persona, con o sin cuenta, puede avisar de contenido que crea ilegal o contrario a los <terms>términos</terms> en el <report>formulario de denuncia</report> o con el botón «Denunciar» dentro de la app. Ayuda indicar qué contenido es (su enlace), por qué crees que es ilegal y, si quieres respuesta, un correo.",
+          "p1": "Cualquier persona, con o sin cuenta, puede avisar de contenido que crea ilegal o contrario a los <terms>términos</terms> en el <report>formulario de denuncia</report> o con el botón «Denunciar» dentro de la app. Indica qué contenido es (su enlace) y por qué crees que es ilegal o contrario a los términos. Si denuncias sin cuenta, hace falta también un correo para poder responderte.",
           "p2": "Cada aviso lo revisa una persona y recibe una referencia. Si actúo sobre un contenido o una cuenta, explico la decisión a la persona afectada y cómo reclamar. Si alguien está en peligro, llama al 112: el formulario no es un servicio de emergencias."
         },
         "ip": {
