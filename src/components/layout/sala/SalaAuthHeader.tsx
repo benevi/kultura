@@ -30,7 +30,7 @@ import type { ViewerProfile } from '@/lib/media/viewer'
 const NAV_LINK = 'relative whitespace-nowrap px-2 text-sala-ink-secondary lg:px-3 [&>span]:[overflow-wrap:normal]'
 /** Página actual: tinta y una barra de 4 px bajo la caja de 48 px. */
 const NAV_CURRENT =
-  'text-sala-ink after:absolute after:inset-x-3 after:bottom-0 after:h-1 after:bg-sala-ink forced-colors:after:bg-[CanvasText]'
+  'text-sala-ink after:absolute after:inset-x-2 lg:after:inset-x-3 after:bottom-0 after:h-1 after:bg-sala-ink forced-colors:after:bg-[CanvasText]'
 
 function SalaNavLinks({ username }: { username: string }) {
   const t = useTranslations('nav')
